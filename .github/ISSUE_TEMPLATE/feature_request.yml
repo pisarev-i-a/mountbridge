@@ -1,0 +1,59 @@
+name: Feature Request
+description: Suggest an improvement, new capability, or workflow enhancement for MountBridge
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make MountBridge safer, faster, or easier to use? Share the problem you are trying to solve below.
+        Note: MountBridge strictly avoids kernel extensions (kexts), force-unmounts, `SIGKILL` of user apps, and bypassing Windows hibernation / `chkdsk` safety gates.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Component / Area
+      options:
+        - Menu Bar & Desktop UI / Settings
+        - Native FSKit NTFS Module (Sources/FSKitNTFS)
+        - NTFS Preflight, Replay & Write Cache
+        - Safe Ejection, Sleep Eject & Blocker Release
+        - External Disk Formatter
+        - Check, Repair & File Rescue
+        - Build Pipeline, Homebrew Cask & Packaging
+        - Localization / Accessibility
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What limitation or workflow friction are you experiencing today?
+      placeholder: "When working with external drives, I currently have to..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision this working inside MountBridge.
+    validations:
+      required: true
+
+  - type: textarea
+    id: safety_considerations
+    attributes:
+      label: Data Safety & Edge-Case Considerations
+      description: Are there failure modes (disconnects, sleep/wake, dirty volumes, permissions) this feature should guard against?
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution Interest
+      options:
+        - label: I would be interested in submitting a pull request for this feature (licensed under GPL-3.0-or-later).
+          required: false

@@ -1,0 +1,36 @@
+# Build and packaging outputs
+.build/
+dist/
+DerivedData/
+.swiftpm/
+*.xcodeproj/
+*.xcworkspace/
+
+# macOS and editor metadata
+.DS_Store
+._*
+*.swp
+*~
+.vscode/
+.idea/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Disk images, undo journals, and installer packages
+*.dmg
+*.pkg
+*.img
+*.sparseimage
+*.dpundo
+
+# Separately licensed or proprietary third-party runtimes (never commit to OSS repo)
+Resources/LocalNTFS/ntfs-3g-nfs
+Resources/LocalNTFS/go-nfsv4
+Resources/LocalNTFS/*.dylib
+Resources/LocalNTFS/provenance.json
+Resources/LocalNTFS/FUSE-T-License.txt
+Resources/LocalNTFS/FUSE-T-License.rtf
+Resources/macFUSE.pkg

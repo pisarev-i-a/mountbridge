@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "release/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  oss-hygiene:
+    name: OSS Hygiene, Shell Lint & Manifest Check
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify shell script syntax
+        run: |
+          bash -n Resources/format-disk.sh Resources/install-ntfs.sh
+          if [ -f Sources/NTFSCache/ntfs-3g-nfs.sh ]; then
+            bash -n Sources/NTFSCache/ntfs-3g-nfs.sh
+          fi
+
+      - name: Verify Ruby syntax for Homebrew Cask
+        run: /usr/bin/ruby -c Casks/mountbridge.rb
+
+      - name: Verify all 50 localization property lists & placeholders
+        run: python3 Scripts/test-localizations.py
+
+      - name: Verify SwiftPM manifest
+        run: swift package dump-package > /dev/null
+
+      - name: Verify pinned NTFS-3G source tarball SHA-256
+        run: |
+          expected="d67b769025d32860549d35c2147e45024d172f81c540d750390ce3602c059dab"
+          actual=$(shasum -a 256 Resources/LocalNTFS/ntfs-3g_ntfsprogs-2026.7.7.tgz | awk '{print $1}')
+          test "$actual" = "$expected"
+
+      - name: Audit tracked files for forbidden binaries and personal paths
+        run: |
+          set -euo pipefail
+          # Forbidden non-OSS or third-party binaries and private provenance files must never be committed.
+          forbidden=$(git ls-files | grep -E '(macFUSE\.pkg|go-nfsv4|ntfs-3g-nfs$|libfuse-t.*\.dylib$|Resources/LocalNTFS/(provenance\.json|FUSE-T-License\.(txt|rtf))$)' || true)
+          if [ -n "$forbidden" ]; then
+            echo "ERROR: Forbidden third-party binary or provenance file tracked in git:"
+            echo "$forbidden"
+            exit 1
+          fi
+
+          # Personal host paths / machine-specific strings must not appear in source, scripts, resources, tests, or docs.
+          matches=$(git grep -n -E '(/Users/user/|Documents/Codex|CUAService|zCommander|migration-KINGSTON|MountBridge-KINGSTON|KINGSTON-full\.pax\.tar|com\.openai\.codex|решение владельца|macdata26)' -- \
+            Sources Scripts Resources Tests AGENTS.md Package.swift Casks CONTRIBUTING.md SECURITY.md CHANGELOG.md README.md README.ru.md docs/ || true)
+          if [ -n "$matches" ]; then
+            echo "ERROR: Personal or host-specific reference detected:"
+            echo "$matches"
+            exit 1
+          fi
+
+  build-and-test:
+    name: Build & Test (macos-15)
+    needs: oss-hygiene
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Environment summary
+        run: |
+          sw_vers
+          uname -m
+          swift --version
+          clang --version
+
+      - name: Resolve build architecture
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "ARCH=universal" >> "$GITHUB_ENV"
+          else
+            echo "ARCH=host" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build hermetic NTFS C tools
+        run: python3 Scripts/build-ntfs-tools.py --arch "$ARCH" --min-macos 14.0
+
+      - name: Verify exported static library, headers, licenses, and system-only linkage
+        run: |
+          set -euo pipefail
+          test -f .build/ntfs-tools/lib/libntfs-3g.a
+          test -f .build/ntfs-tools/include/config.h
+          test -f .build/ntfs-tools/include/ntfs-3g/volume.h
+          test -f .build/ntfs-tools/licenses/NTFS-COPYING
+          test -f .build/ntfs-tools/licenses/NTFS-COPYING.LIB
+          test -f .build/ntfs-tools/licenses/NTFS-AUTHORS
+          for bin in ntfs-preflight ntfs-fixture ntfs-replay ntfs-undo ntfs-undo-test mkntfs ntfscp; do
+            test -x ".build/ntfs-tools/bin/$bin"
+            otool -L ".build/ntfs-tools/bin/$bin"
+          done
+
+      - name: Verify incremental build-preflight.py
+        run: python3 Scripts/build-preflight.py --arch "$ARCH" --min-macos 14.0
+
+      - name: Build MountBridge app and run Swift, C, cache & FSKit tests
+        run: python3 Scripts/build.py --arch "$ARCH" --min-macos 14.0
+
+      - name: Run disposable-image formatting, ejection, maintenance, and backup tests
+        run: |
+          python3 Scripts/test-format-image.py
+          python3 Scripts/test-image.py
+          python3 Scripts/test-maintenance-image.py
+          python3 Scripts/test-backup-archive.py
+
+      - name: Build & test native NTFS reader (when FSKit SDK is available)
+        run: |
+          SDK_PATH=$(xcrun --show-sdk-path)
+          if [ -d "$SDK_PATH/System/Library/Frameworks/FSKit.framework" ]; then
+            python3 Scripts/build-native-ntfs.py
+            python3 Scripts/test-native-ntfs.py
+          else
+            echo "FSKit.framework not present in $SDK_PATH; skipping native FSKit extension build."
+          fi

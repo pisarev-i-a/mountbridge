@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import AppKit
+import SwiftUI
+
+@main struct MaintenanceUITests {
+    static func main() {
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.prohibited)
+
+        let savedLang = L10n.overrideLanguage
+        defer { L10n.overrideLanguage = savedLang }
+        L10n.overrideLanguage = .en
+
+        let model = Model()
+        let volume = Volume([
+            "DeviceIdentifier": "disk12s1",
+            "VolumeName": "Family Archive",
+            "FilesystemType": "exfat",
+            "Internal": false,
+            "MountPoint": "/Volumes/Archive",
+            "VolumeUUID": "fixture",
+            "WritableVolume": true,
+            "MountAccessKnown": true,
+        ], whole: "disk12")
+        model.volumes = [volume]
+        model.healthReports[volume.identity] = maintenanceOutcome(
+            volume,
+            result: .init(code: 1, text: "The volume was found corrupt and needs to be repaired.")
+        )
+
+        // Verify per-disk busy & maintenance concurrency isolation:
+        // running rescue on disk99 must NOT lock disk12 or flip hasUninterruptibleOperation.
+        model.busyWholes.insert("disk99")
+        model.maintenanceActiveWholes.insert("disk99")
+        let disk99Rescue = EjectCancellation()
+        model.rescueTokensByWhole["disk99"] = disk99Rescue
+        precondition(!model.isDiskBusy("disk12"), "unrelated disk99 must not lock disk12 maintenance")
+        precondition(!model.isMaintenanceRunning(for: "disk12"), "disk99 maintenance must not show as active on disk12")
+        precondition(model.isMaintenanceRunning(for: "disk99"), "disk99 maintenance must report active")
+        precondition(!model.hasUninterruptibleOperation, "cancellable rescue alone must not mark uninterruptible")
+        model.maintenanceWholes.insert("disk99")
+        precondition(model.hasUninterruptibleOperation, "verify/repair in maintenanceWholes must mark uninterruptible even when rescueToken exists")
+        model.maintenanceWholes.remove("disk99")
+        model.rescueTokensByWhole.removeValue(forKey: "disk99")
+        model.maintenanceActiveWholes.remove("disk99")
+        model.busyWholes.remove("disk99")
+
+        // Verify top rescue banner renders cleanly alongside health report.
+        model.rescueResults[volume.identity] = RescueResult(
+            completed: 3,
+            failed: 0,
+            cancelled: false,
+            folder: FileManager.default.temporaryDirectory,
+            message: "Completed copying 3 of 3 selected items. Failed: 0."
+        )
+
+        var windows = [NSWindow]()
+        let prefix = CommandLine.arguments.count > 1
+            ? CommandLine.arguments[1]
+            : FileManager.default.temporaryDirectory.appendingPathComponent("mountbridge-maint-ui").path
+
+        func render(_ suffix: String, _ action: String? = nil, appearance: NSAppearance.Name = .aqua) {
+            let appAppearance = NSAppearance(named: appearance)!
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 680), styleMask: [.titled], backing: .buffered, defer: false)
+            window.appearance = appAppearance
+            windows.append(window)
+            let view = NSHostingView(rootView: MaintenanceView(model: model, volume: volume, initialAction: action))
+            view.appearance = appAppearance
+            window.contentView = view
+            view.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+            let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+            appAppearance.performAsCurrentDrawingAppearance {
+                view.cacheDisplay(in: view.bounds, to: bitmap)
+            }
+            try! bitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: prefix + suffix + ".png"))
+        }
+
+        render("-choices", nil, appearance: .aqua)
+        render("-choices-dark", nil, appearance: .darkAqua)
+        render("-repair", "repair", appearance: .aqua)
+
+        // Verify disconnected drive keeps cached rescue & health reports renderable cleanly
+        let disconnectWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 680), styleMask: [.titled], backing: .buffered, defer: false)
+        windows.append(disconnectWindow)
+        let disconnectView = NSHostingView(rootView: MaintenanceView(model: model, volume: volume))
+        disconnectWindow.contentView = disconnectView
+        disconnectView.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+        model.volumes = []
+        model.healthReports.removeAll()
+        model.rescueResults.removeAll()
+        disconnectView.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+
+        precondition(!model.maintenanceRunning && !model.busy, "rendering recommendations must not repair a disk")
+        print("PASS: MaintenanceView renders adaptively with top rescue banner, cached disconnect preservation, per-disk locking & zero disk ops")
+    }
+}

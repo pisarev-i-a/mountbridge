@@ -1,0 +1,278 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Foundation
+import Darwin
+
+struct NTFSHandoffOperations {
+    var request: (Volume) -> Reply = {
+        helperCall(Request(
+            action: "mount",
+            device: $0.id,
+            identity: $0.identity,
+            cacheMode: NTFSCacheMode.preferred.rawValue
+        ))
+    }
+    var validate: (Volume) -> Volume? = validatedVolume
+    var unmount: (Volume) -> CommandResult = { unmountWithArbitration($0.id, timeout: 30) }
+    var restore: (Volume) -> Reply = { mountNative($0, readOnly: true) }
+    var wait: () -> Void = { Thread.sleep(forTimeInterval: 0.2) }
+    var journalNote: (Volume, Date) -> String? = { ntfsJournalNote($0.id, since: $1) }
+    var waitReplay: (Volume) -> Bool = { waitForActiveNTFSReplay($0.id, timeout: 120) }
+}
+
+/// Legacy text marker kept for backward compatibility with older protocol v5 helpers.
+/// Protocol v6 helpers emit structured `Reply(code: ReplyCode.journalProgress)`.
+let ntfsJournalProgressMarker = "Очистка журнала NTFS продолжается"
+let ntfsJournalRounds = 12
+
+private func statusSearchDirectories(primary: String) -> [String] {
+    if primary == "/var/run/local.mountbridge" {
+        return ["/var/db/local.mountbridge", "/var/run/local.mountbridge"]
+    }
+    return [primary]
+}
+
+private func isRootOwnedSafeDirectory(_ directory: String) -> Bool {
+    var parent = stat()
+    guard lstat(directory, &parent) == 0,
+          parent.st_uid == 0,
+          (parent.st_mode & S_IFMT) == S_IFDIR,
+          (parent.st_mode & 0o022) == 0 else {
+        return false
+    }
+    return true
+}
+
+func waitForActiveNTFSReplay(
+    _ device: String,
+    timeout: Double = 120,
+    directory: String = "/var/run/local.mountbridge"
+) -> Bool {
+    guard validDevice(device) else { return false }
+    guard isRootOwnedSafeDirectory(directory) else { return false }
+
+    let lockPath = directory + "/replay-\(device).lock"
+    let statusDirs = statusSearchDirectories(primary: directory)
+
+    func replayLocked() -> Bool {
+        let fd = Darwin.open(lockPath, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        var st = stat()
+        guard fstat(fd, &st) == 0, st.st_uid == 0, (st.st_mode & S_IFMT) == S_IFREG else {
+            return false
+        }
+        if flock(fd, LOCK_SH | LOCK_NB) == 0 {
+            _ = flock(fd, LOCK_UN)
+            return false
+        }
+        return errno == EWOULDBLOCK
+    }
+
+    func statusIsRunning() -> Bool {
+        for dir in statusDirs where isRootOwnedSafeDirectory(dir) {
+            let statusPath = dir + "/replay-\(device).json"
+            let fd = Darwin.open(statusPath, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+            guard fd >= 0 else { continue }
+            defer { close(fd) }
+            var st = stat()
+            guard fstat(fd, &st) == 0,
+                  st.st_uid == 0,
+                  (st.st_mode & S_IFMT) == S_IFREG,
+                  st.st_size > 0,
+                  st.st_size <= 4096 else {
+                continue
+            }
+            var bytes = [UInt8](repeating: 0, count: Int(st.st_size))
+            let n = bytes.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
+            guard n == bytes.count,
+                  let obj = try? JSONSerialization.jsonObject(with: Data(bytes)) as? [String: Any] else {
+                continue
+            }
+            return (obj["state"] as? String) == "running"
+        }
+        return false
+    }
+
+    guard replayLocked() && statusIsRunning() else { return false }
+    let deadline = ProcessInfo.processInfo.systemUptime + timeout
+    while ProcessInfo.processInfo.systemUptime < deadline {
+        if !replayLocked() { return true }
+        Thread.sleep(forTimeInterval: 0.5)
+    }
+    return !replayLocked()
+}
+
+private func isJournalProgressReply(_ reply: Reply) -> Bool {
+    reply.code == ReplyCode.journalProgress || reply.message.contains(ntfsJournalProgressMarker)
+}
+
+func mountNTFSWithHandoff(_ volume: Volume, operations ops: NTFSHandoffOperations = .init()) -> Reply {
+    let startedAt = Date()
+    var reply = mountNTFSRound(volume, operations: ops)
+    var rounds = 1
+    while !reply.ok, reply.uncertain != true, isJournalProgressReply(reply), rounds < ntfsJournalRounds {
+        rounds += 1
+        reply = mountNTFSRound(volume, operations: ops)
+    }
+    if reply.ok, let note = ops.journalNote(volume, startedAt) {
+        reply.message += "\n" + note
+        reply.code = ReplyCode.journalRecovered
+    }
+    return reply
+}
+
+/// Volumes whose recorded write failure is out of date: the same volume
+/// (same identity) is now mounted with confirmed write access.
+func writableAgain(_ failed: [String: String], volumes: [Volume]) -> [String] {
+    volumes.filter {
+        failed[$0.identity] != nil && $0.mounted && $0.accessKnown && !$0.readOnly
+    }.map(\.identity)
+}
+
+/// kind "clear": an unreplayable journal was emptied (notes before 1.6 have no kind).
+/// kind "replay": pending Windows changes were applied with an undo journal (1.6+).
+struct NTFSJournalNote: Codable {
+    var device: String
+    var time: Int
+    var bytes: Int64
+    var kind: String?
+    var writes: Int64?
+}
+
+func ntfsJournalNoteMessage(_ note: NTFSJournalNote) -> String {
+    if note.kind == "replay" {
+        return L(
+            "ntfs.journal.note.replay",
+            "Windows did not cleanly finish writing to this drive. MountBridge replayed its pending NTFS journal entries (blocks updated: %lld) and verified the volume. Original bytes were saved in an undo journal.",
+            note.writes ?? 0
+        )
+    }
+    return L(
+        "ntfs.journal.note.clear",
+        "The NTFS journal was damaged and contained no pending Windows data. MountBridge cleared it automatically; your files were not modified."
+    )
+}
+
+/// Root-owned note written by ntfs-preflight after it recovered a journal.
+func ntfsJournalNote(
+    _ device: String,
+    now: Date = Date(),
+    since: Date? = nil,
+    directory: String = "/var/run/local.mountbridge"
+) -> String? {
+    guard validDevice(device) else { return nil }
+    for dir in statusSearchDirectories(primary: directory) where isRootOwnedSafeDirectory(dir) {
+        let fd = Darwin.open(dir + "/journal-\(device).json", O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { continue }
+        defer { close(fd) }
+        var st = stat()
+        guard fstat(fd, &st) == 0,
+              st.st_uid == 0,
+              (st.st_mode & S_IFMT) == S_IFREG,
+              (st.st_mode & 0o022) == 0,
+              st.st_size > 0,
+              st.st_size <= 4096 else {
+            continue
+        }
+        var bytes = [UInt8](repeating: 0, count: Int(st.st_size))
+        let n = bytes.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
+        guard n == bytes.count,
+              let note = try? JSONDecoder().decode(NTFSJournalNote.self, from: Data(bytes)),
+              note.device == device,
+              abs(now.timeIntervalSince1970 - Double(note.time)) <= 120 else {
+            continue
+        }
+        if let since, Double(note.time) < since.timeIntervalSince1970 - 2 {
+            continue
+        }
+        return ntfsJournalNoteMessage(note)
+    }
+    return nil
+}
+
+/// Handles FSKit read-only mount handoff and detached replay waiting cleanly.
+private func mountNTFSRound(_ volume: Volume, operations ops: NTFSHandoffOperations) -> Reply {
+    func request(_ v: Volume) -> Reply {
+        let reply = ops.request(v)
+        guard reply.notStarted == true else { return reply }
+        var fallback = ops.restore(v)
+        fallback.message = reply.message + "\n" + fallback.message
+        fallback.ok = false
+        fallback.code = ReplyCode.notStarted
+        return fallback
+    }
+
+    func current() -> Volume? {
+        guard let v = ops.validate(volume),
+              v.identity == volume.identity,
+              v.whole == volume.whole,
+              v.ntfs,
+              !v.internalDisk,
+              !v.locked,
+              validDevice(v.id),
+              validDevice(v.whole),
+              v.mount != "/",
+              !v.mount.hasPrefix("/System/") else {
+            return nil
+        }
+        return v
+    }
+
+    let first = request(volume)
+
+    // Wait for an active replay worker even when the volume started unmounted (not just after RO handoff).
+    if !first.ok, first.uncertain == true, ops.waitReplay(volume) {
+        if let refreshed = current(), !refreshed.mounted {
+            return request(refreshed)
+        }
+    }
+
+    let preflightBusy = first.message.contains("Cannot read NTFS metadata: Resource busy")
+    guard !first.ok,
+          first.uncertain != true,
+          first.permissionRequired != true,
+          !isJournalProgressReply(first),
+          preflightBusy else {
+        return first
+    }
+
+    guard let before = current(), before.mounted, before.accessKnown, before.readOnly else {
+        return first
+    }
+
+    let result = ops.unmount(before)
+    guard result.code == 0, !result.timedOut else {
+        return Reply(
+            ok: false,
+            message: L("ntfs.handoff.unmount_failed", "Could not release the system read-only NTFS mount. %@", explain(result)),
+            retryable: busyResult(result),
+            uncertain: result.timedOut,
+            code: result.timedOut ? ReplyCode.uncertain : (busyResult(result) ? ReplyCode.busy : nil)
+        )
+    }
+
+    for i in 0..<25 {
+        guard let after = current() else {
+            return Reply(
+                ok: false,
+                message: L("ntfs.handoff.device_changed", "Device changed after unmount; NTFS write mount was not started.")
+            )
+        }
+        if !after.mounted {
+            let reply = request(after)
+            if !reply.ok && reply.uncertain == true && ops.waitReplay(after),
+               let refreshed = current(), !refreshed.mounted {
+                return request(refreshed)
+            }
+            return reply
+        }
+        if i < 24 { ops.wait() }
+    }
+
+    return Reply(
+        ok: false,
+        message: L("ntfs.handoff.unmount_unconfirmed", "macOS has not confirmed volume unmount yet. Remount paused; do not disconnect the drive."),
+        uncertain: true,
+        code: ReplyCode.uncertain
+    )
+}

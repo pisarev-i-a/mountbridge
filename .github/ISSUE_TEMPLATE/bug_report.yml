@@ -1,0 +1,119 @@
+name: Bug Report
+description: Report a bug, mount failure, ejection issue, or crash in MountBridge
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug!
+        - **Security issues?** Please **do not** open a public issue. Report confidentially via [GitHub Private Vulnerability Reporting](../../security/advisories/new) (see `SECURITY.md`).
+        - **Privacy reminder:** MountBridge includes a one-click **Logs & Diagnostics** export (or run `/Applications/MountBridge.app/Contents/MacOS/MountBridge --diagnostics`) that sanitizes file paths and personal details.
+
+  - type: input
+    id: mountbridge_version
+    attributes:
+      label: MountBridge Version & Build
+      description: Found in MountBridge Settings or `About MountBridge` (e.g., `1.0.0 (1)`).
+      placeholder: "1.0.0 (1)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: macos_version
+    attributes:
+      label: macOS Version
+      options:
+        - macOS 26 (Tahoe)
+        - macOS 15.4+ (Sequoia with FSKit)
+        - macOS 15.0–15.3 (Sequoia)
+        - macOS 14 (Sonoma)
+        - Other (specify below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: architecture
+    attributes:
+      label: Mac Architecture
+      options:
+        - Apple Silicon (arm64)
+        - Intel (x86_64)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: ntfs_backend
+    attributes:
+      label: Active NTFS Backend
+      description: Which NTFS backend were you using when the issue occurred?
+      options:
+        - Native Apple FSKit Extension (MountBridgeNTFS.appex)
+        - External FUSE-T (Homebrew / system install)
+        - Built-in macOS Read-Only NTFS
+        - Non-NTFS Drive (APFS / ExFAT / HFS+ / FAT32)
+        - Not sure / Setup issue
+    validations:
+      required: true
+
+  - type: dropdown
+    id: cache_mode
+    attributes:
+      label: NTFS Write Cache Mode
+      options:
+        - Safe (Default — Strict Durability)
+        - Fast (Opt-in Write-Back Cache)
+        - Disabled (MOUNTBRIDGE_NO_CACHE=1)
+        - Not applicable
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly, including the drive filesystem (NTFS, ExFAT, APFS, etc.) and partition scheme (GPT / MBR) if known.
+      placeholder: "Example: Connected a 2 TB GPT NTFS USB-C SSD; MountBridge reported..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Provide concise steps to reproduce the behavior.
+      placeholder: |
+        1. Connect external drive...
+        2. Click '...'
+        3. Observe error '...'
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect MountBridge to do instead?
+    validations:
+      required: false
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized Diagnostics Output
+      description: |
+        Click **Logs & Diagnostics** in MountBridge (or run `MountBridge --diagnostics`) and paste the sanitized output below.
+        Please double-check that no private filenames or serial numbers remain.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-Submission Checks
+      options:
+        - label: I checked existing issues and `docs/ntfs-setup.md` to confirm this is not a duplicate or setup step.
+          required: true
+        - label: I confirmed this report does not disclose an unpatched security vulnerability.
+          required: true

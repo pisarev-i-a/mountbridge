@@ -942,6 +942,7 @@ def main() -> int:
     # 15. Run C, replay, write-cache, localization, and FSKit integration test suites unless --skip-tests.
     if not args.skip_tests:
         run(sys.executable, ROOT / 'Scripts/test-localizations.py')
+        run(sys.executable, ROOT / 'Scripts/test-installer-rollback.py')
         run(sys.executable, ROOT / 'Scripts/test-preflight.py')
         run(sys.executable, ROOT / 'Scripts/test-replay.py')
         run(

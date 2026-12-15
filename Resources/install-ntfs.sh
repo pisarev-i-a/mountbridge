@@ -37,10 +37,15 @@ fi
 test ! -L "$destination"
 test ! -L "$plist"
 
-if /sbin/mount | /usr/bin/grep -q '/Volumes/MountBridge-'; then
-  echo 'Please safely eject all MountBridge NTFS volumes first, then retry setup.' >&2
-  exit 1
-fi
+check_mounts() {
+  local current
+  current=$(/sbin/mount) || return 1
+  if [[ "$current" == *" on /Volumes/MountBridge-"* ]]; then
+    echo 'Please safely eject all MountBridge NTFS volumes first, then retry setup.' >&2
+    return 1
+  fi
+}
+check_mounts
 
 # Basic non-symlink sanity check on source payload before dir_fd + O_NOFOLLOW staging.
 if [ -L "$payload_src" ] || [ ! -d "$payload_src" ]; then
@@ -50,16 +55,56 @@ fi
 
 stage=""
 plist_tmp=""
+install_lock=/var/run/local.mountbridge.install.lock
+if ! /bin/mkdir -m 700 "$install_lock"; then
+  echo 'Another MountBridge installation is active. If setup was interrupted, restart before retrying.' >&2
+  exit 1
+fi
 backup=""
+rollback=0
+was_running=0
+new_payload=0
+new_plist=0
+starting=0
+label=system/local.mountbridge.ntfs
 cleanup() {
-  if [ -n "$plist_tmp" ] && [ -e "$plist_tmp" ]; then
-    /bin/rm -f "$plist_tmp"
+  local status=$?
+  trap - EXIT
+  set +e
+  if [ "$rollback" = 1 ]; then
+    echo 'MountBridge setup failed. Restoring the previous installation.' >&2
+    if [ "$starting" = 1 ] && /bin/launchctl print "$label" >/dev/null 2>&1; then
+      /bin/launchctl bootout "$label" || echo 'Could not stop the new service.' >&2
+    fi
+    if [ "$new_plist" = 1 ]; then
+      if [ -f "$backup/daemon.plist" ]; then
+        /bin/mv -f "$backup/daemon.plist" "$plist" || echo 'Could not restore the previous plist.' >&2
+      else
+        /bin/rm -f "$plist"
+      fi
+    fi
+    if [ "$new_payload" = 1 ] && [ -d "$destination" ]; then
+      /bin/mv "$destination" "$backup/failed"
+    fi
+    if [ -d "$backup/previous" ] && [ ! -e "$destination" ]; then
+      /bin/mv "$backup/previous" "$destination"
+    fi
+    if [ "$was_running" = 1 ] && ! /bin/launchctl print "$label" >/dev/null 2>&1; then
+      /bin/launchctl bootstrap system "$plist" || echo 'Could not restart the previous service.' >&2
+    fi
+    if [ -d "$backup/previous" ] || { [ "$new_plist" = 1 ] && [ -f "$backup/daemon.plist" ]; }; then
+      echo "Manual recovery required. Previous files retained in $backup" >&2
+      backup=""
+    fi
   fi
-  if [ -n "$stage" ] && [ -d "$stage" ]; then
-    /bin/rm -rf "$stage"
-  fi
+  if [ -n "$backup" ]; then /bin/rm -rf "$backup"; fi
+  if [ -n "$plist_tmp" ]; then /bin/rm -f "$plist_tmp"; fi
+  if [ -n "$stage" ]; then /bin/rm -rf "$stage"; fi
+  /bin/rmdir "$install_lock"
+  exit "$status"
 }
 trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 
 stage=$(/usr/bin/mktemp -d /Library/PrivilegedHelperTools/mountbridge-stage.XXXXXX)
 /usr/sbin/chown root:wheel "$stage"
@@ -525,22 +570,6 @@ elif [ -f "$system_fuse_t" ] && [ -x "$system_fuse_t" ] && [ ! -L "$system_fuse_
   fuse_t_mode="system"
 fi
 
-# Unload all potentially competing LaunchDaemons so two KeepAlive helpers never fight over control.sock.
-for competing_label in local.mountbridge.ntfs io.github.mountbridge.ntfs io.github.mountbridge.helper; do
-  if /bin/launchctl print "system/${competing_label}" >/dev/null 2>&1; then
-    /bin/launchctl bootout "system/${competing_label}" || true
-  fi
-done
-
-if [ -d "$destination" ]; then
-  backup="${destination}.backup-$(/bin/date +%Y%m%d-%H%M%S)"
-  test ! -e "$backup"
-  /bin/mv "$destination" "$backup"
-fi
-
-/bin/mv "$stage" "$destination"
-stage=""
-
 # Atomic LaunchDaemon plist write (temp file -> chown/chmod 644 -> atomic mv).
 plist_tmp=$(/usr/bin/mktemp /Library/LaunchDaemons/local.mountbridge.ntfs.plist.XXXXXX)
 /bin/cat > "$plist_tmp" <<'PLIST'
@@ -556,24 +585,54 @@ plist_tmp=$(/usr/bin/mktemp /Library/LaunchDaemons/local.mountbridge.ntfs.plist.
 PLIST
 /usr/sbin/chown root:wheel "$plist_tmp"
 /bin/chmod 644 "$plist_tmp"
+/usr/bin/plutil -lint "$plist_tmp" >/dev/null
+
+# Do not disable a service registered by another installation mechanism.
+for competing_label in io.github.mountbridge.ntfs io.github.mountbridge.helper; do
+  if /bin/launchctl print "system/${competing_label}" >/dev/null 2>&1; then
+    echo 'Disable the existing MountBridge background service before switching installers.' >&2
+    exit 1
+  fi
+done
+test ! -e "$destination" || test -d "$destination"
+test ! -e "$plist" || test -f "$plist"
+backup=$(/usr/bin/mktemp -d "$helper_parent/mountbridge-rollback.XXXXXX")
+if [ -f "$plist" ]; then /bin/cp -p "$plist" "$backup/daemon.plist"; fi
+if /bin/launchctl print "$label" >/dev/null 2>&1; then
+  test -f "$backup/daemon.plist"
+  was_running=1
+fi
+check_mounts
+rollback=1
+if [ "$was_running" = 1 ]; then /bin/launchctl bootout "$label"; fi
+check_mounts
+if [ -d "$destination" ]; then /bin/mv "$destination" "$backup/previous"; fi
+new_payload=1
+/bin/mv "$stage" "$destination"
+stage=""
+new_plist=1
 /bin/mv -f "$plist_tmp" "$plist"
 plist_tmp=""
+starting=1
+/bin/launchctl bootstrap system "$plist"
 
-if ! /bin/launchctl bootstrap system "$plist"; then
-  echo "Failed to start local.mountbridge.ntfs service; rolling back previous installation..." >&2
-  if [ -n "$backup" ] && [ -d "$backup" ] && [ ! -L "$backup" ]; then
-    /bin/rm -rf "$destination"
-    /bin/mv "$backup" "$destination"
-    backup=""
-  fi
-  exit 1
-fi
+# A successful bootstrap can still be followed by an immediate crash.
+# Confirm that the new daemon is actually accepting local connections.
+/usr/bin/python3 -I - <<'HEALTH'
+import socket, time
+for attempt in range(50):
+    try:
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(0.5)
+            client.connect("/var/run/local.mountbridge/control.sock")
+        break
+    except OSError:
+        time.sleep(0.2)
+else:
+    raise SystemExit("MountBridge service did not open its control socket.")
+HEALTH
+rollback=0
 
-# Remove temporary rollback backup and any legacy root backups after successful start (M-3).
-if [ -n "$backup" ] && [ -d "$backup" ] && [ ! -L "$backup" ]; then
-  /bin/rm -rf "$backup"
-  backup=""
-fi
 for old in "${destination}".backup-[0-9]*-[0-9]*; do
   if [ -d "$old" ] && [ ! -L "$old" ]; then
     /bin/rm -rf "$old"

@@ -5,7 +5,7 @@ import CommonCrypto
 import Security
 import ServiceManagement
 
-let ntfsProtocolVersion = 7
+let ntfsProtocolVersion = 8
 
 enum NTFSCacheMode: String, CaseIterable, Codable, Identifiable {
     case safe
@@ -793,10 +793,11 @@ func stageVerifiedHelperToolsIfNeeded() -> Bool {
         PayloadSpec(subdir: "bin", name: "mb-foreground", mode: 0o755, required: true, isMachO: true, requireRuntime: true, expectedIdentifiers: ["mb-foreground"]),
         PayloadSpec(subdir: "bin", name: "mb-guard", mode: 0o755, required: true, isMachO: true, requireRuntime: true, expectedIdentifiers: ["mb-guard"]),
         PayloadSpec(subdir: "bin", name: "ntfs-3g-nfs", mode: 0o755, required: true, isMachO: false, requireRuntime: false, expectedIdentifiers: []),
-        PayloadSpec(subdir: "lib", name: "libmbcache.dylib", mode: 0o644, required: true, isMachO: true, requireRuntime: false, expectedIdentifiers: ["libmbcache", "libmbcache.dylib"]),
+        PayloadSpec(subdir: "lib", name: "libmbcache.dylib", mode: 0o755, required: true, isMachO: true, requireRuntime: false, expectedIdentifiers: ["libmbcache", "libmbcache.dylib"]),
+        PayloadSpec(subdir: "bin", name: "mb-nfs", mode: 0o755, required: false, isMachO: true, requireRuntime: true, expectedIdentifiers: ["mb-nfs"]),
         PayloadSpec(subdir: "bin", name: "ntfs-3g-nfs.bin", mode: 0o755, required: false, isMachO: true, requireRuntime: true, expectedIdentifiers: ["ntfs-3g-nfs", "ntfs-3g-nfs.bin"]),
         PayloadSpec(subdir: "bin", name: "go-nfsv4", mode: 0o755, required: false, isMachO: true, requireRuntime: true, expectedIdentifiers: ["go-nfsv4"]),
-        PayloadSpec(subdir: "lib", name: "libfuse-t-1.2.7.dylib", mode: 0o644, required: false, isMachO: true, requireRuntime: false, expectedIdentifiers: ["libfuse-t-1", "libfuse-t-1.2.7", "libfuse-t-1.2.7.dylib"]),
+        PayloadSpec(subdir: "lib", name: "libfuse-t-1.2.7.dylib", mode: 0o755, required: false, isMachO: true, requireRuntime: false, expectedIdentifiers: ["libfuse-t-1", "libfuse-t-1.2.7", "libfuse-t-1.2.7.dylib"]),
     ]
 
     for spec in specs {
@@ -926,11 +927,18 @@ func isLocalNTFSDriverExecutable(at path: String, runningAsRoot: Bool = (getuid(
     return FileManager.default.isExecutableFile(atPath: path)
 }
 
+func hasOpenNTFSBridge(helperDir: String = resolvedHelperDirectory, runningAsRoot: Bool = (getuid() == 0)) -> Bool {
+    ["bin/ntfs-3g-nfs", "bin/mb-nfs", "bin/mb-guard", "lib/libmbcache.dylib"].allSatisfy {
+        isLocalNTFSDriverExecutable(at: helperDir + "/" + $0, runningAsRoot: runningAsRoot)
+    }
+}
+
 func hasLocalNTFSBridge(
     helperDir: String = resolvedHelperDirectory,
     fuseTServer: String? = discoverFuseTServer(),
     runningAsRoot: Bool = (getuid() == 0)
 ) -> Bool {
+    if hasOpenNTFSBridge(helperDir: helperDir, runningAsRoot: runningAsRoot) { return true }
     guard fuseTServer != nil else { return false }
     return ["bin/ntfs-3g-nfs", "bin/ntfs-3g-nfs.bin", "bin/mb-guard",
             "lib/libfuse-t-1.2.7.dylib", "lib/libmbcache.dylib"].allSatisfy {
@@ -945,6 +953,7 @@ func detectedNTFSBackendKind(
     runningAsRoot: Bool = (getuid() == 0),
     osSupportsFSKit: Bool = isFSKitSupportedOS()
 ) -> String {
+    if hasOpenNTFSBridge(helperDir: helperDir, runningAsRoot: runningAsRoot) { return NTFSBackendKind.localNFS }
     if let server = fuseTServer,
        hasLocalNTFSBridge(helperDir: helperDir, fuseTServer: server, runningAsRoot: runningAsRoot) {
         return server == helperDir + "/bin/go-nfsv4"
@@ -1029,9 +1038,13 @@ struct NTFSLocalMount: Codable, Equatable {
 func localNTFSRecord(_ record: MountedFilesystem, path: String) -> Bool {
     // String operations only: URL(fileURLWithPath:) asks the file system whether the path is a
     // folder, and on a mount whose server died that question never returns.
-    record.kind == "nfs"
-        && record.path == path
-        && record.source == "127.0.0.1:/" + (path.split(separator: "/").last.map(String.init) ?? "")
+    guard record.kind == "nfs", record.path == path, let name = path.split(separator: "/").last else { return false }
+    if record.source == "127.0.0.1:/" + name { return true }
+    let prefix = "</private/var/run/mbnfs."
+    let suffix = "/nfs>:/" + name
+    guard record.source.hasPrefix(prefix), record.source.hasSuffix(suffix) else { return false }
+    let token = record.source.dropFirst(prefix.count).dropLast(suffix.count)
+    return token.count == 12 && token.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
 }
 
 func writeAtomically(data: Data, to destinationPath: String, mode: mode_t) -> Bool {

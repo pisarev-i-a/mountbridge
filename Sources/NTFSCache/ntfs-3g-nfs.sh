@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# MountBridge 1.0: runs the NTFS-3G driver (bin/ntfs-3g-nfs.bin) under mb-guard.
+# Run mb-nfs under mb-guard. Only the optional legacy build uses FUSE-T.
 # - Adds FUSE-T's noattrcache so go-nfsv4 stays O(1) across thousands of folders.
 # - Locates go-nfsv4 either bundled next to this wrapper ($dir/go-nfsv4) or in
 #   the system FUSE-T installation (/Library/Application Support/fuse-t/bin/go-nfsv4).
@@ -16,7 +16,11 @@ is_safe_exec() { [ -f "$1" ] && [ -x "$1" ] && [ ! -L "$1" ]; }
 
 here=$(cd "$(dirname "$0")" && pwd -P) || exit 1
 real="$here/ntfs-3g-nfs.bin"
-is_safe_exec "$real" || { echo "ntfs-3g-nfs.bin not found" >&2; exit 127; }
+if is_safe_exec "$here/mb-nfs"; then
+  real="$here/mb-nfs"
+  is_safe_exec "$here/mb-guard" || exit 127
+fi
+is_safe_exec "$real" || { echo "NTFS driver not found" >&2; exit 127; }
 cache="$here/../lib/libmbcache.dylib"
 launch="$here/mb-guard"
 is_safe_exec "$launch" || launch="$here/mb-foreground"
@@ -49,7 +53,12 @@ else
   unset FUSE_NFSSRV_PATH
 fi
 
-if [ "$#" -eq 4 ] && [ "$3" = "-o" ]; then
+if [ "$real" = "$here/mb-nfs" ]; then
+  # Stable NFS writes and COMMIT must never use deferred fsync.
+  MB_CACHE_MODE=safe
+  export MB_CACHE_MODE
+  unset FUSE_NFSSRV_PATH
+elif [ "$#" -eq 4 ] && [ "$3" = "-o" ]; then
   case ",$4," in *,noattrcache,*) options="$4";; *) options="$4,noattrcache";; esac
   set -- "$1" "$2" -o "$options"
 fi

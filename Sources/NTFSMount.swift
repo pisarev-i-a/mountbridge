@@ -21,7 +21,7 @@ final class NTFSDriverJob {
         let executablePath = helperDir + "/bin/ntfs-3g-nfs"
         guard isTrustedRootOwnedFile(path: executablePath),
               isTrustedRootOwnedFile(path: helperDir + "/bin/mb-guard"),
-              isTrustedRootOwnedFile(path: helperDir + "/bin/ntfs-3g-nfs.bin") else {
+              hasLocalNTFSBridge(helperDir: helperDir, runningAsRoot: true) else {
             throw NSError(
                 domain: "io.github.mountbridge.ntfs",
                 code: Int(EACCES),
@@ -46,20 +46,10 @@ final class NTFSDriverJob {
             "LANG": "en_US.UTF-8",
             "HOME": "/var/root",
         ]
-        guard let nfsServer = discoverFuseTServer() else {
-            throw NSError(
-                domain: "io.github.mountbridge.ntfs",
-                code: Int(ENOENT),
-                userInfo: [
-                    NSLocalizedDescriptionKey: L(
-                        "ntfs.status.fuset_missing",
-                        "NTFS write driver is not configured. Enable the MountBridge FSKit extension (macOS 15.4 or later) or install FUSE-T."
-                    )
-                ]
-            )
-        }
         env["MB_MEDIA_SESSION"] = mediaSession
-        env["FUSE_NFSSRV_PATH"] = nfsServer
+        if !hasOpenNTFSBridge(helperDir: helperDir, runningAsRoot: true), let server = discoverFuseTServer() {
+            env["FUSE_NFSSRV_PATH"] = server
+        }
         env["MB_CACHE_MODE"] = self.cacheMode
         process.environment = env
         try configureAndLaunch(trackInDriverJobs: true)
@@ -348,7 +338,7 @@ func prepareNTFSMountPoint(
     return removeDir?(path) ?? (rmdir(path) == 0)
 }
 
-/// Ensures the mount directory exists for local FUSE-T NFS mounts without failing on EEXIST
+/// Ensures the mount directory exists for managed local NFS mounts without failing on EEXIST
 /// when a dead/stale MountBridge NFS mount is already present for mb-guard to clean up.
 func prepareLocalNTFSDirectory(
     _ path: String,
@@ -1278,8 +1268,7 @@ func helperHasFullDiskAccess(runningAsRoot: Bool = (getuid() == 0)) -> Bool {
     return probeRootHelperFullDiskAccess()
 }
 
-/// Computes the helper's NTFS capability status reply for both clean GPL open-source builds
-/// (no private `ntfs-3g-nfs.bin`) and private `--bundle-local-fuset` builds.
+/// Report driver availability separately from per-volume permissions.
 func ntfsStatusReply(
     backend: String = detectedNTFSBackendKind(),
     usesLocalBridge: Bool = ntfsUsesLocalBridge,
@@ -1364,7 +1353,7 @@ func ntfsStatusReply(
         ok: false,
         message: L(
             "ntfs.status.oss_ro_only",
-            "NTFS is read-only in this build. Write access requires a local FUSE-T build or a signed build with an active FSKit extension."
+            "NTFS is read-only. Update the NTFS service in the setup wizard to install the built-in write driver."
         ),
         protocolVersion: ntfsProtocolVersion,
         code: ReplyCode.unsupported,
@@ -1521,7 +1510,7 @@ private func handleLocalized(_ request: Request, _ peer: VerifiedPeer) -> Reply 
         let capability = ntfsStatusReply()
         guard capability.ok else { return capability }
 
-        let cacheMode = (request.cacheMode == "fast") ? "fast" : "safe"
+        let cacheMode = (!hasOpenNTFSBridge() && request.cacheMode == "fast") ? "fast" : "safe"
         var ops = NTFSOperations()
         ops.start = { volume, mount, uid, readOnly in
             startNTFSDriver(volume: volume, mount: mount, uid: uid, readOnly: readOnly, cacheMode: cacheMode)

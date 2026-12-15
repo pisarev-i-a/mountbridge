@@ -26,7 +26,13 @@ We aim to acknowledge reports within **72 hours** and provide a status update or
 
 MountBridge operates on external block devices and optionally installs a privileged helper daemon. Below is an honest accounting of trust boundaries, mitigations, and residual risks across our components and NTFS backends.
 
-### 1. NTFS Backend Comparison: FUSE-T (Loopback NFSv4) vs. Apple FSKit
+### 1. Local NTFS service
+
+The default 1.1.0 build runs a privileged `mb-nfs` process per attachment. Its Unix socket lives under a private, randomly named directory in `/private/var/run`. Image tests run unprivileged with a separate temporary directory. No TCP or UDP listener, MOUNT service, or portmapper registration is needed. RPC AUTH_SYS alone is not a trust boundary. Access depends on socket directory permissions, the kernel mount, session-specific handles, the console UID and the helper's existing authorization checks.
+
+Treat removable media and file names as untrusted. Keep the read-only probe before writable open, sequence-number validation, per-device lock, bounded XDR parsing and stable-write barriers intact. The server shares the C engine with FSKit but does not inherit its sandbox. Report unexpected writes, access across users, crash recovery failures or memory errors privately.
+
+#### Alternative backends
 
 | Security Dimension | Legacy FUSE-T Backend (Loopback NFSv4) | Native Apple FSKit Backend (`FSModule`) |
 | ------------------ | -------------------------------------- | --------------------------------------- |

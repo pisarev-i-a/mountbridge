@@ -50,6 +50,7 @@ struct OnboardingEnvironmentSnapshot: Equatable {
     /// execution still requires the separately verified, root-owned payload.
     static func bundledBridgeAvailable(in directory: String?) -> Bool {
         guard let directory else { return false }
+        if hasOpenNTFSBridge(helperDir: directory, runningAsRoot: false) { return true }
         return ["bin/mb-guard", "bin/ntfs-3g-nfs", "bin/ntfs-3g-nfs.bin", "bin/go-nfsv4",
                 "lib/libfuse-t-1.2.7.dylib", "lib/libmbcache.dylib"].allSatisfy {
             FileManager.default.isReadableFile(atPath: directory + "/" + $0)
@@ -106,10 +107,12 @@ struct OnboardingEnvironmentSnapshot: Equatable {
         )
         let devID = AppIdentity.isDeveloperIDSigned
         let enabled = (embedded && osOK && devID) ? detectFSKitExtensionEnabled() : false
+        let bundled = Bundle.main.resourceURL?.appendingPathComponent("NTFSPayload").path
+        let openNFS = bundled.map { hasOpenNTFSBridge(helperDir: $0, runningAsRoot: false) } ?? false
         return OnboardingEnvironmentSnapshot(
             fskitEmbedded: embedded,
-            fuseTPath: discoverFuseTServer(),
-            backendKind: detectedNTFSBackendKind(),
+            fuseTPath: openNFS ? nil : discoverFuseTServer(),
+            backendKind: openNFS ? NTFSBackendKind.localNFS : detectedNTFSBackendKind(),
             helperServiceStatus: HelperServiceManager.status(),
             isDeveloperIDSigned: devID,
             osSupportsFSKit: osOK,
@@ -150,7 +153,7 @@ struct OnboardingView: View {
     }
 
     private var fskitActive: Bool {
-        env.fskitImmediatelyReady
+        env.backendKind != NTFSBackendKind.localNFS && env.fskitImmediatelyReady
             && (env.fskitEnabled || (model.ntfsReady && model.ntfsBackendKind == NTFSBackendKind.fskit))
     }
 
@@ -383,7 +386,8 @@ struct OnboardingView: View {
                     statusCard(
                         icon: "checkmark.seal.fill",
                         tint: .teal,
-                        title: L("onboarding.step1.fuset_ready", "FUSE-T Detected"),
+                        title: env.backendKind == NTFSBackendKind.localNFS
+                            ? backendDisplayName(env.backendKind) : L("onboarding.step1.fuset_ready", "FUSE-T Detected"),
                         body: L("onboarding.step1.fuset_desc", "Ready to mount Windows NTFS drives safely over the built-in macOS local bridge.")
                     ) {
                         Button(L("onboarding.step1.recheck", "Check Again")) {
@@ -398,7 +402,7 @@ struct OnboardingView: View {
                         title: L("onboarding.step1.oss_clean_title", "NTFS Support"),
                         body: L(
                             "onboarding.step1.oss_clean_desc",
-                            "You can read NTFS files and eject drives now. For write access, use a local FUSE-T build or a signed build with an active FSKit extension."
+                            "Install the NTFS service from the current version of MountBridge to enable writing."
                         )
                     ) {
                         Button(L("onboarding.step1.recheck", "Check Again")) {
@@ -747,6 +751,8 @@ struct OnboardingView: View {
         switch kind {
         case NTFSBackendKind.fskit:
             return L("settings.ntfs.backend_fskit", "MountBridge FSKit Extension")
+        case NTFSBackendKind.localNFS:
+            return "MountBridge NFS · NTFS-3G"
         case NTFSBackendKind.fusetSystem:
             return L("settings.ntfs.backend_fuset_system", "FUSE-T (System)")
         case NTFSBackendKind.fusetBundled:

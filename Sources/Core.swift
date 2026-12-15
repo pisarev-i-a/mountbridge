@@ -34,6 +34,7 @@ enum ReplyCode {
 
 enum NTFSBackendKind {
     static let fskit = "fskit"
+    static let localNFS = "mountbridge-nfsv3"
     static let fusetSystem = "fuset-system"
     static let fusetBundled = "fuset-bundled"
     static let none = "none"

@@ -71,10 +71,10 @@ import Security
         check(options.contains("norecover") && !options.contains("remove_hiberfile") && !options.contains("force"), "no automatic recovery or hibernation removal")
         check(ntfsLocalMountOptions(uid: 501, readOnly: true).hasSuffix(",ro"), "explicit read-only option")
 
-        // Helper protocol v7 action routing & validation
-        check(ntfsProtocolVersion == 7, "helper protocol requires attachment-aware guard")
+        // Helper protocol v8 action routing & validation
+        check(ntfsProtocolVersion == 8, "helper protocol distinguishes built-in NFS support")
         let statusReply = handle(Request(action: "status", device: "", identity: ""), 501)
-        check(statusReply.protocolVersion == ntfsProtocolVersion && statusReply.backendKind != nil, "helper status reports protocol v7 and backendKind")
+        check(statusReply.protocolVersion == ntfsProtocolVersion && statusReply.backendKind != nil, "helper status reports protocol v8 and backendKind")
         let unsupportedReply = handle(Request(action: "destroyEverything", device: "disk12s1", identity: valid.identity), 501)
         check(!unsupportedReply.ok && unsupportedReply.code == ReplyCode.unsupported, "unknown helper action refused with structured unsupported code")
 
@@ -254,6 +254,16 @@ import Security
             "detectedNTFSBackendKind returns fuset-system when real ntfs-3g-nfs.bin and system go-nfsv4 exist"
         )
 
+        let nativeServer = fakeHelperDir.appendingPathComponent("bin/mb-nfs")
+        try Data().write(to: nativeServer)
+        chmod(nativeServer.path, 0o755)
+        check(hasLocalNTFSBridge(helperDir: fakeHelperDir.path, fuseTServer: nil, runningAsRoot: false),
+              "open bridge works without a FUSE-T server")
+        check(detectedNTFSBackendKind(helperDir: fakeHelperDir.path, fuseTServer: nil, runningAsRoot: false,
+                                      osSupportsFSKit: false) == NTFSBackendKind.localNFS,
+              "open bridge does not depend on FSKit or a developer identity")
+        try FileManager.default.removeItem(at: nativeServer)
+
         // Verify ntfs-3g-nfs.sh fails closed (exit 127) when ntfs-3g-nfs.bin is missing and blocks untrusted FUSE_NFSSRV_PATH
         let repoWrapperPath = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("Sources/NTFSCache/ntfs-3g-nfs.sh").path
@@ -265,7 +275,7 @@ import Security
             chmod(copiedWrapper, 0o755)
 
             let missingBinRes = run(copiedWrapper, ["/dev/null", "/tmp/m", "-o", "quiet"], timeout: 5)
-            check(missingBinRes.code == 127 && missingBinRes.text.contains("ntfs-3g-nfs.bin not found"), "ntfs-3g-nfs.sh exits 127 when ntfs-3g-nfs.bin is missing")
+            check(missingBinRes.code == 127 && missingBinRes.text.contains("NTFS driver not found"), "ntfs-3g-nfs.sh exits 127 when ntfs-3g-nfs.bin is missing")
 
             let probeBin = wrapTestDir.appendingPathComponent("ntfs-3g-nfs.bin").path
             try Data("#!/bin/sh\necho \"SRV=${FUSE_NFSSRV_PATH:-UNSET}\"\n".utf8).write(to: URL(fileURLWithPath: probeBin))
@@ -825,6 +835,14 @@ import Security
         check(ntfsLocalMountOptions(uid: 501, readOnly: true).hasSuffix(",ro"), "local transport has explicit read-only fallback")
 
         let path = "/Volumes/MountBridge-session-123-disk12s1"
+        let unixSource = "</private/var/run/mbnfs.AbC123456789/nfs>:/MountBridge-session-123-disk12s1"
+        check(localNTFSRecord(MountedFilesystem(path: path, source: unixSource, kind: "nfs", writable: true), path: path),
+              "Darwin local socket source matches the exact export")
+        for bad in [unixSource + "x", unixSource.replacingOccurrences(of: "var/run", with: "tmp"),
+                    unixSource.replacingOccurrences(of: "AbC", with: "../")] {
+            check(!localNTFSRecord(MountedFilesystem(path: path, source: bad, kind: "nfs", writable: true), path: path),
+                  "untrusted Unix socket cannot impersonate a managed export")
+        }
         check(localNTFSRecord(MountedFilesystem(path: path, source: "127.0.0.1:/MountBridge-session-123-disk12s1", kind: "nfs", writable: true), path: path), "local NFS mount must match exact export and path")
         check(!localNTFSRecord(MountedFilesystem(path: path, source: "192.168.1.2:/MountBridge-session-123-disk12s1", kind: "nfs", writable: true), path: path), "remote NFS server cannot impersonate a MountBridge mount")
         check(!localNTFSRecord(MountedFilesystem(path: path, source: "127.0.0.1:/other", kind: "nfs", writable: true), path: path), "unrelated local export cannot impersonate a MountBridge mount")

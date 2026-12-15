@@ -126,13 +126,13 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         '--version',
-        default='1.0.1',
-        help='Unified marketing version (CFBundleShortVersionString) for app, helper, and extension (default: 1.0.1).',
+        default='1.1.0',
+        help='Unified marketing version (CFBundleShortVersionString) for app, helper, and extension (default: 1.1.0).',
     )
     parser.add_argument(
         '--build-number',
-        default='2',
-        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 2).',
+        default='3',
+        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 3).',
     )
     parser.add_argument(
         '--sign-identity',
@@ -476,6 +476,8 @@ def audit_bundle(
         (payload / 'bin/mb-foreground', set()),
         (payload / 'bin/mb-guard', set()),
     ]
+    if not bundle_local_fuset:
+        built_machos.append((payload / 'bin/mb-nfs', set()))
     for tool in BUNDLED_NTFS_TOOLS:
         built_machos.append((payload / 'bin' / tool, set()))
     if fskit_embedded:
@@ -773,6 +775,19 @@ def main() -> int:
     if args.bundle_local_fuset:
         sdk = args.fuset_sdk or pathlib.Path('/Library/Application Support/fuse-t')
         build_private_driver(sdk.expanduser().resolve(), payload, licenses_dir, arches, args.min_macos, stage_root)
+    else:
+        # The local NFS server reuses the portable block and NTFS engine only.
+        # It does not link FSKit, libfuse or any third-party shared library.
+        engine = ROOT / 'Sources/FSKitNTFS'
+        inc = NTFS_TOOLS / 'include'
+        compile_universal_c(
+            ROOT / 'Sources/LocalNFS/Server.c', payload_bin / 'mb-nfs', arches, args.min_macos,
+            ['-D_FILE_OFFSET_BITS=64', '-DHAVE_CONFIG_H', '-I', str(inc), '-I', str(inc / 'ntfs-3g'),
+             '-I', str(engine), str(ROOT / 'Sources/LocalNFS/Protocol.c'),
+             str(engine / 'FSKitBlockIO.c'), str(engine / 'NTFS3GVolumeEngine.c'),
+             str(NTFS_TOOLS / 'lib/libntfs-3g.a'), '-framework', 'IOKit', '-framework', 'CoreFoundation'],
+            stage_root / 'mb-nfs',
+        )
 
     # 9. Bundle icons, scripts, localizations (en.lproj / ru.lproj), and GPLv3+ licenses.
     shutil.copy2(ROOT / 'Resources/MountBridge.icns', resources / 'MountBridge.icns')
@@ -935,6 +950,9 @@ def main() -> int:
             '--build', MBCACHE_OUT,
             '--payload', payload,
         )
+        if not args.bundle_local_fuset:
+            run(sys.executable, ROOT / "Scripts/test-ntfs.py", "--payload", payload,
+                "--mkntfs", NTFS_TOOLS / "bin/mkntfs")
         if fskit_embedded:
             run(
                 sys.executable,

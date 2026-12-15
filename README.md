@@ -22,6 +22,8 @@
 
 ---
 
+**NTFS writing in 1.1.0 (preview)** · The default build includes [MountBridge NFS](docs/ntfs-setup.md). It uses NTFS-3G over a private Unix socket on macOS 14+. No paid Apple membership, FUSE installation or kernel extension is required. Use the NTFS setup wizard to update the helper. Test on a backed-up spare drive first. The 1.0.0 DMG predates this driver.
+
 External drives on macOS fail in subtle, costly ways: NTFS volumes mount read-only, crashed FUSE/NFS daemons freeze Finder, unclean Windows removals block writes with cryptic errors, and impatient ejects risk data loss.
 
 **MountBridge** is an open-source macOS menu-bar and desktop utility written in Swift and C under `GPL-3.0-or-later`. It manages NTFS, exFAT, APFS, HFS+, and FAT32 external drives without kernel extensions or lowering macOS security settings, with native interfaces in **50 languages** (including right-to-left layouts for Arabic, Persian, Urdu, and Hebrew).
@@ -53,7 +55,7 @@ External drives on macOS fail in subtle, costly ways: NTFS volumes mount read-on
     </td>
     <td align="center" width="50%">
       <img alt="MountBridge Guided NTFS Onboarding" src="docs/assets/onboarding-dark.png" width="100%">
-      <br><sub><b>3-Step Guided Onboarding</b><br>FSKit / FUSE-T detection &amp; live FDA status</sub>
+      <br><sub><b>3-Step Guided Onboarding</b><br>Driver, service and permissions</sub>
     </td>
   </tr>
 </table>
@@ -78,10 +80,10 @@ Unplugging a drive from Windows without "Safely Remove Hardware" leaves committe
 - **Hard safety line:** Windows Hibernation (`hiberfil.sys`), Windows Fast Startup metadata, and `chkdsk` dirty volume flags are **never** cleared or bypassed.
 
 ### 3. Safe-by-Default `libmbcache` Write Cache with IOKit Sleep Flush
-Direct NTFS-3G writes through buffered `/dev/diskN` incur 16 KiB page overhead and per-commit flushes on macOS, while FUSE-T's default attribute cache degrades linearly across thousands of folders.
-- `libmbcache.dylib` interposes only the target device descriptor via `/dev/rdiskN`, coalescing 4 KiB pages into ordered writes up to **8 MiB**, paired with FUSE-T `noattrcache` (`--attrcache=false`) for constant-time directory operations.
+The local server requires Safe mode for NFS stable writes and COMMIT.
+- The write cache targets the mounted device and batches modified blocks in sequence order.
 - **Safe Mode (Default, `MB_CACHE_MODE=safe`):** Every `fsync()`, `F_FULLFSYNC`, `F_BARRIERFSYNC`, and `F_FLUSH_DATA` flushes dirty pages in strict modification-sequence order (data before metadata) and issues `DKIOCSYNCHRONIZECACHE` / `F_FULLFSYNC` before returning.
-- **Fast Mode (Explicit Opt-In, `MB_CACHE_MODE=fast`):** Coalesces syncs over `MB_SYNC_INTERVAL` and sorts writes by block offset for maximum USB-HDD throughput.
+- The optional private FUSE-T build also has an opt-in Fast mode that coalesces sync requests.
 - **IOKit Sleep Flush & Sticky Errors:** Registers an `IORegisterForSystemPower` listener to flush all dirty pages before macOS enters sleep; uses a lock-free atomic fast path for non-device file descriptors; turns any write-back failure into sticky `EIO`. Read-only mounts bypass the cache completely.
 
 ### 4. Verified One-Click External Disk Formatter (Dual Anti-TOCTOU)
@@ -119,7 +121,7 @@ Architectural comparison across common macOS external-drive approaches:
 | :--- | :---: | :---: | :---: | :---: |
 | **License & Transparency** | **Free · Open-Source (`GPL-3.0+`)** | Paid · Closed-source | Free / Mixed (often non-commercial) | Built-in · Proprietary |
 | **Zero Kernel Extensions (No Recovery Mode)** | **Yes** | Often require kext / system extension | Often require macFUSE / manual setup | Yes |
-| **NTFS Read/Write Architecture** | **Native FSKit `appex`¹ + External FUSE-T²** | Proprietary filesystem driver | Manual CLI or external FUSE wrapper | Read-only only |
+| **NTFS Read/Write Architecture** | **MountBridge NFS¹ · FSKit · FUSE-T²** | Proprietary filesystem driver | Manual CLI or external FUSE wrapper | Read-only only |
 | **Windows `$LogFile` Replay + Undo Rollback** | **Yes (`F_FULLFSYNC` + SHA-256)** | Proprietary recovery | Rarely automated (no undo log) | No |
 | **Anti-Hang Dead-Mount Recovery** | **Yes (`mb-guard`, 1–3s)** | Native driver handling | No (stalled mounts freeze Finder) | N/A |
 | **Safe Write Cache + Pre-Sleep Flush** | **Yes (`Safe`/`Fast` + IOKit)** | Proprietary caching | Typically uncached / basic | N/A |
@@ -136,13 +138,17 @@ Architectural comparison across common macOS external-drive approaches:
 
 ## Architecture
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-light.svg">
-    <img alt="MountBridge Architecture — Zero-Kext NTFS & External Drive Control" src="docs/assets/architecture-dark.svg" width="100%">
-  </picture>
-</p>
+```mermaid
+flowchart LR
+    UI[MountBridge.app] -->|IPC| H[MountBridgeHelper]
+    H --> P[ntfs-preflight]
+    P --> G[mb-guard]
+    G --> N[mb-nfs]
+    N <-->|NFSv3 · Unix socket| K[macOS]
+    N --> V[NTFS-3G]
+    V --> D[NTFS]
+    H --> DA[Disk Arbitration]
+```
 
 MountBridge separates untrusted UI state from privileged block operations across three clean boundaries:
 
@@ -150,7 +156,7 @@ MountBridge separates untrusted UI state from privileged block operations across
 2. **Privileged Helper (`MountBridgeHelper`)** — Root-owned daemon communicating over `/var/run/local.mountbridge/control.sock`. Authenticates every connecting client via `LOCAL_PEERTOKEN` (`audit_token_t`) + `Security.framework` (enforcing exact TeamIdentifier + bundle ID match in Developer ID builds, or console UID + code-signature verification in ad-hoc builds). Strictly accepts typed JSON actions (`status`, `mount`, `unmount`, `format`, `pruneUndo`)—never arbitrary shell strings or mount options.
 3. **Storage Backends** —
    - **Next-Gen Pure GPLv3+ (`MountBridgeNTFS.appex`)**: Sandboxed Apple FSKit extension (`macOS 15.4+`) running static `libntfs-3g.a` directly over `FSBlockDeviceResource` with zero loopback networking.
-   - **Compatibility (`macOS 14+`)**: Auto-discovered system FUSE-T (`go-nfsv4`) guarded by `mb-guard` + `libmbcache.dylib` (`Safe`/`Fast`) + `ntfs-preflight`/`ntfs-replay`/`ntfs-undo`.
+   - **MountBridge NFS (default)** runs NTFS-3G in a per-volume process behind a private Unix socket. `mb-guard` tracks the original IOMedia attachment.
    - **Native macOS**: Direct APFS, exFAT, HFS+, FAT32, and built-in read-only NTFS fallback whenever write access is unavailable or refused by preflight.
 
 ---
@@ -158,16 +164,13 @@ MountBridge separates untrusted UI state from privileged block operations across
 ## Quick Start
 
 ### Option 1: Download Universal DMG
-1. Download `MountBridge-1.0.0-macOS-universal.dmg` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/pisarev-i-a/mountbridge/releases).
+1. Download `MountBridge-<version>-macOS-universal.dmg` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/pisarev-i-a/mountbridge/releases).
 2. Verify the DMG checksum:
    ```sh
    grep universal.dmg SHA256SUMS.txt | shasum -a 256 -c -
    ```
 3. Open the `.dmg` and drag **MountBridge.app** into **Applications** (`/Applications`).
-4. **First launch (ad-hoc build on macOS 15+):** Open MountBridge once and approve it in **System Settings → Privacy & Security → Open Anyway**, or run:
-   ```sh
-   xattr -dr com.apple.quarantine /Applications/MountBridge.app
-   ```
+4. Ad-hoc builds are not notarized. Check the source and checksum before approving the app in **System Settings → Privacy & Security**.
 
 ### Option 2: Build from Source (Apple CLT Only)
 ```sh
@@ -183,11 +186,11 @@ See [Build from Source](#build-from-source) below for signing, notarization, and
 ### NTFS Backend & Licensing Notes
 - **Works immediately in the free ad-hoc GPL DMG:** Interactive menu bar popover & right-click quick menu, drag-and-drop ejection, Finder Services, opt-in global hotkey (no Accessibility permission), full keyboard navigation (`↑/↓`, `⌘E`, `⌘O`, `⌘T`, `⌘1–9`), per-drive `Exclude from Eject All` pinning, safe multi-partition ejection with blocker detection, `Eject All (⌘⇧E)`, sleep auto-eject & wake remount, `.DS_Store` / `._*` cleanup, external disk formatting (including NTFS via bundled `mkntfs`), verification/repair/file rescue, and read-only NTFS access.
 - **NTFS Write Access — Native FSKit (macOS 15.4+, Pure GPLv3+):** Open-source MountBridge releases never bundle proprietary FUSE-T (`go-nfsv4`, `libfuse-t`), `ntfs-3g-nfs.bin`, `macFUSE.pkg`, or `libintl`. The embedded pure-GPLv3+ **FSKit module (`MountBridgeNTFS.appex`)** compiles from source and passes all integration checks on 512B/4096B images; activating it in macOS System Settings requires signing with an **Apple Developer ID** and Apple's `com.apple.developer.fskit.fsmodule` entitlement.
-- **Local NTFS writes without Developer ID (macOS 14+).** For personal, non-commercial use, build with the FUSE-T 1.2.7 SDK and `--bundle-local-fuset`. The build compiles NTFS-3G from pinned source. Third-party FUSE-T binaries stay out of the public download. [Build and test the local driver](docs/ntfs-setup.md#private-local-fuse-t-compatibility-build-macos-14).
+- **Built-in NTFS writing (macOS 14+).** The default GPL build links NTFS-3G statically. macOS connects to a private NFSv3 socket without opening a network port. Install the helper and grant the requested permissions. See [driver setup and limitations](docs/ntfs-setup.md).
 
 ### Setup Wizard
 Launch **MountBridge** from `/Applications` and click **Set Up NTFS…** (or open **Help → NTFS Setup Wizard…**). The 3-step wizard checks your system and guides you through:
-1. Checking your NTFS backend (**FSKit Extension** in *System Settings → General → Login Items & Extensions → File System Extensions* or private **FUSE-T**).
+1. Confirm **MountBridge NFS · NTFS-3G** in the driver step.
 2. Enabling the **MountBridge NTFS** helper service (`SMAppService` on Developer ID builds, or the hardened installer).
 3. Granting **Full Disk Access** to **MountBridge NTFS** in *System Settings → Privacy & Security → Full Disk Access* (required by macOS for direct external block device access).
 
@@ -217,7 +220,7 @@ python3 Scripts/build.py --arch universal --dmg
 | `--arch host\|universal` | `host` | Compiles native host slice or Universal 2 (`arm64` + `x86_64`) via `lipo` across all Swift & C binaries and `libmbcache.dylib`. |
 | `--min-macos <ver>` | `14.0` | Minimum macOS deployment target (FSKit extension automatically targets `>= 15.4`). |
 | `--bundle-id-prefix <id>` | `io.github.mountbridge` | Reverse-DNS bundle ID prefix for app, helper, `SMAppService` plist, and FSKit extension. |
-| `--version <ver>` / `--build-number <n>` | `1.0.0` / `1` | Unified version & build number applied across all embedded bundles. |
+| `--version <ver>` / `--build-number <n>` | `1.1.0` / `3` | Unified version & build number applied across all embedded bundles. |
 | `--sign-identity <id>` | `-` | Ad-hoc (`-`) or `"Developer ID Application: ..."` (enables `--options runtime --timestamp` and FSKit entitlements). |
 | `--notarize-profile <name>` | *(none)* | Submits and staples the built DMG via `xcrun notarytool` + `xcrun stapler` (requires `--dmg` and Developer ID). |
 | `--with-fskit` / `--no-fskit` | `--with-fskit` | Builds and embeds pure-GPLv3+ `MountBridgeNTFS.appex` inside `Contents/Extensions/`. |

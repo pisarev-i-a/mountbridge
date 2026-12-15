@@ -508,7 +508,7 @@ struct SettingsView: View {
 
                     Picker(
                         L("ui.settings.cache_mode", "NTFS Write Cache Mode"),
-                        selection: $model.ntfsCacheMode
+                        selection: model.ntfsBackendKind == NTFSBackendKind.localNFS ? .constant(.safe) : $model.ntfsCacheMode
                     ) {
                         ForEach(NTFSCacheMode.allCases) { mode in
                             Text(mode.displayName).tag(mode)
@@ -517,9 +517,10 @@ struct SettingsView: View {
                     .id(model.languageVersion)
                     .labelsHidden()
                     .pickerStyle(.radioGroup)
+                    .disabled(model.ntfsBackendKind == NTFSBackendKind.localNFS)
 
                     HStack(alignment: .top, spacing: 6) {
-                        if model.ntfsCacheMode == .fast {
+                        if model.effectiveNTFSCacheMode == .fast {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(.caption)
                                 .foregroundStyle(.orange)
@@ -527,12 +528,12 @@ struct SettingsView: View {
                                 .accessibilityHidden(true)
                         }
                         Text(
-                            model.ntfsCacheMode == .safe
+                            model.effectiveNTFSCacheMode == .safe
                                 ? L("settings.ntfs.cache_safe_desc", "Safe (Recommended) — flushes writes strictly to disk for maximum power-loss durability.")
                                 : L("settings.ntfs.cache_fast_desc", "Fast Write-Back — improves write speed on USB hard drives using write-back caching. Always eject safely before unplugging.")
                         )
                         .font(.caption)
-                        .foregroundStyle(model.ntfsCacheMode == .fast ? .primary : .secondary)
+                        .foregroundStyle(model.effectiveNTFSCacheMode == .fast ? .primary : .secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     }
 

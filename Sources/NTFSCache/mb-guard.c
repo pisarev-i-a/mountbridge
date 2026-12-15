@@ -87,6 +87,7 @@ static char **env_pairs;
 static int env_count;
 static const char *device, *mountpoint;
 static char preflight[PATH_MAX], self_path[PROC_PIDPATHINFO_MAXSIZE];
+static char own_nfs[PATH_MAX];
 static char own_go_nfsv4[PATH_MAX], own_go_nfsv4_real[PATH_MAX];
 static char sys_go_nfsv4_real[PATH_MAX];
 static char run_dir[PATH_MAX];
@@ -334,16 +335,28 @@ static int json_field(const char *body, const char *name, char *out, size_t size
 static fsid_t own_fsid;
 static int pinned_mount;
 
+/* Darwin names a local NFS mount <socket>:/component. Do not let an
+ * unrelated NFS export on the same directory qualify for stale cleanup. */
+static int local_source(const char *source, const char *path) {
+    char expected[MNAMELEN + 16];
+    snprintf(expected, sizeof expected, "127.0.0.1:/%s", base_name(path));
+    if (!strcmp(source, expected)) return 1;
+    const char *prefix = geteuid() == 0 ? "</private/var/run/mbnfs." : "</private/tmp/mbnfs.";
+    if (strncmp(source, prefix, strlen(prefix))) return 0;
+    const char *id = source + strlen(prefix);
+    if (strspn(id, "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") != 12) return 0;
+    snprintf(expected, sizeof expected, "/nfs>:/%s", base_name(path));
+    return !strcmp(id + 12, expected);
+}
+
 static int read_mount(const char *path, fsid_t *id) {
     struct statfs *m = NULL;
     int n = getmntinfo_r_np(&m, MNT_NOWAIT);
     int res = n > 0 ? 0 : -1;
     for (int i = n - 1; i >= 0; i--) {
         if (strcmp(m[i].f_mntonname, path)) continue;
-        char expected[MNAMELEN + 16];
-        snprintf(expected, sizeof expected, "127.0.0.1:/%s", base_name(path));
         *id = m[i].f_fsid;
-        res = (!strcmp(m[i].f_fstypename, "nfs") && !strcmp(m[i].f_mntfromname, expected)) ? 1 : 2;
+        res = (!strcmp(m[i].f_fstypename, "nfs") && local_source(m[i].f_mntfromname, path)) ? 1 : 2;
         break;
     }
     free(m);
@@ -387,6 +400,7 @@ static int read_bsdinfo(pid_t pid, struct proc_bsdinfo *info) {
 
 static int is_trusted_server_path(const char *path) {
     if (!path || !*path) return 0;
+    if (own_nfs[0] && !strcmp(path, own_nfs)) return 1;
     if (own_go_nfsv4[0] && !strcmp(path, own_go_nfsv4)) return 1;
     if (own_go_nfsv4_real[0] && !strcmp(path, own_go_nfsv4_real)) return 1;
     if (!strcmp(path, SYSTEM_GO_NFSV4)) return 1;
@@ -493,7 +507,7 @@ static pid_t server_for(const char *path, pid_t parent, struct proc_id *out_id) 
     for (int i = 0; i < n && found <= 0; i++) {
         struct proc_bsdinfo info;
         if (!pids[i] || !verify_trusted_server(pids[i], &info)) continue;
-        if (parent > 0 && (pid_t)info.pbi_ppid != parent) continue;
+        if (parent > 0 && pids[i] != parent && (pid_t)info.pbi_ppid != parent) continue;
         int match = argv_contains_path(pids[i], path);
         if (match < 0) {
             found = -1;
@@ -1042,9 +1056,7 @@ static int sweep(int include_own, double budget) {
         char on[MNAMELEN], from[MNAMELEN];
         snprintf(on, sizeof on, "%s", m[i].f_mntonname);
         snprintf(from, sizeof from, "%s", m[i].f_mntfromname);
-        char expected[MNAMELEN + 16];
-        snprintf(expected, sizeof expected, "127.0.0.1:/%s", base_name(on));
-        if (strcmp(from, expected) || !may_touch(on) || !strcmp(on, mountpoint)) continue;
+        if (!local_source(from, on) || !may_touch(on) || !strcmp(on, mountpoint)) continue;
         snprintf(paths[candidates++], MNAMELEN, "%s", on);
     }
     free(m);
@@ -1560,6 +1572,9 @@ int main(int argc, char **argv) {
     snprintf(slash ? slash + 1 : own_go_nfsv4,
              sizeof own_go_nfsv4 - (size_t)(slash ? slash + 1 - own_go_nfsv4 : 0),
              "go-nfsv4");
+    snprintf(own_nfs, sizeof own_nfs, "%s", own_go_nfsv4);
+    slash = strrchr(own_nfs, '/');
+    if (slash) strcpy(slash + 1, "mb-nfs"); // shorter than go-nfsv4
     if (!realpath(own_go_nfsv4, own_go_nfsv4_real)) own_go_nfsv4_real[0] = 0;
     if (!realpath(SYSTEM_GO_NFSV4, sys_go_nfsv4_real)) sys_go_nfsv4_real[0] = 0;
 
@@ -1673,6 +1688,14 @@ int main(int argc, char **argv) {
             else nap(established ? 1 : 0.2);
             reap_strays();
             if (stop_signal && !stopping) {
+                // The local server owns the live NTFS descriptor. Never
+                // terminate it underneath an active or busy NFS client.
+                if (!strcmp(driver_argv[0], own_nfs) && mount_state(mountpoint) == 1) {
+                    stop_signal = 0;
+                    if (!ordinary_unmount(mountpoint))
+                        say("stop deferred: local mount still in use");
+                    continue;
+                }
                 stopping = 1;
                 stop_at = now();
                 say("stop request (signal %d): passed to the driver", (int)stop_signal);
@@ -1720,9 +1743,9 @@ int main(int argc, char **argv) {
                     established = 1;
                     established_at = now();
                     (void)server_for(mountpoint, driver, &server);
-                    port = mount_port(mountpoint);
+                    if (server.pid != driver) port = mount_port(mountpoint);
                     if (!port && server.pid > 0) port = listening_port(server.pid);
-                    watch_process(kq, server.pid);
+                    if (server.pid != driver) watch_process(kq, server.pid);
                     if (restarted) ensure_own_receipt();
                     snapshot_own_receipt();
                     say("mounted after %.1f s; server %d, port %d", now() - started, server.pid, port);
@@ -1775,11 +1798,11 @@ int main(int argc, char **argv) {
                 (void)server_for(mountpoint, driver, &server);
                 if (server.pid > 0) {
                     if (!port) port = listening_port(server.pid);
-                    watch_process(kq, server.pid);
+                    if (server.pid != driver) watch_process(kq, server.pid);
                 } else if (established_at > 0 && now() - established_at > 5.0 &&
                            server_for(mountpoint, 0, NULL) == 0 && !stop_signal) {
                     if (mount_state(mountpoint) == 1) {
-                        death = "the NFS server go-nfsv4 was not found while the volume was mounted";
+                        death = "the local NFS server was not found while the volume was mounted";
                         break;
                     }
                 }
@@ -1787,7 +1810,7 @@ int main(int argc, char **argv) {
                 nap(0.5);
                 if (mount_state(mountpoint) == 1 && !stop_signal) {
                     death = reap(driver) ? "the NFS server and the driver ended while the volume was mounted"
-                                         : "the NFS server go-nfsv4 died while the volume was mounted";
+                                         : "the local NFS server died while the volume was mounted";
                     break;
                 }
             }
@@ -1872,6 +1895,14 @@ int main(int argc, char **argv) {
         }
         if (attachment.retired || media_state() != MEDIA_PRESENT) {
             say("original attachment unavailable; refusing driver restart");
+            cleanup_own_receipt();
+            release_device_lock();
+            return 1;
+        }
+        if (!strcmp(driver_argv[0], own_nfs)) {
+            // A new Unix endpoint and root handle require a fresh receipt.
+            // Never transfer the old authorization after a server crash.
+            say("local NTFS server stopped unexpectedly; reconnect for a fresh preflight");
             cleanup_own_receipt();
             release_device_lock();
             return 1;

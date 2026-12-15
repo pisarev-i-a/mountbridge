@@ -6,7 +6,22 @@ MountBridge provides zero-kext NTFS read/write access on macOS 14+ without requi
 
 ## 1. Choosing an NTFS Backend
 
-MountBridge supports two read/write NTFS architectures, plus automatic fallback to the built-in macOS read-only NTFS driver whenever write access is unavailable or blocked by safety preflight.
+### MountBridge NFS (default since 1.1.0, preview)
+
+The standard GPL build includes `mb-nfs`, the NTFS-3G engine, its block adapter and the local NFSv3 server. It targets macOS 14 or later. There is no paid developer account requirement for local operation. The driver does not install a kernel extension or require an external FUSE runtime.
+
+1. Back up valuable files. Finish transfers and safely eject drives managed by any previous NTFS software. Do not run two automatic mount managers together.
+2. Move the app to `/Applications`, open **Set Up NTFS** and confirm **MountBridge NFS · NTFS-3G**. Install or update the helper (protocol 8). macOS asks for administrator approval. The current installer uses Apple Command Line Tools for Python 3.
+3. Grant the helper Full Disk Access if requested. Reconnect a spare drive and check the volume's actual write status. A ready helper alone does not authorize writes on an unsafe volume.
+4. Try a copy, eject normally, reconnect and verify the data before using important files. If the mount is busy, close open files, file manager tabs and shells using that directory.
+
+**How it works.** The kernel gets a session-specific root file handle directly through the Darwin NFS mount interface. Local locks, NFC names, `nodev` and `nosuid` are enabled. A private Unix-domain socket transports RPC records without a listening network port. The driver accepts only the mounting UID and root. The server serializes operations, checks MFT sequence numbers, caches recent mutation replies and reports stable writes only after synchronization. It uses the Safe cache mode even if a previous build saved a Fast preference.
+
+**Limitations.** Each mount presents one owner and synthesized permissions. Windows ACL editing, alternate data streams, POSIX ownership changes and special node creation are outside this interface. macOS may store Finder metadata in AppleDouble files. A sudden unplug can still lose unsynchronized writes. After a server crash, reconnect for a new preflight and a new session. Ordinary unmounts may be delayed by busy clients. Existing read-only, hibernation, dirty flag, Fast Startup and journal safety gates still apply.
+
+**Validation.** The standard build runs direct RPC tests and the native macOS NFS client against disposable images. It checks malformed requests, replay, credential rejection, read-only operation, a full volume, Unicode directory pagination, links, data integrity after remount and busy-client retirement. These tests do not certify physical USB hardware, power loss, Finder compatibility on every OS version or performance against commercial drivers.
+
+### Alternative builds
 
 | Feature | Native Apple FSKit Module (`MountBridgeNTFS.appex`) | External FUSE-T Compatibility Backend |
 | :--- | :--- | :--- |
@@ -17,9 +32,7 @@ MountBridge supports two read/write NTFS architectures, plus automatic fallback 
 | **Anti-Hang Protection** | Native macOS FSKit lifecycle isolation | `mb-guard` dead-port NFSv4 responder (`NFS4ERR_STALE` within 1–3 s) |
 | **Write Cache** | Direct `FSBlockDeviceResource` block I/O | `libmbcache.dylib` (`Safe` default / `Fast` opt-in) + FUSE-T `noattrcache` |
 
-> **What works out of the box in open-source ad-hoc DMG builds:** Safe multi-partition ejection, sleep auto-eject & wake remount, `.DS_Store` / `._*` cleanup, external disk formatting (including NTFS via bundled `mkntfs`), verification/repair/file rescue, and read-only NTFS access.
->
-> **Distribution.** Public builds omit the third-party FUSE-T runtime. Installing FUSE-T alongside an existing public DMG does not add the NTFS-3G driver to it. A working write backend must be present before MountBridge releases the macOS read-only mount.
+The FSKit extension is a separate integration path for appropriately provisioned builds. The private FUSE-T option replaces the built-in server and is not included in the public DMG.
 
 ### Enabling the Native FSKit Extension (macOS 15.4+ Signed Releases)
 1. Install a Developer-ID-signed MountBridge release with `MountBridgeNTFS.appex` embedded in `MountBridge.app/Contents/Extensions/`.
@@ -84,16 +97,16 @@ If Full Disk Access is not yet granted:
 
 ## 4. NTFS Write Cache Modes (`libmbcache.dylib`)
 
-When mounting an NTFS volume read/write via the FUSE-T compatibility bridge, MountBridge runs `ntfs-3g` with `libmbcache.dylib` (`Sources/NTFSCache/mbcache.c`) and FUSE-T's `noattrcache` (`--attrcache=false`). Read-only mounts always bypass the write cache. *(Note: Under macOS Hardened Runtime, `dyld` strips `DYLD_INSERT_LIBRARIES`; signed private FUSE-T builds should link `mbcache.c` directly with `-DMBCACHE_DIRECT_LINK`, or use the native FSKit backend on macOS 15.4+.)*
+Writable local mounts use `libmbcache.dylib` for the target device only. Read-only mounts bypass the write cache. In the private compatibility build the wrapper also sets FUSE-T’s `noattrcache` option.
 
-You can switch cache modes in **MountBridge → Settings → NTFS Write Cache Mode**:
+The built-in driver fixes the cache mode to **Safe**. The optional private build allows switching modes under **Settings → NTFS Write Cache Mode**.
 
 ### Safe Mode — Default (`MB_CACHE_MODE=safe`)
 - **Strict durability:** Every `fsync()`, `F_FULLFSYNC`, `F_BARRIERFSYNC`, and `F_FLUSH_DATA` call immediately flushes all dirty 4 KiB pages in **modification-sequence order** (preserving data-before-metadata ordering while still coalescing contiguous runs up to 8 MiB on `/dev/rdiskN`), followed by `DKIOCSYNCHRONIZECACHE` / `F_FULLFSYNC`.
-- **Crash recovery eligible:** Because committed sync boundaries are honored on disk, `mb-guard` is permitted to cleanly remount the volume after an unexpected driver crash (after running `ntfs-preflight --check-only`).
+- **Recovery**. After an unexpected exit the built-in server requires a fresh mount and preflight. The legacy FUSE-T backend can retry after a successful safety check.
 - **Recommended for:** All general use, important data, SSDs, and flash drives.
 
-### Fast Mode — Explicit Opt-In (`MB_CACHE_MODE=fast`)
+### Fast Mode — Private FUSE-T build only, explicit opt-in (`MB_CACHE_MODE=fast`)
 - **Maximum USB-HDD throughput:** Coalesces sync requests over `MB_SYNC_INTERVAL` (default 5 seconds) and sorts dirty pages by block offset to minimize rotational seek overhead.
 - **Safety trade-off:** Unflushed writes held in the 5-second window can be lost if power is abruptly cut or the cable is yanked without ejecting. Accordingly, `mb-guard` **refuses blind RW auto-restart** if a crash occurs while mounted in `fast` mode and requires a fresh preflight check.
 - **Recommended for:** Large sequential bulk transfers to mechanical USB hard drives on reliable power, always followed by safe ejection.
@@ -135,7 +148,7 @@ Every transactional journal replay stores a durable rollback log under `/var/db/
 ## 6. Troubleshooting & Diagnostics
 
 - **Export Sanitized Diagnostics:** Click **Logs & Diagnostics** inside MountBridge (or run `/Applications/MountBridge.app/Contents/MacOS/MountBridge --diagnostics`) to generate a sanitized report with drive summaries, service status, and recent helper logs suitable for GitHub bug reports.
-- **Driver Stalled or Finder Unresponsive?** `mb-guard` detects dead FUSE-T mounts and attempts an ordinary unmount. A busy client can delay removal. Check `/Library/Logs/MountBridge/` for watchdog events.
+- **Driver Stalled or Finder Unresponsive?** `mb-guard` monitors local NFS mounts and attempts an ordinary unmount. A busy client can delay removal. Check `/Library/Logs/MountBridge/` for watchdog events.
 - **Write Access Paused After OS Update:** MountBridge's backend circuit breaker pauses repeated launches after a recognized system-extension failure and automatically resets after reboot, macOS update, or FUSE-T/FSKit update.
 - **Complete Uninstall (Helper + State):**
   ```sh

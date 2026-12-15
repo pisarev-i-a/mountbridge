@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,105 @@ def check(value,description):
     results.append(description)
     print('PASS: '+description,flush=True)
 
+def verify_protocol(folder, image):
+    tools = ROOT / '.build/ntfs-tools'
+    engine = ROOT / 'Sources/FSKitNTFS'
+    server = ROOT / 'Sources/LocalNFS'
+    inc = tools / 'include'
+    binary = folder / 'wire-test'
+    subprocess.run(['/usr/bin/clang', '-O2', '-Wall', '-Wextra', '-Werror',
+                    '-D_FILE_OFFSET_BITS=64', '-DHAVE_CONFIG_H',
+                    '-I', inc, '-I', inc / 'ntfs-3g', '-I', engine, '-I', server,
+                    ROOT / 'Tests/LocalNFSProtocolTests.c', server / 'Protocol.c',
+                    engine / 'FSKitBlockIO.c', engine / 'NTFS3GVolumeEngine.c',
+                    tools / 'lib/libntfs-3g.a', '-framework', 'CoreFoundation', '-o', binary], check=True)
+    sample = folder / 'wire.img'
+    shutil.copyfile(image, sample)
+    subprocess.run([binary, sample], check=True, timeout=30)
+    sample.unlink()
+
+    for condition in ('dirty', 'hiber'):
+        shutil.copyfile(image, sample)
+        subprocess.run([tools / 'bin/ntfs-fixture', condition, sample], check=True, timeout=30)
+        before = hashlib.sha256(sample.read_bytes()).digest()
+        proc = subprocess.run([payload / 'bin/mb-nfs', sample, folder / 'mount', '-o',
+                               'uid=' + str(os.getuid())], timeout=15, capture_output=True)
+        check(proc.returncode != 0 and b'NTFS open:' in proc.stderr and
+              hashlib.sha256(sample.read_bytes()).digest() == before,
+              condition + ' volume refused before any writes')
+        sample.unlink()
+
+
+def exercise_open_server(mount):
+    import concurrent.futures
+    import unicodedata
+
+    def normalized(names):
+        return {unicodedata.normalize('NFC', name) for name in names if not name.startswith('._')}
+
+    folder = mount / 'Каталог'
+    folder.mkdir()
+    names = ['item-%04d-月-ä.txt' % i for i in range(360)]
+
+    def write_one(name):
+        path = folder / name
+        data = name.encode('utf-8')
+        with path.open('xb') as fp:
+            fp.write(data)
+        assert path.read_bytes() == data
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(write_one, names))
+    check(normalized(os.listdir(folder)) == set(names), 'parallel clients and paginated Unicode directory')
+    src, dst = folder / names[0], folder / names[1]
+    data = src.read_bytes()
+    os.replace(src, dst)
+    check(dst.read_bytes() == data and not src.exists(), 'replace existing file')
+    with dst.open('r+b') as fp:
+        fp.truncate(5)
+        fp.seek(100000)
+        fp.write(b'end')
+        fp.flush()
+        os.fsync(fp.fileno())
+    check(dst.read_bytes() == data[:5] + bytes(99995) + b'end', 'truncate and sparse extension with zero fill')
+    linked = folder / 'linked'
+    os.link(dst, linked)
+    check(linked.read_bytes() == dst.read_bytes(), 'hard link')
+    linked.unlink()
+    link = folder / 'relative-link'
+    os.symlink(names[1], link)
+    check(link.is_symlink() and link.read_bytes() == dst.read_bytes(), 'relative symbolic link')
+    link.unlink()
+    try:
+        (folder / 'NUL.txt').write_bytes(b'invalid')
+    except OSError:
+        pass
+    check(not (folder / 'NUL.txt').exists(), 'Windows device name refused')
+    check(os.statvfs(mount).f_bavail > 0, 'volume reports available capacity')
+    for name in names[1:]:
+        (folder / name).unlink()
+    folder.rmdir()
+    check(not folder.exists(), 'bulk cleanup')
+
+    # Exhaust only the small disposable NTFS image. Existing data is checked
+    # again against its SHA-256 after unmount and read-only reattachment.
+    import errno
+    fill = mount / 'capacity.bin'
+    try:
+        with fill.open('wb', buffering=0) as out:
+            chunk = b'x' * (1024 * 1024)
+            for _ in range(66):
+                out.write(chunk)
+                os.fsync(out.fileno())
+        raise AssertionError('volume capacity was not enforced')
+    except OSError as exc:
+        check(exc.errno == errno.ENOSPC, 'full image reports ENOSPC')
+    fill.unlink()
+    fill.write_bytes(b'after deletion')
+    check(fill.read_bytes() == b'after deletion', 'writing resumes after reclaiming space')
+    fill.unlink()
+
+
 with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') as directory:
     folder=Path(directory)
     image=folder/'fixture.img'
@@ -33,6 +133,8 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') a
     subprocess.run([args.mkntfs,'-F','-Q','-L','MountBridgeTest',str(image)],check=True,capture_output=True,timeout=30)
     mount=folder/'mount' if args.backend=='nfs' else Path('/Volumes/MountBridge-Test-'+uuid.uuid4().hex)
     if args.backend=='nfs':mount.mkdir()
+    if args.backend == 'nfs' and (payload / 'bin/mb-nfs').exists():
+        verify_protocol(folder, image)
     process=None
     def attach(read_only=False):
         global process
@@ -42,8 +144,7 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') a
         if read_only:options+=',ro'
         environment=dict(os.environ)
         if args.backend=='nfs':
-            environment.update(FUSE_NFSSRV_PATH=str(payload/'bin/go-nfsv4'),
-                               MB_GUARD_SCOPE=str(folder.resolve())+'/', MB_GUARD_RUN_DIR=str(folder),
+            environment.update(MB_GUARD_SCOPE=str(folder.resolve())+'/', MB_GUARD_RUN_DIR=str(folder),
                                MB_GUARD_LOG=str(folder/'guard.log'))
         process=subprocess.Popen([driver,str(image),str(mount),'-o',options],stdout=log,stderr=log,env=environment)
         log.close()
@@ -76,6 +177,8 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') a
         check(textfile.read_text(encoding='utf-8')=='MountBridge NTFS test','Unicode file name and nested directory')
         textfile.unlink();subdirectory.rmdir()
         check(not textfile.exists() and renamed.exists(),'rename and delete')
+        if args.backend == 'nfs' and (payload/'bin/mb-nfs').exists():
+            exercise_open_server(mount)
         detach()
         result=subprocess.run([probe,str(image)],capture_output=True,text=True,timeout=15)
         check(result.returncode==0,'clean NTFS metadata after ordinary unmount')

@@ -38,6 +38,7 @@ let package = Package(
                 "HelpUI.swift",
                 "Helper.swift",
                 "MaintenanceUI.swift",
+                "LocalNFS",
                 "NTFSCache",
                 "NTFSPreflight.c",
                 "NTFSReplay",

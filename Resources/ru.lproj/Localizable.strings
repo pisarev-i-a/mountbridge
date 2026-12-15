@@ -373,7 +373,7 @@
 "ntfs.status.missing_components" = "Отсутствуют компоненты записи NTFS.";
 "ntfs.status.oss_fuset_no_driver" = "На этом Mac установлен FUSE-T. Для записи на NTFS включите расширение MountBridge FSKit на macOS 15.4 или новее либо настройте локальную конфигурацию с FUSE-T.";
 "ntfs.status.oss_fuset_no_driver_fskit" = "Включите расширение MountBridge FSKit в «Системные настройки → Основные → Объекты входа и расширения → Расширения файловой системы».";
-"ntfs.status.oss_ro_only" = "В этой сборке NTFS доступна только для чтения. Для записи нужна локальная сборка с FUSE-T или подписанная сборка с активным расширением FSKit.";
+"ntfs.status.oss_ro_only" = "NTFS доступна только для чтения. Обновите службу NTFS в мастере настройки, чтобы установить встроенный драйвер записи.";
 "ntfs.unmount.draining" = "Драйвер NTFS ещё завершает работу. Пока не отключайте диск.";
 "ntfs.unmount.no_receipt" = "Не удалось подтвердить активное подключение NTFS для этого диска.";
 "ntfs.unmount.ok" = "Том NTFS отключён.";
@@ -393,7 +393,7 @@
 "onboarding.step1.fuset_server_path" = "Сервер FUSE-T: %@";
 "onboarding.step1.install_desc" = "Установите FUSE-T через Homebrew в Терминале или загрузите официальный установщик с GitHub.";
 "onboarding.step1.install_needed" = "Установите FUSE-T для записи на NTFS";
-"onboarding.step1.oss_clean_desc" = "Уже можно читать файлы NTFS и извлекать диски. Для записи используйте локальную сборку с FUSE-T или подписанную сборку с активным расширением FSKit.";
+"onboarding.step1.oss_clean_desc" = "Для записи установите службу NTFS из актуальной версии MountBridge.";
 "onboarding.step1.oss_clean_title" = "Поддержка NTFS";
 "onboarding.step1.recheck" = "Проверить ещё раз";
 "onboarding.step1.short" = "Драйвер";
@@ -638,7 +638,7 @@
 "ui.onboarding.continue" = "Продолжить";
 "ui.onboarding.skip" = "Настроить позже";
 "ui.onboarding.step.fda" = "Разрешите «Полный доступ к диску»";
-"ui.onboarding.step.fuset" = "Установите FUSE-T или включите FSKit";
+"ui.onboarding.step.fuset" = "Проверьте драйвер NTFS";
 "ui.onboarding.step.helper" = "Включите службу MountBridge NTFS";
 "ui.onboarding.welcome.subtitle" = "Безопасное управление внешними дисками, чтение и запись NTFS и проверенное форматирование для macOS.";
 "ui.onboarding.welcome.title" = "Добро пожаловать в MountBridge";

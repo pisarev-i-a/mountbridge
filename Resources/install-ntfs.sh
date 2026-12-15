@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# MountBridge 1.0.0: hardened installer for the privileged NTFS helper LaunchDaemon.
+# MountBridge hardened installer for the privileged NTFS helper LaunchDaemon.
 # Rejects symlinks/special files in NTFSPayload, installs atomically as root:wheel,
 # supports both bundled and system-installed FUSE-T, and removes stale root backups.
 set -euo pipefail
@@ -94,6 +94,7 @@ ALLOWED_BIN_FILES = {
     "ntfs-undo",
     "mkntfs",
     "mb-guard",
+    "mb-nfs",
     "mb-foreground",
     "ntfs-3g-nfs",
     "ntfs-3g-nfs.bin",
@@ -404,6 +405,8 @@ try:
 
     copy_tree(payload_fd, dst_root)
 
+    if ("bin/mb-nfs" in copied_hashes) == ("bin/ntfs-3g-nfs.bin" in copied_hashes):
+        sys.exit("Expected exactly one NTFS bridge executable in the payload")
     missing_required = sorted(req for req in REQUIRED_PAYLOAD_FILES if req not in copied_hashes)
     if missing_required:
         sys.exit(f"Missing required files in NTFSPayload: {missing_required}")
@@ -514,7 +517,9 @@ PY
 
 # Detect bundled vs. system FUSE-T from the verified root-owned staging directory.
 fuse_t_mode="none"
-if [ -f "$stage/bin/go-nfsv4" ] && [ -x "$stage/bin/go-nfsv4" ] && [ ! -L "$stage/bin/go-nfsv4" ]; then
+if [ -x "$stage/bin/mb-nfs" ] && [ ! -L "$stage/bin/mb-nfs" ]; then
+  fuse_t_mode="open"
+elif [ -f "$stage/bin/go-nfsv4" ] && [ -x "$stage/bin/go-nfsv4" ] && [ ! -L "$stage/bin/go-nfsv4" ]; then
   fuse_t_mode="bundled"
 elif [ -f "$system_fuse_t" ] && [ -x "$system_fuse_t" ] && [ ! -L "$system_fuse_t" ]; then
   fuse_t_mode="system"
@@ -576,6 +581,9 @@ for old in "${destination}".backup-[0-9]*-[0-9]*; do
 done
 
 case "$fuse_t_mode" in
+  open)
+    echo 'MountBridge NTFS service installed (built-in NFSv3 over a private Unix socket).'
+    ;;
   bundled)
     echo 'NTFS write service installed (bundled FUSE-T). No kernel extension required.'
     ;;

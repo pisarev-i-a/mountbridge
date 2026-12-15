@@ -618,6 +618,8 @@ final class Model: ObservableObject {
         switch ntfsBackendKind {
         case NTFSBackendKind.fskit:
             return L("settings.ntfs.backend_fskit", "MountBridge FSKit Extension")
+        case NTFSBackendKind.localNFS:
+            return "MountBridge NFS · NTFS-3G"
         case NTFSBackendKind.fusetSystem:
             return L("settings.ntfs.backend_fuset_system", "FUSE-T (System)")
         case NTFSBackendKind.fusetBundled:
@@ -625,6 +627,10 @@ final class Model: ObservableObject {
         default:
             return L("settings.ntfs.backend_none", "Not Installed")
         }
+    }
+
+    var effectiveNTFSCacheMode: NTFSCacheMode {
+        ntfsBackendKind == NTFSBackendKind.localNFS ? .safe : ntfsCacheMode
     }
 
     var ntfsStatusSummary: String {
@@ -635,7 +641,7 @@ final class Model: ObservableObject {
             if ntfsBackendKind == NTFSBackendKind.fskit {
                 return L("ui.status.ntfs_ready_fskit", "NTFS: Ready · FSKit Module")
             }
-            let cacheShort = ntfsCacheMode == .safe
+            let cacheShort = effectiveNTFSCacheMode == .safe
                 ? L("ui.status.cache_safe_short", "Safe Cache")
                 : L("ui.status.cache_fast_short", "Fast Cache")
             return L("ui.status.ntfs_ready_summary", "NTFS: Ready · %@ · Guard Active", cacheShort)
@@ -1496,7 +1502,7 @@ final class Model: ObservableObject {
         lines.append("login_enabled: \(loginEnabled)  login_status: \(login)")
         lines.append("automount: \(auto)  closeBlockers: \(closeBlockers)  ejectOnSleep: \(ejectOnSleep)  cleanJunkBeforeEject: \(cleanJunkBeforeEject)")
         lines.append("global_hotkey: \(globalEjectHotKey.rawValue)  menubar_count: \(showMenuBarDriveCount)  excluded_count: \(excludedFromEjectAllIDs.count)")
-        lines.append("ntfs_cache_mode: \(ntfsCacheMode.rawValue)  terminal: \(preferredTerminalBundleID)")
+        lines.append("ntfs_cache_mode: \(effectiveNTFSCacheMode.rawValue)  terminal: \(preferredTerminalBundleID)")
         lines.append("ntfs_ready: \(ntfsReady)  ntfs_configured: \(ntfsConfigured)  ntfs_permission_required: \(ntfsPermissionRequired)  ntfs_update: \(ntfsUpdateAvailable)")
         lines.append("ntfs_backend: \(ntfsBackendKind) (local_bridge=\(usesLocalBridge))")
         lines.append("ntfs_formatter_available: \(bundledFormatPaths() != nil)")
@@ -1597,7 +1603,7 @@ final class Model: ObservableObject {
             }
             let names = [
                 "bin/ntfs-preflight", "bin/ntfs-replay", "bin/ntfs-undo",
-                "bin/mkntfs", "bin/ntfs-3g-nfs", "bin/ntfs-3g-nfs.bin",
+                "bin/mkntfs", "bin/mb-nfs", "bin/ntfs-3g-nfs", "bin/ntfs-3g-nfs.bin",
                 "bin/mb-foreground", "bin/mb-guard", "lib/libmbcache.dylib",
             ]
             let available = names.contains { name in
@@ -3570,7 +3576,7 @@ struct MainView: View {
                         "ui.ntfs_sheet.tech_body",
                         "Engine: %@ · Write cache: %@ · NTFS formatting verifies each new volume before mounting.",
                         model.ntfsBackendDisplayName,
-                        model.ntfsCacheMode.displayName
+                        model.effectiveNTFSCacheMode.displayName
                     ))
                     .font(.caption)
                     .foregroundStyle(.secondary)

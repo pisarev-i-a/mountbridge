@@ -279,3 +279,43 @@ private func mountNTFSRound(_ volume: Volume, operations ops: NTFSHandoffOperati
         code: ReplyCode.uncertain
     )
 }
+
+/// The CLI accepts only a complete attachment from --inventory. Neither a
+/// recycled BSD name nor a second copy of the same volume is a valid target.
+func ntfsCommand(
+    _ args: [String],
+    inventory: () -> Inventory = { Inventory.read() },
+    status: () -> Reply = ntfsServiceStatus,
+    mount: (Volume) -> Reply = { mountNTFSWithHandoff($0) },
+    unmount: (Volume) -> Reply = { unmountLocalNTFSWithDrain($0) }
+) -> Reply {
+    guard args.count == 4, ["--ntfs-mount", "--ntfs-unmount"].contains(args[0]),
+          validDevice(args[1]), UUID(uuidString: args[2]) != nil,
+          let session = UInt64(args[3]), session != 0, String(session) == args[3] else {
+        return Reply(ok: false, message: "Usage: --ntfs-mount|--ntfs-unmount ID UUID MEDIA_SESSION (from --inventory)")
+    }
+    let snapshot = inventory()
+    let matches = snapshot.volumes.filter { $0.uuid.caseInsensitiveCompare(args[2]) == .orderedSame }
+    guard snapshot.error == nil, matches.count == 1, let v = matches.first,
+          v.id == args[1], v.mediaSession == args[3], snapshot.wholes.contains(v.whole),
+          validDevice(v.whole), v.id == v.whole || v.id.hasPrefix(v.whole + "s"),
+          v.ntfs, v.canMount, !v.internalDisk, v.size > 0, !v.devicePath.isEmpty,
+          !v.mounted || v.mount.hasPrefix("/Volumes/") else {
+        return Reply(ok: false, message: "No unique eligible NTFS attachment. Refresh --inventory and check DiskPilot.")
+    }
+    if args[0] == "--ntfs-unmount" {
+        guard isValidNTFSMountPath(v.mount, for: v) else {
+            return Reply(ok: false, message: "This volume is not mounted by MountBridge.")
+        }
+        return unmount(v)
+    }
+    guard !v.mounted || (v.accessKnown && v.readOnly && !isValidNTFSMountPath(v.mount, for: v)) else {
+        return Reply(ok: false, message: "Volume already mounted or access mode unknown.")
+    }
+    let service = status()
+    guard service.ok else { return service }
+    guard service.backendKind == NTFSBackendKind.localNFS else {
+        return Reply(ok: false, message: "This command requires MountBridge NFS.")
+    }
+    return mount(v)
+}

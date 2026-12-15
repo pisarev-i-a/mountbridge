@@ -5220,6 +5220,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 #if !UI_TEST
 @main struct MountBridge {
     static func main() {
+        let args = Array(CommandLine.arguments.dropFirst())
+        if args.contains(where: { $0.hasPrefix("--ntfs-") }) {
+            let reply = ntfsCommand(args)
+            guard let data = try? JSONEncoder().encode(reply) else { exit(1) }
+            print(String(decoding: data, as: UTF8.self))
+            exit(reply.ok ? 0 : 1)
+        }
         if CommandLine.arguments.contains("--disable-login") {
             do {
                 try SMAppService.mainApp.unregister()

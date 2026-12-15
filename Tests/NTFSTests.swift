@@ -29,6 +29,43 @@ import Security
         )
         check(validNTFSTarget(valid), "external NTFS target accepted")
         do {
+            var v = valid
+            v.uuid = UUID().uuidString
+            v.size = 50_000_000
+            let args = ["--ntfs-mount", v.id, v.uuid, v.mediaSession]
+            let release = ["--ntfs-unmount"] + args.dropFirst()
+            let ready = Reply(ok: true, message: "ok", backendKind: NTFSBackendKind.localNFS)
+            var calls = [String]()
+            func attempt(_ argv: [String], _ volumes: [Volume], service: Reply? = nil) -> Bool {
+                ntfsCommand(argv, inventory: { Inventory(volumes: volumes, wholes: [valid.whole]) },
+                    status: { service ?? ready },
+                    mount: { calls.append("mount " + $0.identity); return ready },
+                    unmount: { calls.append("unmount " + $0.identity); return ready }).ok
+            }
+            check(!attempt([args[0], args[1]], [v]), "CLI requires UUID and attachment session")
+            check(!attempt(args + ["--force"], [v]), "CLI rejects extra flags")
+            check(!attempt(args, [v,v]), "CLI refuses duplicate UUID")
+            check(!attempt(args, [v], service: Reply(ok: false, message: "offline")), "CLI checks service before handoff")
+            check(!attempt(release, [v]), "CLI refuses unowned mounts")
+            var changed = v
+            changed.mediaSession = "101"
+            check(!attempt(args, [changed]), "CLI rejects stale media sessions")
+            changed = v
+            changed.internalDisk = true
+            check(!attempt(args, [changed]), "CLI rejects internal disks")
+            changed = v
+            changed.diskPilotExport = true
+            check(!attempt(args, [changed]), "CLI refuses DiskPilot exports")
+            v.mount = "/Volumes/Example"
+            check(!attempt(args, [v]) && calls.isEmpty, "CLI has not issued a disk command on refusal")
+            v.readOnly = true
+            v.accessKnown = true
+            check(attempt(args, [v]), "CLI hands off a system read-only attachment")
+            v.mount = "/Volumes/MountBridge-" + v.uuid
+            check(attempt(release, [v]) && calls == ["mount " + v.identity, "unmount " + v.identity],
+                  "CLI drains only the selected attachment")
+        }
+        do {
             var legacy = valid
             let previous = MountedFilesystem(path: "/Volumes/DiskPilot-ABCD", source: "127.0.0.1:/DiskPilot-ABCD", kind: "nfs", writable: true)
             legacy.diskPilotExport = hasDiskPilotExport(legacy, mounted: [previous])

@@ -164,3 +164,12 @@ Every transactional journal replay stores a durable rollback log under `/var/db/
               /var/run/local.mountbridge
   ```
   If registered via `SMAppService`, also disable **MountBridge** in **System Settings → General → Login Items & Extensions** before moving `MountBridge.app` to the Trash.
+
+### Selecting one attachment from the command line
+
+Run the executable inside the installed app at `/Applications/MountBridge.app/Contents/MacOS/MountBridge`. With `--inventory`, find the external NTFS volume and copy its current `id`, `uuid` and `mediaSession` fields. The following commands take those three values as separate arguments, in that order.
+
+- `--ntfs-mount ID UUID MEDIA_SESSION` requests the built-in NFS driver using the same preflight and read-only handoff as the app. Check the resulting inventory for the actual mount path and write status. A safe read-only fallback is possible.
+- `--ntfs-unmount ID UUID MEDIA_SESSION` requests a normal unmount and waits for the local driver to drain. This does not eject the whole disk.
+
+Both commands return JSON and reject ambiguous UUIDs, stale sessions and DiskPilot conflicts. After reconnecting a disk, inspect the inventory again. A timeout can mean the operation is still in progress. Do not disconnect a busy disk.

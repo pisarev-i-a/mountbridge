@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import uuid
@@ -40,7 +41,10 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') a
         options=transport+',quiet,no_detach,norecover,windows_names,noatime,nodev,nosuid,uid='+str(os.getuid())+',gid='+str(os.getgid())
         if read_only:options+=',ro'
         environment=dict(os.environ)
-        if args.backend=='nfs':environment['FUSE_NFSSRV_PATH']=str(payload/'bin/go-nfsv4')
+        if args.backend=='nfs':
+            environment.update(FUSE_NFSSRV_PATH=str(payload/'bin/go-nfsv4'),
+                               MB_GUARD_SCOPE=str(folder.resolve())+'/', MB_GUARD_RUN_DIR=str(folder),
+                               MB_GUARD_LOG=str(folder/'guard.log'))
         process=subprocess.Popen([driver,str(image),str(mount),'-o',options],stdout=log,stderr=log,env=environment)
         log.close()
         for _ in range(100):
@@ -50,18 +54,13 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') a
         raise RuntimeError('NTFS mount was not confirmed ('+args.backend+').\n'+(folder/'driver.log').read_text())
     def detach():
         if os.path.ismount(mount):
-            subprocess.run(['/usr/sbin/diskutil','unmount',str(mount)],check=True,capture_output=True,timeout=40)
+            subprocess.run(['/sbin/umount',str(mount)],check=True,capture_output=True,timeout=40)
         if process is not None:
             try:process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 if os.path.ismount(mount):raise
                 process.terminate()
-                try:process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    # Only this test's own newly created image, never user media.
-                    table=subprocess.check_output(['/sbin/mount'],text=True)
-                    if str(image) in table or os.path.ismount(mount):raise
-                    process.kill();process.wait(timeout=5)
+                process.wait(timeout=30)
     try:
         attach()
         check(os.path.ismount(mount),'NTFS volume really mounted')
@@ -89,6 +88,38 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') a
         check(refused,'read-only mount rejects writes')
         detach()
         check(not os.path.ismount(mount),'final unmount confirmed')
+        if args.backend == 'nfs':
+            # Keep the real NFS server alive while the original image disappears.
+            # A different inode at the same path represents a recycled BSD name.
+            attach()
+            original = folder / 'disconnected.img'
+            with subprocess.Popen([sys.executable, '-c', 'import sys; sys.stdin.read()'],
+                                  cwd=mount, stdin=subprocess.PIPE) as blocker:
+                try:
+                    image.rename(original)
+                    image.write_bytes(b'replacement')
+                    deadline = time.monotonic() + 25
+                    while time.monotonic() < deadline and process.poll() is None:
+                        if 'old mount remains busy' in (folder/'guard.log').read_text():
+                            break
+                        time.sleep(0.25)
+                    check('old mount remains busy' in (folder/'guard.log').read_text()
+                          and os.path.ismount(mount) and blocker.poll() is None,
+                          'guard leaves a busy mount and its client alone')
+                finally:
+                    blocker.stdin.close()
+                    blocker.wait(timeout=10)
+            try:
+                process.wait(timeout=40)
+                check(not os.path.ismount(mount), 'guard retires stale NFS mount despite a live server')
+                check('original IOMedia detached' in (folder/'guard.log').read_text(), 'guard recorded attachment loss')
+                check(image.read_bytes() == b'replacement', 'replacement device was untouched')
+            finally:
+                detach()
+                original.replace(image)
+            attach(True)
+            check(hashlib.sha256(renamed.read_bytes()).hexdigest() == digest, 'original volume can reconnect with intact data')
+            detach()
         (ROOT/'.build/ntfs-test-report.json').write_text(json.dumps({'passed':True,'backend':args.backend,'checks':results,'sha256':digest},indent=2)+'\n')
     finally:
         detach()

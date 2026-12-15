@@ -11,7 +11,7 @@
  * - Holds an exclusive flock on <run_dir>/dev-<bsd>.lock for the entire lifetime
  *   of the guard (including driver exit / mbcache flush and receipt cleanup).
  * - sweep() and recovery acquire guard.lock fail-closed (never race a concurrent
- *   force_unmount).
+ *   ordinary_unmount).
  * - server_for() verifies exact proc_pidpath against <own_dir>/go-nfsv4 or
  *   /Library/Application Support/fuse-t/bin/go-nfsv4, UID ownership, bounds-safe
  *   KERN_PROCARGS2 argv scanning, and PID start-time re-verification before SIGKILL.
@@ -25,6 +25,8 @@
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <DiskArbitration/DiskArbitration.h>
+#include <IOKit/IOKitLib.h>
+#include <IOKit/storage/IOMedia.h>
 #include <arpa/inet.h>
 #include <dirent.h>
 #include <errno.h>
@@ -328,15 +330,19 @@ static int json_field(const char *body, const char *name, char *out, size_t size
 
 /* ---- mounts (getmntinfo with MNT_NOWAIT never touches a mounted server) ---- */
 
-/* 1: a local MountBridge NFS mount of this folder, 2: something else is mounted there, 0: nothing. */
-static int mount_state(const char *path) {
+/* 1: local NFS, 2: another mount, 0: absent, -1: mount table unavailable. */
+static fsid_t own_fsid;
+static int pinned_mount;
+
+static int read_mount(const char *path, fsid_t *id) {
     struct statfs *m = NULL;
     int n = getmntinfo_r_np(&m, MNT_NOWAIT);
-    int res = 0;
+    int res = n > 0 ? 0 : -1;
     for (int i = n - 1; i >= 0; i--) {
         if (strcmp(m[i].f_mntonname, path)) continue;
         char expected[MNAMELEN + 16];
         snprintf(expected, sizeof expected, "127.0.0.1:/%s", base_name(path));
+        *id = m[i].f_fsid;
         res = (!strcmp(m[i].f_fstypename, "nfs") && !strcmp(m[i].f_mntfromname, expected)) ? 1 : 2;
         break;
     }
@@ -344,10 +350,18 @@ static int mount_state(const char *path) {
     return res;
 }
 
+static int mount_state(const char *path) {
+    fsid_t id;
+    int state = read_mount(path, &id);
+    if (state == 1 && pinned_mount && !strcmp(path, mountpoint) &&
+        memcmp(&id, &own_fsid, sizeof id)) return 2;
+    return state;
+}
+
 /* The guard may remove this mount: its own folder, or a MountBridge folder in scope. */
 static int may_touch(const char *path) {
     if (!strcmp(path, mountpoint)) return 1;
-    return !strncmp(path, scope, strlen(scope)) && !strncmp(base_name(path), "MountBridge-", 10);
+    return scope && !strncmp(path, scope, strlen(scope)) && !strncmp(base_name(path), "MountBridge-", strlen("MountBridge-"));
 }
 
 /* The real path of a folder, without touching the folder itself (it may hold a
@@ -920,33 +934,36 @@ static pid_t start_responder(int port) {
     return pid;
 }
 
-/* Force-unmounts a dead local mount in a bounded child. 1: gone. */
-static int force_unmount(const char *path) {
-    for (int attempt = 0; attempt < 3 && mount_state(path) == 1; attempt++) {
-        pid_t pid = fork();
-        if (pid < 0) break;
-        if (pid == 0) {
-            detach_child(-1);
-            _exit(unmount(path, MNT_FORCE) == 0 ? 0 : (errno & 0x7f));
-        }
-        int status = 0, done = 0;
-        for (double t = 0; t < 15; t += 0.1) {
-            pid_t r = waitpid(pid, &status, WNOHANG);
-            if (r == pid || (r < 0 && errno == ECHILD)) {
-                done = 1;
-                break;
-            }
-            nap_wait(0.1);
-        }
-        if (!done) {
-            kill_child(pid, NULL, 1);
-            say("forced unmount still blocked after 15 s (attempt %d)", attempt + 1);
-        } else if (WIFEXITED(status) && WEXITSTATUS(status)) {
-            say("forced unmount: %s", strerror(WEXITSTATUS(status)));
-            nap_wait(1);
-        }
+/* Bounded, ordinary unmount only. Never displace a replacement or a busy client. */
+static int ordinary_unmount(const char *path) {
+    fsid_t expected;
+    if (mount_state(path) != 1 || read_mount(path, &expected) != 1) return 0;
+    if (pinned_mount && !strcmp(path, mountpoint) && memcmp(&expected, &own_fsid, sizeof expected)) return 0;
+    pid_t pid = fork();
+    if (pid < 0) return 0;
+    if (pid == 0) {
+        detach_child(-1);
+        fsid_t current;
+        if (read_mount(path, &current) != 1 || memcmp(&current, &expected, sizeof current)) _exit(ESTALE);
+        _exit(unmount(path, 0) == 0 ? 0 : (errno & 0x7f));
     }
-    return mount_state(path) != 1;
+    int status = 0, done = 0;
+    for (double t = 0; t < 15; t += 0.1) {
+        pid_t r = waitpid(pid, &status, WNOHANG);
+        if (r == pid || (r < 0 && errno == ECHILD)) {
+            done = 1;
+            break;
+        }
+        nap_wait(0.1);
+    }
+    if (!done) {
+        kill_child(pid, NULL, 1);
+        say("ordinary unmount still blocked after 15 s");
+    } else if (WIFEXITED(status) && WEXITSTATUS(status)) {
+        say("ordinary unmount: %s", strerror(WEXITSTATUS(status)));
+        nap_wait(1);
+    }
+    return mount_state(path) == 0;
 }
 
 static int release_dead_mount(const char *path, int port) {
@@ -958,7 +975,7 @@ static int release_dead_mount(const char *path, int port) {
     if (!port) port = mount_port(path);
     pid_t responder = start_responder(port);
     if (port && !responder) say("port %d is in use by another program; unmounting without the responder", port);
-    int gone = force_unmount(path);
+    int gone = ordinary_unmount(path);
     if (responder) kill_child(responder, NULL, 3);
     say(gone ? "dead mount removed (port %d)" : "dead mount could NOT be removed (port %d)", port);
     return gone;
@@ -1192,7 +1209,7 @@ static void ensure_own_receipt(void) {
  * Requires dev_lock_fd held (prevents TOCTOU) and exact JSON "path" match. */
 static void cleanup_own_receipt(void) {
     if (dev_lock_fd < 0) return;
-    if (mount_state(mountpoint) == 1) return;
+    if (mount_state(mountpoint) != 0) return;
     char receipt[PATH_MAX];
     if (!receipt_path(receipt, sizeof receipt)) return;
     int fd = open(receipt, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
@@ -1210,7 +1227,8 @@ static void cleanup_own_receipt(void) {
     body[n] = '\0';
     char rpath[PATH_MAX] = "";
     if (json_field(body, "path", rpath, sizeof rpath) && !strcmp(rpath, mountpoint)) {
-        unlink(receipt);
+        if (unlink(receipt) == 0 && geteuid() == 0 && mount_state(mountpoint) == 0)
+            (void)rmdir(mountpoint); /* empty directory only */
     }
 }
 
@@ -1274,6 +1292,72 @@ static int print_volume_uuid(const char *path) {
     return ok ? 0 : 1;
 }
 
+/* IOMedia entry IDs are unique for the lifetime of this boot. A UUID can
+ * identify two clones and a BSD name can be recycled while NFS is still up.
+ * Read registry metadata only, never stat or enumerate the NFS directory. */
+enum media_state { MEDIA_UNKNOWN, MEDIA_PRESENT, MEDIA_GONE };
+static uint64_t expected_media;
+static struct stat test_image;
+
+static enum media_state media_state(void) {
+    if (!expected_media) {
+        if (geteuid() == 0) return MEDIA_UNKNOWN;
+        if (!S_ISREG(test_image.st_mode)) return MEDIA_PRESENT;
+        struct stat current;
+        if (lstat(device, &current) < 0) return errno == ENOENT ? MEDIA_GONE : MEDIA_UNKNOWN;
+        return current.st_dev == test_image.st_dev && current.st_ino == test_image.st_ino
+            ? MEDIA_PRESENT : MEDIA_GONE;
+    }
+    CFMutableDictionaryRef match = IOBSDNameMatching(kIOMainPortDefault, 0, bsd_name(device));
+    io_iterator_t iter = IO_OBJECT_NULL;
+    if (!match || IOServiceGetMatchingServices(kIOMainPortDefault, match, &iter) != KERN_SUCCESS)
+        return MEDIA_UNKNOWN;
+    io_service_t media = IOIteratorNext(iter);
+    enum media_state result = MEDIA_UNKNOWN;
+    if (!media) {
+        if (IOIteratorIsValid(iter)) result = MEDIA_GONE;
+    } else {
+        uint64_t current = 0;
+        if (IOObjectConformsTo(media, kIOMediaClass) &&
+            IORegistryEntryGetRegistryEntryID(media, &current) == KERN_SUCCESS && current) {
+            int64_t bytes = -1;
+            CFTypeRef size = IORegistryEntryCreateCFProperty(media, CFSTR(kIOMediaSizeKey), kCFAllocatorDefault, 0);
+            if (size && CFGetTypeID(size) == CFNumberGetTypeID())
+                CFNumberGetValue((CFNumberRef)size, kCFNumberSInt64Type, &bytes);
+            if (size) CFRelease(size);
+            if (current != expected_media || bytes == 0) result = MEDIA_GONE;
+            else if (bytes > 0) result = MEDIA_PRESENT;
+        }
+        IOObjectRelease(media);
+    }
+    IOObjectRelease(iter);
+    return result;
+}
+
+struct attachment_watch {
+    double first_loss, retry_at;
+    unsigned losses;
+    int retired;
+};
+
+/* Require consecutive negative observations across awake time. Unavailable
+ * registry data is not proof of removal. Retirement cannot be reversed by
+ * reconnecting the same disk or assigning its name to another disk. */
+static int should_retire(struct attachment_watch *watch, enum media_state state, double t) {
+    if (!watch->retired) {
+        if (state != MEDIA_GONE) {
+            watch->losses = 0;
+            return 0;
+        }
+        if (!watch->losses++) watch->first_loss = t;
+        if (watch->losses < 3 || t - watch->first_loss < 3) return 0;
+        watch->retired = 1;
+    }
+    if (t < watch->retry_at) return 0;
+    watch->retry_at = t + 10;
+    return 1;
+}
+
 /* The volume the folder was made for is still attached as DEVICE (external + physical). */
 static int same_volume_attached(void) {
     struct stat st;
@@ -1281,8 +1365,8 @@ static int same_volume_attached(void) {
     if (S_ISREG(st.st_mode)) return geteuid() != 0 ? 1 : 0; /* image files in non-root tests only */
     if (!S_ISBLK(st.st_mode) && !S_ISCHR(st.st_mode)) return 0;
     const char *name = base_name(mountpoint);
-    if (strncmp(name, "MountBridge-", 10)) return 0;
-    const char *token = name + 10;
+    if (media_state() != MEDIA_PRESENT || strncmp(name, "MountBridge-", strlen("MountBridge-"))) return 0;
+    const char *token = name + strlen("MountBridge-");
     if (!strncmp(token, "session-", 8)) return 0;
     char out[256];
     char *argv[] = {self_path, "--volume-uuid", (char *)device, NULL};
@@ -1290,7 +1374,10 @@ static int same_volume_attached(void) {
     char *end = strchr(out, '\n');
     if (end) *end = 0;
     if (code != 0) say("volume lookup for %s failed (%s)", device, code == -1 ? "no answer in 15 s" : "not an external physical volume or no UUID");
-    return code == 0 && !strcasecmp(out, token);
+    char clone[256];
+    int n = snprintf(clone, sizeof clone, "%s-%s", out, bsd_name(device));
+    return code == 0 && *out && (!strcasecmp(out, token) ||
+        (n > 0 && (size_t)n < sizeof clone && !strcasecmp(clone, token)));
 }
 
 /* Starts the driver with the --env variables, signals unblocked and at their defaults. */
@@ -1450,6 +1537,7 @@ int main(int argc, char **argv) {
     writeback_fast_mode = detect_writeback_fast_mode();
 
     const char *env_scope = test_env("MB_GUARD_SCOPE");
+    if (geteuid() != 0 && (!env_scope || !*env_scope)) scope = NULL;
     if (env_scope && *env_scope) scope = env_scope;
 
     if (geteuid() == 0) {
@@ -1519,6 +1607,19 @@ int main(int argc, char **argv) {
     EV_SET(&changes[2], SIGHUP, EVFILT_SIGNAL, EV_ADD, 0, 0, NULL);
     if (kq >= 0) kevent(kq, changes, 3, NULL, 0, NULL);
 
+    if (geteuid() == 0) {
+        const char *session = getenv("MB_MEDIA_SESSION");
+        char *end = NULL;
+        errno = 0;
+        if (!session || !*session || strspn(session, "0123456789") != strlen(session) ||
+            !(expected_media = strtoull(session, &end, 10)) || errno || *end ||
+            media_state() != MEDIA_PRESENT) {
+            fprintf(stderr, "mb-guard: cannot verify the original IOMedia attachment\n");
+            return 1;
+        }
+    }
+    if (test_env("MB_GUARD_SCOPE") && strncmp(device, "/dev/", 5))
+        (void)lstat(device, &test_image);
     if (acquire_device_lock() != 0) {
         fprintf(stderr, "mb-guard: device %s is already locked by another guard\n", device);
         return 1;
@@ -1535,12 +1636,19 @@ int main(int argc, char **argv) {
     for (int k = 0; k < RESTART_LIMIT; k++) restarts[k] = -1e12;
     int restart_count = 0;
     int restarted = 0;
+    struct attachment_watch attachment = {0};
     for (;;) {
         if (stop_signal) {
             say("stop requested before the driver started (signal %d)", (int)stop_signal);
             release_device_lock();
             return 128 + stop_signal;
         }
+        if (attachment.retired || media_state() != MEDIA_PRESENT || mount_state(mountpoint) != 0) {
+            say("attachment changed or destination occupied; refusing driver launch");
+            release_device_lock();
+            return 1;
+        }
+        pinned_mount = 0;
         double started = now();
         pid_t driver = spawn_driver();
         if (driver < 0) {
@@ -1604,8 +1712,11 @@ int main(int argc, char **argv) {
                 continue;
             }
             int state = mount_state(mountpoint);
+            if (state < 0) continue;
             if (!established) {
                 if (state == 1) {
+                    if (read_mount(mountpoint, &own_fsid) != 1) continue;
+                    pinned_mount = 1;
                     established = 1;
                     established_at = now();
                     (void)server_for(mountpoint, driver, &server);
@@ -1649,6 +1760,16 @@ int main(int argc, char **argv) {
                     }
                 }
                 continue;
+            }
+            if (should_retire(&attachment, media_state(), now())) {
+                int lock = lock_sweep(0, 1);
+                if (lock >= 0) {
+                    say("original IOMedia detached; requesting ordinary unmount of the old NFS session");
+                    int gone = ordinary_unmount(mountpoint);
+                    close(lock);
+                    if (gone) continue;
+                    say("old mount remains busy; keeping its guard and retrying without force");
+                }
             }
             if (server.pid <= 0) {
                 (void)server_for(mountpoint, driver, &server);
@@ -1739,8 +1860,8 @@ int main(int argc, char **argv) {
         if (mount_state(mountpoint) == 1) release_dead_mount(mountpoint, 0);
         close(rec_lock);
 
-        if (mount_state(mountpoint) == 1) {
-            say("the mount is still present; no restart");
+        if (mount_state(mountpoint) != 0) {
+            say("mount disappearance not confirmed; no restart");
             release_device_lock();
             return 1;
         }
@@ -1748,6 +1869,12 @@ int main(int argc, char **argv) {
             say("stop requested during recovery; no restart");
             cleanup_own_receipt();
             return finish(driver_status);
+        }
+        if (attachment.retired || media_state() != MEDIA_PRESENT) {
+            say("original attachment unavailable; refusing driver restart");
+            cleanup_own_receipt();
+            release_device_lock();
+            return 1;
         }
         if (!read_only && writeback_fast_mode) {
             say("crash in write-back fast mode (MB_CACHE_MODE=fast): refusing blind RW auto-restart; run preflight/integrity check");

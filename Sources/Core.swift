@@ -257,7 +257,8 @@ func diskDescription(_ id: String, mounted: [MountedFilesystem]? = nil) -> [Stri
     }
 
     let rawVolume = Volume(result, whole: id)
-    if let receipt = localNTFSReceipt(id),
+    if rawVolume.size > 0, mediaSession != 0,
+       let receipt = localNTFSReceipt(id),
        receipt.identity == rawVolume.identity,
        isValidNTFSMountPath(receipt.path, for: rawVolume),
        let record = snapshot.first(where: { localNTFSRecord($0, path: receipt.path) && $0.source == receipt.source }) {
@@ -295,7 +296,7 @@ struct Volume: Identifiable, Codable, Equatable {
     var unpartitionedPlaceholder: Bool = false
 
     var ntfs: Bool {
-        fs.lowercased() == "ntfs" || (fs.lowercased().contains("macfuse") && mount.hasPrefix("/Volumes/MountBridge-"))
+        ["ntfs", "mbntfs"].contains(fs.lowercased()) || (fs.lowercased().contains("macfuse") && mount.hasPrefix("/Volumes/MountBridge-"))
     }
 
     var native: Bool {

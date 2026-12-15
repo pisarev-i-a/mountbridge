@@ -12,14 +12,14 @@ MountBridge supports two read/write NTFS architectures, plus automatic fallback 
 | :--- | :--- | :--- |
 | **Minimum macOS** | macOS 15.4+ | macOS 14.0+ |
 | **Execution Model** | Sandboxed App Extension (`com.apple.security.app-sandbox`) | Privileged root helper (`MountBridgeHelper`) + local loopback NFSv4 (`127.0.0.1`) |
-| **Third-Party Runtime** | **None** (statically linked `libntfs-3g.a`, `GPL-2.0-or-later`) | Private local `--bundle-local-fuset` build + FUSE-T (`brew install --cask fuse-t`) |
+| **Third-Party Runtime** | **None** (statically linked `libntfs-3g.a`, `GPL-2.0-or-later`) | FUSE-T 1.2.7 SDK for private `--bundle-local-fuset` builds |
 | **Signing Requirement** | Requires **Apple Developer ID** + `com.apple.developer.fskit.fsmodule` entitlement for system activation | Requires a private local source build with `--bundle-local-fuset` (clean GPL builds omit `ntfs-3g-nfs.bin`) |
 | **Anti-Hang Protection** | Native macOS FSKit lifecycle isolation | `mb-guard` dead-port NFSv4 responder (`NFS4ERR_STALE` within 1–3 s) |
 | **Write Cache** | Direct `FSBlockDeviceResource` block I/O | `libmbcache.dylib` (`Safe` default / `Fast` opt-in) + FUSE-T `noattrcache` |
 
 > **What works out of the box in open-source ad-hoc DMG builds:** Safe multi-partition ejection, sleep auto-eject & wake remount, `.DS_Store` / `._*` cleanup, external disk formatting (including NTFS via bundled `mkntfs`), verification/repair/file rescue, and read-only NTFS access.
 >
-> **Licensing & NTFS Write Transparency:** Public `GPL-3.0-or-later` MountBridge releases **never include** proprietary FUSE-T binaries (`go-nfsv4`, `libfuse-t`), `ntfs-3g-nfs.bin`, `macFUSE.pkg`, or `libintl`. To enable NTFS write access, use either a **Developer ID signed** build with Apple's `com.apple.developer.fskit.fsmodule` entitlement on macOS 15.4+ (native FSKit module `MountBridgeNTFS.appex`), or build privately from source with `--bundle-local-fuset` and install FUSE-T separately (third-party non-commercial binary license). Under macOS **Hardened Runtime**, `dyld` strips `DYLD_INSERT_LIBRARIES`, so signed private FUSE-T builds should link `mbcache.c` directly with **`-DMBCACHE_DIRECT_LINK`**.
+> **Distribution.** Public builds omit the third-party FUSE-T runtime. Installing FUSE-T alongside an existing public DMG does not add the NTFS-3G driver to it. A working write backend must be present before MountBridge releases the macOS read-only mount.
 
 ### Enabling the Native FSKit Extension (macOS 15.4+ Signed Releases)
 1. Install a Developer-ID-signed MountBridge release with `MountBridgeNTFS.appex` embedded in `MountBridge.app/Contents/Extensions/`.
@@ -29,11 +29,25 @@ MountBridge supports two read/write NTFS architectures, plus automatic fallback 
 See [`docs/native-ntfs.md`](native-ntfs.md) for full FSKit architecture, verification results, and build instructions.
 
 ### Private Local FUSE-T Compatibility Build (macOS 14+)
-1. Install FUSE-T separately (root-owned system installation):
-   ```sh
-   brew install --cask fuse-t
-   ```
-2. Build MountBridge locally with `--bundle-local-fuset` (supplying your local FUSE-T compatibility driver in `Resources/LocalNTFS/`). MountBridge verifies and uses only root-owned `/Library/Application Support/fuse-t/bin/go-nfsv4` or bundled helper copies (never user-writable Homebrew paths).
+This option is for personal, non-commercial use under the FUSE-T license. It needs no Developer ID or kernel extension. Use a trusted **FUSE-T 1.2.7** SDK containing `include/fuse`, `lib/libfuse-t-1.2.7.dylib`, `bin/go-nfsv4` and `LICENSE.rtf`. The default location is `/Library/Application Support/fuse-t`. To use another SDK directory, append `--fuset-sdk "/path/to/sdk"` to the build command.
+
+```sh
+python3 Scripts/build.py --arch host --bundle-local-fuset --dmg
+python3 Scripts/test-ntfs.py --mkntfs .build/ntfs-tools/bin/mkntfs \
+  --payload .build/MountBridge.app/Contents/Resources/NTFSPayload
+```
+
+The builder compiles the driver from the same SHA-256 pinned NTFS-3G archive as the other tools, links libntfs-3g statically and verifies each architecture's dynamic dependencies. It copies the FUSE-T runtime and its license into the local app. Keep this build private. The cache uses library injection, so this build mode requires ad-hoc signing.
+
+The second command uses a disposable image. It verifies data after a read-only remount, keeps a client in the mount directory during a simulated disconnect and checks that a replacement file stays untouched.
+
+### Reconnecting an NTFS drive
+
+1. Close files on the old mount, including file manager tabs and Terminal sessions using that directory. Do not remove directories under `/Volumes`.
+2. Use **Refresh** in MountBridge. Open the current volume from the drive list. If macOS has mounted the disk read-only, you can still copy files from it.
+3. If the previous connection remains busy, inspect the guard log in **Logs & Diagnostics**. A failed unmount does not establish that it is safe to unplug a drive.
+
+The guard checks the original IOMedia registry ID and positive media size, even with a live NFS server. It waits for repeated evidence of loss over at least three seconds of awake time. Unknown registry state resets this observation window. After confirmed loss, the guard retries ordinary unmounts of its own filesystem instance and refuses to restart on the replacement. A verified second disk with the same UUID can still use a distinct mount path. This policy applies to mounts started by the updated guard. An existing DiskPilot loopback mount for the same UUID blocks a second writer. Safely eject it from the previous application first. MountBridge never takes ownership of legacy connections.
 
 ---
 
@@ -121,7 +135,7 @@ Every transactional journal replay stores a durable rollback log under `/var/db/
 ## 6. Troubleshooting & Diagnostics
 
 - **Export Sanitized Diagnostics:** Click **Logs & Diagnostics** inside MountBridge (or run `/Applications/MountBridge.app/Contents/MacOS/MountBridge --diagnostics`) to generate a sanitized report with drive summaries, service status, and recent helper logs suitable for GitHub bug reports.
-- **Driver Stalled or Finder Unresponsive?** `mb-guard` detects dead FUSE-T mounts automatically and responds `NFS4ERR_STALE` within 1–3 seconds. Check `/Library/Logs/MountBridge/` for watchdog events.
+- **Driver Stalled or Finder Unresponsive?** `mb-guard` detects dead FUSE-T mounts and attempts an ordinary unmount. A busy client can delay removal. Check `/Library/Logs/MountBridge/` for watchdog events.
 - **Write Access Paused After OS Update:** MountBridge's backend circuit breaker pauses repeated launches after a recognized system-extension failure and automatically resets after reboot, macOS update, or FUSE-T/FSKit update.
 - **Complete Uninstall (Helper + State):**
   ```sh

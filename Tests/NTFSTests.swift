@@ -22,13 +22,14 @@ import Security
                 "FilesystemType": "ntfs",
                 "Internal": false,
                 "VolumeUUID": "ABCD",
+                "MediaSession": "100",
                 "DeviceTreePath": "usb1",
             ],
             whole: "disk12"
         )
         check(validNTFSTarget(valid), "external NTFS target accepted")
         var d = valid; d.internalDisk = true; check(!validNTFSTarget(d), "internal NTFS refused")
-        d = valid; d.uuid = ""; check(!validNTFSTarget(d), "missing identity refused")
+        d = valid; d.uuid = ""; d.mediaSession = ""; check(!validNTFSTarget(d), "missing identity refused")
 
         var mbr = valid; mbr.uuid = ""; mbr.mediaSession = "4298815398"
         check(validNTFSTarget(mbr), "MBR NTFS without UUID accepted with IOMedia attachment identity")
@@ -65,15 +66,15 @@ import Security
         check(ntfsPermissionDenied(CommandResult(code: 1, text: "Cannot read NTFS metadata: Operation not permitted")), "raw device privacy denial is distinct from filesystem corruption")
         check(!ntfsPermissionDenied(CommandResult(code: 1, text: "NTFS volume is dirty")), "dirty filesystem is not mistaken for a privacy permission")
 
-        let options = ntfsMountOptions(uid: 501)
-        check(options.contains("backend=fskit") && options.contains("no_detach"), "foreground FSKit driver requested")
+        let options = ntfsLocalMountOptions(uid: 501)
+        check(options.contains("backend=nfs") && options.contains("no_detach"), "foreground local driver requested")
         check(options.contains("norecover") && !options.contains("remove_hiberfile") && !options.contains("force"), "no automatic recovery or hibernation removal")
-        check(ntfsMountOptions(uid: 501, readOnly: true).hasSuffix(",ro"), "explicit read-only option")
+        check(ntfsLocalMountOptions(uid: 501, readOnly: true).hasSuffix(",ro"), "explicit read-only option")
 
-        // Helper protocol v6 action routing & validation
-        check(ntfsProtocolVersion == 6, "helper protocol version bumped to 6")
+        // Helper protocol v7 action routing & validation
+        check(ntfsProtocolVersion == 7, "helper protocol requires attachment-aware guard")
         let statusReply = handle(Request(action: "status", device: "", identity: ""), 501)
-        check(statusReply.protocolVersion == ntfsProtocolVersion && statusReply.backendKind != nil, "helper status reports protocol v6 and backendKind")
+        check(statusReply.protocolVersion == ntfsProtocolVersion && statusReply.backendKind != nil, "helper status reports protocol v7 and backendKind")
         let unsupportedReply = handle(Request(action: "destroyEverything", device: "disk12s1", identity: valid.identity), 501)
         check(!unsupportedReply.ok && unsupportedReply.code == ReplyCode.unsupported, "unknown helper action refused with structured unsupported code")
 
@@ -231,9 +232,17 @@ import Security
         let fakeRealDriver = fakeHelperBin.appendingPathComponent("ntfs-3g-nfs.bin").path
         try Data("#!/bin/sh\n".utf8).write(to: URL(fileURLWithPath: fakeRealDriver))
         chmod(fakeRealDriver, 0o755)
+        check(!hasLocalNTFSBridge(helperDir: fakeHelperDir.path, fuseTServer: "test", runningAsRoot: false),
+              "driver without the guard and libraries is unavailable")
+        for file in ["bin/mb-guard", "lib/libfuse-t-1.2.7.dylib", "lib/libmbcache.dylib"] {
+            let component = fakeHelperDir.appendingPathComponent(file)
+            try FileManager.default.createDirectory(at: component.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data().write(to: component)
+            chmod(component.path, 0o755)
+        }
         check(
             hasLocalNTFSBridge(helperDir: fakeHelperDir.path, fuseTServer: "/Library/Application Support/fuse-t/bin/go-nfsv4", runningAsRoot: false),
-            "hasLocalNTFSBridge returns true only when wrapper, real ntfs-3g-nfs.bin, and go-nfsv4 all exist"
+            "complete local driver payload is available"
         )
         check(
             detectedNTFSBackendKind(
@@ -781,7 +790,7 @@ import Security
             check(explainNTFSDriver("mount(8) returned 69").contains("перезагрузите"), "FSKit launch error gets actionable recovery guidance (RU)")
         }
         check(options.split(separator: ",").contains("quiet"), "production driver explicitly suppresses vendor setup and error dialogs")
-        check(ntfsMountOptions(uid: 501, readOnly: true).split(separator: ",").contains("quiet"), "read-only FUSE fallback also runs without dialogs")
+        check(ntfsLocalMountOptions(uid: 501, readOnly: true).split(separator: ",").contains("quiet"), "read-only FUSE fallback also runs without dialogs")
 
         let blockedBackend = Scenario(valid); blockedBackend.blocked = true
         check(blockedBackend.perform().message.contains("read-only") && blockedBackend.starts.isEmpty && blockedBackend.calls == [["mount", "readOnly", valid.id]], "open circuit goes straight to native reading without preflight or unmount")
@@ -1070,7 +1079,8 @@ import Security
             for: cloneB,
             receipts: [cloneAReceipt],
             mounted: [],
-            isAlive: { $0.device == cloneA.id }
+            isAlive: { $0.device == cloneA.id },
+            isAttached: { _ in true }
         )
         check(
             cloneBDest == "/Volumes/MountBridge-CLONED-UUID-1-disk14s1"
@@ -1085,6 +1095,37 @@ import Security
             isAlive: { _ in true }
         )
         check(cloneARemountDest == "/Volumes/MountBridge-CLONED-UUID-1", "same drive reuses its primary mountpoint on remount")
+
+        let oldMount = MountedFilesystem(path: cloneAReceipt.path, source: cloneAReceipt.source, kind: "nfs", writable: true)
+        func destination(_ disk: Volume, _ receipts: [NTFSLocalMount], _ mounts: [MountedFilesystem], clone: Bool = false) -> String? {
+            resolveNTFSMountDestination(for: disk, receipts: receipts, mounted: mounts,
+                                        isAlive: { _ in true }, isAttached: { _ in clone })
+        }
+        var replugged = cloneA
+        replugged.id = "disk13s2"
+        replugged.whole = "disk13"
+        replugged.mediaSession = "2002"
+        check(destination(replugged, [cloneAReceipt], [oldMount]) == nil, "running server for vanished disk cannot masquerade as a clone")
+        check(destination(replugged, [], [oldMount]) == nil, "unclaimed NFS path blocks remount")
+        let legacyMount = MountedFilesystem(path: "/Volumes/DiskPilot-CLONED-UUID-1",
+                                       source: "127.0.0.1:/DiskPilot-CLONED-UUID-1", kind: "nfs", writable: true)
+        check(destination(replugged, [], [legacyMount]) == nil, "legacy bridge still owns the UUID, leave it untouched")
+        check(destination(replugged, [], []) == cloneAReceipt.path, "reconnected volume reclaims path after drain")
+        var recycled = cloneA
+        recycled.mediaSession = "2003"
+        check(destination(recycled, [cloneAReceipt], []) == nil, "recycled BSD name cannot overwrite an active guard")
+        let occupied = MountedFilesystem(path: cloneBDest!, source: "foreign", kind: "apfs", writable: true)
+        check(destination(cloneB, [cloneAReceipt], [oldMount, occupied], clone: true) == nil, "never stack a clone on a foreign mount")
+        let reconnect = Scenario(replugged)
+        var reconnectOps = reconnect.ops()
+        reconnectOps.resolveDestination = { destination($0, [cloneAReceipt], [oldMount]) }
+        let denied = mountNTFS(replugged, uid: 501, validate: { $0 }, operations: reconnectOps)
+        check(denied.code == ReplyCode.busy && denied.retryable == true && reconnect.calls.isEmpty && reconnect.starts.isEmpty,
+              "stale sessions block preflight and driver launch without touching the reattached disk")
+        var missingSession = cloneA
+        missingSession.mediaSession = "0"
+        let missing = Scenario(missingSession)
+        check(!missing.perform().ok && missing.calls.isEmpty, "unconfirmed attachment cannot enter preflight")
 
         let disambiguatedFuse = Volume(
             [
@@ -1129,6 +1170,26 @@ import Security
         roUnconfirmedOps.register = { _, _ in false }
         let roUnconfirmedReply = mountNTFS(valid, uid: 501, validate: { _ in roFallbackCase.volume }, operations: roUnconfirmedOps)
         check(roUnconfirmedReply.uncertain == true && roUnconfirmedReply.code == ReplyCode.uncertain, "mountNTFS reports uncertain when readOnlyFallback receipt registration fails")
+
+        var nativeArgs = [String]()
+        func simulatedFSKit(kind: String, writable: Bool, readOnly: Bool = false, enabled: Bool = true) -> Reply {
+            nativeArgs = []
+            let path = cloneAReceipt.path
+            return mountFSKitNTFS(cloneA, path: path, readOnly: readOnly,
+                status: { Reply(ok: enabled, message: "test", backendKind: NTFSBackendKind.fskit) },
+                prepare: { _ in true },
+                command: { nativeArgs = $0; return CommandResult(code: 0, text: "") },
+                snapshot: { nativeArgs.isEmpty ? [] : [MountedFilesystem(path: path, source: "/dev/" + cloneA.id,
+                                                                       kind: kind, writable: writable)] },
+                validate: { $0 }, cleanup: { _ in preconditionFailure("unexpected cleanup") })
+        }
+        check(simulatedFSKit(kind: "mbntfs", writable: true).ok &&
+              nativeArgs == ["-F", "-k", "-t", "mbntfs", "-o", "rw,nodev,nosuid", "/dev/" + cloneA.id, cloneAReceipt.path],
+              "native FSKit selects the embedded module directly")
+        check(simulatedFSKit(kind: "macfuse", writable: true).uncertain == true, "foreign mount cannot confirm FSKit")
+        check(simulatedFSKit(kind: "mbntfs", writable: false).code == ReplyCode.readOnlyFallback, "read-only mount never reports write success")
+        check(simulatedFSKit(kind: "mbntfs", writable: true, readOnly: true).uncertain == true, "reject unexpected writable mount")
+        check(!simulatedFSKit(kind: "mbntfs", writable: true, enabled: false).ok && nativeArgs.isEmpty, "disabled FSKit never issues a mount")
 
         // H9: NTFSDriverJob pipe drain & UTF-8 tail decoding past 16 KB ring boundary
         let utf8Job = try NTFSDriverJob(

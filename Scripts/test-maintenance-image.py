@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-maintenance-test-') as dire
         print('PASS: HFS+ payload unchanged after repair and read-only reattach')
     finally:
         if dev is not None:
-            subprocess.run(['/usr/bin/hdiutil', 'detach', '-force', dev], capture_output=True)
+            subprocess.run(['/usr/bin/hdiutil', 'detach', dev], check=True, capture_output=True)
 
     # 2. ExFAT: clean verify -> ditto rescue -> busy verify (.blocked) -> real boot corruption ->
     #           verify (.needsRepair) -> approved repair -> post-repair verify (.repaired) -> payload intact!
@@ -126,7 +126,7 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-maintenance-test-') as dire
         print('PASS: ExFAT payload 100% intact after real corruption repair & read-only reattach')
     finally:
         if dev is not None:
-            subprocess.run(['/usr/bin/hdiutil', 'detach', '-force', dev], capture_output=True)
+            subprocess.run(['/usr/bin/hdiutil', 'detach', dev], check=True, capture_output=True)
 
     # 3. FAT32 (MS-DOS): clean verify
     fat_img = folder / 'fat32.dmg'
@@ -142,7 +142,7 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-maintenance-test-') as dire
         subprocess.run([str(test_bin), 'clean-verify', dev[5:], vol['dev-entry'][5:], str(fat_img), str(folder)], check=True)
     finally:
         if dev is not None:
-            subprocess.run(['/usr/bin/hdiutil', 'detach', '-force', dev], capture_output=True)
+            subprocess.run(['/usr/bin/hdiutil', 'detach', dev], check=True, capture_output=True)
 
     # 4. APFS: clean verify (synthesized APFS volume on physical disk image whole)
     apfs_img = folder / 'apfs.dmg'
@@ -159,6 +159,6 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-maintenance-test-') as dire
         time.sleep(0.3)
     finally:
         if dev is not None:
-            subprocess.run(['/usr/bin/hdiutil', 'detach', '-force', dev], capture_output=True)
+            subprocess.run(['/usr/bin/hdiutil', 'detach', dev], check=True, capture_output=True)
 
 print('ALL REAL-IMAGE MAINTENANCE TESTS PASSED (HFS+, ExFAT corrupt+busy+rescue, FAT32, APFS)')

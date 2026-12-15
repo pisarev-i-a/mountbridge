@@ -61,6 +61,11 @@ def find_bin(name):
 
 with tempfile.TemporaryDirectory(prefix='mountbridge-cache-', dir=ROOT / '.build') as directory:
     folder = Path(directory)
+    guard_test = folder / 'guard-attachment-tests'
+    subprocess.run(['/usr/bin/clang', '-O2', '-Wall', '-Wextra', '-Werror',
+                    ROOT / 'Tests/GuardAttachmentTests.c', '-framework', 'DiskArbitration',
+                    '-framework', 'CoreFoundation', '-framework', 'IOKit', '-o', guard_test], check=True)
+    subprocess.run([guard_test], check=True, timeout=10)
     base = folder / 'base.img'
     base.write_bytes(os.urandom(24 * 1024 * 1024 + 1536))  # not a multiple of the 4 KiB page
 
@@ -231,6 +236,7 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-cache-', dir=ROOT / '.build
         device = [e['dev-entry'] for e in attached['system-entities']][0]
         try:
             assert device.startswith('/dev/disk') and device in subprocess.check_output(['/usr/bin/hdiutil', 'info'], text=True), 'attached test image'
+            subprocess.run([guard_test, device], check=True, timeout=15)
             r = subprocess.run(
                 [str(TEST), device, str(seed), '3000', str(image), str(folder / 'model.bin')],
                 capture_output=True, text=True, timeout=300,
@@ -677,14 +683,17 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-cache-', dir=ROOT / '.build
             check(g.wait(timeout=60) is not None and wait(lambda: not is_mounted(mount), 10) and 'started again' not in log_since(mark),
                   'SIGTERM stops driver and guard without a restart')
 
-            # f. Forced unmount by user is final.
+            # f. The server stays alive but a different inode replaces the original backing file.
             mark = log_mark()
             g, mount = gstart('MountBridge-ge', image)
-            subprocess.run(['/sbin/umount', '-f', str(mount)], capture_output=True, timeout=60)
+            detached = home / 'detached.img'
+            image.rename(detached)
+            image.write_bytes(b'replacement')
             code = g.wait(timeout=60)
-            time.sleep(2)
-            check(not is_mounted(mount) and 'started again' not in log_since(mark),
-                  f'a forced unmount by the user is not undone (guard exit {code})')
+            check(not is_mounted(mount) and 'started again' not in log_since(mark)
+                  and image.read_bytes() == b'replacement',
+                  f'removed attachment retires without reopening a replacement (guard exit {code})')
+            detached.replace(image)
 
             # g. Restart limit: 3 restarts then give up.
             mark = log_mark()
@@ -746,7 +755,7 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-cache-', dir=ROOT / '.build
             for row in mounts().splitlines():
                 if f' on {home}/' in row:
                     target = row.split(' on ', 1)[1].rsplit(' (', 1)[0]
-                    subprocess.run(['/sbin/umount', '-f', target], capture_output=True, timeout=60)
+                    subprocess.run(['/sbin/umount', target], capture_output=True, timeout=60)
             for name in ('ntfs-3g-nfs.bin', 'go-nfsv4'):
                 for row in subprocess.run(['/bin/ps', '-axo', 'pid=,command='], capture_output=True, text=True).stdout.splitlines():
                     if str(home) + '/' in row and f'/{name} ' in row:

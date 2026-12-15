@@ -1171,6 +1171,82 @@ private func makeShowcaseModel() -> Model {
         navModel.syncSelection()
         precondition(navModel.selectedWhole == "disk4", "syncSelection falls back to first drive when selected disappears")
 
+        // Background inventory updates do not issue navigation events, even
+        // if discovery order changes or the selected drive disappears.
+        let steady = makeShowcaseModel()
+        let snapshot = steady.volumes
+        var reveals: [String] = []
+        var publications = 0
+        let navigation = steady.revealDrive.sink { reveals.append($0) }
+        let changes = steady.$volumes.dropFirst().sink { _ in publications += 1 }
+        withExtendedLifetime((navigation, changes)) {
+            steady.selectDrive(atIndex: 2)
+            precondition(reveals == ["disk6"])
+            for _ in 0..<50 { steady.applyVolumes(Array(snapshot.reversed())) }
+            precondition(steady.volumes == snapshot && publications == 0)
+            var updated = snapshot
+            updated[0].availableSpace = 12345
+            steady.applyVolumes(updated)
+            precondition(publications == 1 && steady.volumes[0].availableSpace == 12345)
+            steady.applyVolumes(updated.filter { $0.whole != "disk6" })
+            precondition(steady.selectedWhole == "disk4" && reveals == ["disk6"])
+            steady.applyVolumes(Array(snapshot.reversed()))
+            precondition(steady.diskGroups.map(\.whole) == ["disk4", "disk5", "disk6"])
+            steady.moveSelection(delta: 1)
+            precondition(reveals == ["disk6", "disk5"])
+            print("PASS: 50 reordered polls, capacity update and removal preserve scroll intent")
+        }
+
+        // Scroll only the test's own offscreen view. Measure the clip origin,
+        // not just the model's choice of the selected row.
+        do {
+            let list = makeShowcaseModel()
+            let sample = list.volumes[0]
+            let drives: [Volume] = (20...27).map { number in
+                var v = sample
+                v.whole = "disk" + String(number)
+                v.id = v.whole + "s1"
+                v.name = "Drive " + String(number)
+                return v
+            }
+            list.applyVolumes(drives)
+            list.selectedWhole = "disk27"
+            let frame = NSRect(x: 0, y: 0, width: 680, height: 525)
+            let window = NSWindow(contentRect: frame, styleMask: [.titled], backing: .buffered, defer: false)
+            let host = NSHostingView(rootView: MainView(model: list))
+            host.frame = frame
+            window.contentView = host
+            func settle() {
+                host.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+                host.layoutSubtreeIfNeeded()
+            }
+            func scrollView(in node: NSView) -> NSScrollView? {
+                if let scroll = node as? NSScrollView, scroll.documentView != nil { return scroll }
+                for subview in node.subviews {
+                    if let found = scrollView(in: subview) { return found }
+                }
+                return nil
+            }
+            settle()
+            guard let scroll = scrollView(in: host) else { fatalError("missing drive scroll view") }
+            scroll.contentView.scroll(to: NSPoint(x: 0, y: 165))
+            scroll.reflectScrolledClipView(scroll.contentView)
+            settle()
+            let before = scroll.contentView.bounds.origin.y
+            precondition(before > 10, "test list should actually scroll")
+            var changed = Array(drives.dropLast())
+            changed[0].availableSpace = nil
+            changed[0].totalCapacity = nil
+            list.applyVolumes(Array(changed.reversed()))
+            settle()
+            let after = scroll.contentView.bounds.origin.y
+            precondition(scrollView(in: host) === scroll && abs(before - after) < 1,
+                         "refresh moved the scroll view from \(before) to \(after)")
+            print("PASS: offscreen drive list preserved scroll offset \(after) after capacity loss and automatic reselection")
+            window.contentView = nil
+        }
+
         // MenuBarPopoverView offscreen layout (populated & empty states, dark & light)
         let popDarkPath = tempDir.appendingPathComponent("mountbridge-uitest-popover-dark.png").path
         let popEmptyPath = tempDir.appendingPathComponent("mountbridge-uitest-popover-empty.png").path

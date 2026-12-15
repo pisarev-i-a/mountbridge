@@ -504,6 +504,29 @@ final class Model: ObservableObject {
         return group.volumes.first(where: \.mounted) ?? group.volumes.first
     }
 
+    // Only explicit navigation should move the scroll view. A polling tick,
+    // fallback selection or a tap on a visible row must not recenter the list.
+    let revealDrive = PassthroughSubject<String, Never>()
+
+    func reveal(_ whole: String) {
+        if selectedWhole != whole { selectedWhole = whole }
+        revealDrive.send(whole)
+    }
+
+    /// Preserve existing card order across different discovery paths. Keep
+    /// only fresh records and append new drives after the visible ones.
+    func applyVolumes(_ fresh: [Volume]) {
+        let oldOrder = diskGroups.map(\.whole)
+        var groups = Dictionary(grouping: fresh, by: \.whole)
+        var ordered = [Volume]()
+        for whole in oldOrder + fresh.map(\.whole) {
+            guard let members = groups.removeValue(forKey: whole) else { continue }
+            ordered += members.sorted { $0.id.localizedStandardCompare($1.id) == .orderedAscending }
+        }
+        if volumes != ordered { volumes = ordered }
+        syncSelection()
+    }
+
     func syncSelection() {
         let wholes = diskGroups.map(\.whole)
         guard !wholes.isEmpty else {
@@ -524,17 +547,17 @@ final class Model: ObservableObject {
         }
         guard let current = selectedWhole,
               let idx = groups.firstIndex(where: { $0.whole == current }) else {
-            selectedWhole = delta >= 0 ? groups.first?.whole : groups.last?.whole
+            reveal(groups[delta >= 0 ? 0 : groups.count - 1].whole)
             return
         }
         let nextIndex = min(max(idx + delta, 0), groups.count - 1)
-        selectedWhole = groups[nextIndex].whole
+        reveal(groups[nextIndex].whole)
     }
 
     func selectDrive(atIndex index: Int) {
         let groups = diskGroups
         guard groups.indices.contains(index) else { return }
-        selectedWhole = groups[index].whole
+        reveal(groups[index].whole)
     }
 
     private static func normalizedFilePath(_ path: String) -> String {
@@ -1083,11 +1106,8 @@ final class Model: ObservableObject {
                 self.clearHealedNotes(inv.volumes)
                 // A transient incomplete inventory is not a physical reconnect.
                 // Suppression is cleared by disappearance events or a new IOKit session.
-                if self.volumes != inv.volumes {
-                    self.volumes = inv.volumes
-                }
-                self.syncSelection()
-                if let notice = inv.notice { self.report(notice, error: true) }
+                self.applyVolumes(inv.volumes)
+                if let notice = inv.notice, self.message != notice { self.report(notice, error: true) }
                 self.clearReconnectedSuccesses(inv)
                 let wasInitialized = self.initialized
                 if !wasInitialized {
@@ -1152,8 +1172,7 @@ final class Model: ObservableObject {
                     DispatchQueue.main.async {
                         if let whole { self.busyWholes.remove(whole) } else { self.globalBusy = false }
                         if inv.error == nil {
-                            self.volumes = inv.volumes
-                            self.syncSelection()
+                            self.applyVolumes(inv.volumes)
                             self.clearReconnectedSuccesses(inv)
                             self.clearHealedNotes(inv.volumes)
                         }
@@ -2799,6 +2818,11 @@ struct MainView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(L("ui.a11y.storage_usage", "Storage usage"))
                 .accessibilityValue(L("ui.a11y.storage_value", "%@ free of %@, %d%% used", availStr, totalStr, usedPct))
+                .frame(height: 24)
+            } else if v.mounted {
+                // MNT_NOWAIT can omit capacity briefly. Reserve the line without
+                // carrying an earlier disk's numbers into the current snapshot.
+                Color.clear.frame(height: 24).accessibilityHidden(true)
             }
 
             if v.hasLegacyExport {
@@ -3336,11 +3360,8 @@ struct MainView: View {
                         .padding(.vertical, 6)
                     }
                     .frame(minHeight: 160)
-                    .onChange(of: model.selectedWhole) { _, whole in
-                        guard let whole else { return }
-                        withAnimation(.easeOut(duration: 0.16)) {
-                            scrollProxy.scrollTo(whole, anchor: .center)
-                        }
+                    .onReceive(model.revealDrive) { whole in
+                        scrollProxy.scrollTo(whole)
                     }
                 }
 
@@ -3877,13 +3898,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             onOpenSettings: { [weak self] in self?.openSettingsWindow() },
             onOpenMaintenance: { [weak self] volume in
                 guard let self else { return }
-                self.model.selectedWhole = volume.whole
+                self.model.reveal(volume.whole)
                 self.show()
                 NotificationCenter.default.post(name: Notification.Name("MountBridgeShowMaintenance"), object: volume.identity)
             },
             onOpenFormat: { [weak self] whole in
                 guard let self else { return }
-                self.model.selectedWhole = whole
+                self.model.reveal(whole)
                 self.show()
                 NotificationCenter.default.post(name: Notification.Name("MountBridgeShowFormat"), object: whole)
             },
@@ -4257,7 +4278,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
                 self.show()
                 return
             }
-            self.model.selectedWhole = matched.whole
+            self.model.reveal(matched.whole)
             self.show()
             NotificationCenter.default.post(name: Notification.Name("MountBridgeShowMaintenance"), object: matched.identity)
         }

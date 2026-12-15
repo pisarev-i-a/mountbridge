@@ -126,13 +126,13 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         '--version',
-        default='1.0.0',
-        help='Unified marketing version (CFBundleShortVersionString) for app, helper, and extension (default: 1.0.0).',
+        default='1.0.1',
+        help='Unified marketing version (CFBundleShortVersionString) for app, helper, and extension (default: 1.0.1).',
     )
     parser.add_argument(
         '--build-number',
-        default='1',
-        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 1).',
+        default='2',
+        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 2).',
     )
     parser.add_argument(
         '--sign-identity',
@@ -170,7 +170,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         '--bundle-local-fuset',
         action='store_true',
-        help='OPT-IN ONLY for private non-commercial builds: bundle local FUSE-T binaries from Resources/LocalNTFS/ (default: OFF).',
+        help='OPT-IN ONLY for private non-commercial builds: build a local NTFS-3G driver using the FUSE-T 1.2.7 SDK (default: OFF).',
+    )
+    parser.add_argument(
+        '--fuset-sdk', type=pathlib.Path, default=None,
+        help='FUSE-T 1.2.7 SDK root (include, lib, bin and LICENSE.rtf). Requires --bundle-local-fuset.',
     )
     parser.add_argument(
         '--dmg',
@@ -300,7 +304,7 @@ def compile_universal_swift(
         slice_out = output if len(arches) == 1 else stage_dir / f'{output.name}.{arch}'
         run(
             '/usr/bin/swiftc',
-            '-O',
+            '-O', '-j', '4',
             '-warnings-as-errors',
             '-parse-as-library',
             '-target', f'{arch}-apple-macosx{min_macos}',
@@ -372,6 +376,43 @@ def ensure_ntfs_tools(arch_mode: str, expected_arches: list[str], min_macos: str
             '--min-macos', min_macos,
             '--sign-identity', sign_identity,
         )
+
+
+def build_private_driver(sdk: pathlib.Path, payload: pathlib.Path, licenses: pathlib.Path,
+                         arches: list[str], min_macos: str, stage: pathlib.Path) -> None:
+    """Build a local driver from the same pinned sources as the preflight tools."""
+    library = 'libfuse-t-1.2.7.dylib'
+    for resource in ('bin/go-nfsv4', f'lib/{library}', 'include/fuse/fuse.h', 'LICENSE.rtf'):
+        if not (sdk / resource).is_file():
+            raise SystemExit(f'Missing FUSE-T 1.2.7 SDK component: {sdk / resource}')
+    for resource in ('bin/go-nfsv4', f'lib/{library}'):
+        if not set(arches).issubset(macho_arches(sdk / resource)):
+            raise SystemExit(f'FUSE-T SDK lacks requested architectures: {resource}')
+        shutil.copy2(sdk / resource, payload / resource)
+        (payload / resource).chmod(0o755)
+    shutil.copy2(sdk / 'LICENSE.rtf', licenses / 'FUSE-T-License.rtf')
+    slices = []
+    for arch in arches:
+        source = BUILD / 'ntfs-src' / arch / 'src/ntfs-3g-2026.7.7'
+        out = stage / f'ntfs-3g-nfs.{arch}'
+        run('/usr/bin/clang', '-arch', arch, f'-mmacosx-version-min={min_macos}',
+            '-O2', '-DHAVE_CONFIG_H', '-D_FILE_OFFSET_BITS=64', '-DFUSE_USE_VERSION=26',
+            '-I', source, '-I', source / 'include', '-I', source / 'include/ntfs-3g',
+            '-I', sdk / 'include/fuse', '-Wno-deprecated-declarations', '-Wl,-headerpad_max_install_names',
+            source / 'src/ntfs-3g.c', source / 'src/ntfs-3g_common.c',
+            NTFS_TOOLS / 'lib/libntfs-3g.a', payload / 'lib' / library,
+            '-framework', 'CoreFoundation', '-liconv', '-licucore', '-o', out)
+        slices.append(out)
+    driver = payload / 'bin/ntfs-3g-nfs.bin'
+    run('/usr/bin/lipo', '-create', *slices, '-output', driver)
+    dependency = '@executable_path/../lib/' + library
+    run('/usr/bin/install_name_tool', '-change', '@rpath/libfuse-t.dylib', dependency, driver)
+    verify_macho_arches(driver, arches)
+    for arch in arches:
+        output = subprocess.check_output(['/usr/bin/otool', '-arch', arch, '-L', driver], text=True)
+        deps = [line.strip().split(' (', 1)[0] for line in output.splitlines()[1:]]
+        if dependency not in deps or any(d != dependency and not d.startswith(('/usr/lib/', '/System/Library/')) for d in deps):
+            raise SystemExit(f'Unexpected NTFS driver dependencies ({arch}): {deps}')
 
 
 def run_swift_unit_tests(host_arch: str, min_macos: str) -> None:
@@ -561,7 +602,11 @@ def main() -> int:
         print('WARNING: FSKit.framework not found in active SDK; skipping MountBridgeNTFS.appex.', file=sys.stderr)
         want_fskit = False
 
+    if args.fuset_sdk and not args.bundle_local_fuset:
+        raise SystemExit('--fuset-sdk requires --bundle-local-fuset')
     if args.bundle_local_fuset:
+        if args.sign_identity != '-':
+            raise SystemExit('The private FUSE-T cache requires an ad-hoc build. Hardened runtime is unsupported.')
         print(
             'WARNING: --bundle-local-fuset enabled. Resulting bundle includes third-party FUSE-T binaries '
             'for private non-commercial builds only.',
@@ -575,7 +620,11 @@ def main() -> int:
     stage_root.mkdir(parents=True)
 
     # 1. Build static libntfs-3g.a and NTFS C utilities (hermetic Apple-CLT-only build).
-    ensure_ntfs_tools(args.arch, arches, args.min_macos, args.sign_identity)
+    if args.bundle_local_fuset:
+        # Re-extract the verified archive for each architecture rather than using stale objects.
+        run(sys.executable, ROOT / 'Scripts/build-ntfs-tools.py', '--arch', args.arch, '--min-macos', args.min_macos)
+    else:
+        ensure_ntfs_tools(args.arch, arches, args.min_macos, args.sign_identity)
 
     # 2. Run Swift core & NTFS unit tests early unless --skip-tests is set.
     if not args.skip_tests:
@@ -703,7 +752,7 @@ def main() -> int:
         payload_bin / 'mb-guard',
         arches,
         args.min_macos,
-        ['-Wl,-S', '-framework', 'DiskArbitration', '-framework', 'CoreFoundation'],
+        ['-Wl,-S', '-framework', 'DiskArbitration', '-framework', 'CoreFoundation', '-framework', 'IOKit'],
         stage_root / 'mb-guard',
     )
     shutil.copy2(payload_bin / 'mb-guard', MBCACHE_OUT / 'mb-guard')
@@ -722,21 +771,8 @@ def main() -> int:
 
     # 8. Optional opt-in private local FUSE-T binaries (OFF by default for pure GPLv3+ OSS builds).
     if args.bundle_local_fuset:
-        local_dir = ROOT / 'Resources/LocalNTFS'
-        required_fuset = {
-            local_dir / 'ntfs-3g-nfs': payload_bin / 'ntfs-3g-nfs.bin',
-            local_dir / 'go-nfsv4': payload_bin / 'go-nfsv4',
-            local_dir / 'libfuse-t-1.2.7.dylib': payload_lib / 'libfuse-t-1.2.7.dylib',
-        }
-        for src_path, dst_path in required_fuset.items():
-            if not src_path.is_file():
-                raise SystemExit(f'--bundle-local-fuset requested, but missing file: {src_path}')
-            shutil.copy2(src_path, dst_path)
-            dst_path.chmod(0o755)
-        for lic_name in ('FUSE-T-License.txt', 'FUSE-T-License.rtf', 'provenance.json'):
-            src_lic = local_dir / lic_name
-            if src_lic.is_file():
-                shutil.copy2(src_lic, licenses_dir / lic_name)
+        sdk = args.fuset_sdk or pathlib.Path('/Library/Application Support/fuse-t')
+        build_private_driver(sdk.expanduser().resolve(), payload, licenses_dir, arches, args.min_macos, stage_root)
 
     # 9. Bundle icons, scripts, localizations (en.lproj / ru.lproj), and GPLv3+ licenses.
     shutil.copy2(ROOT / 'Resources/MountBridge.icns', resources / 'MountBridge.icns')

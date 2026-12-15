@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nThe NTFS driver is still running; remount paused.";
 "ntfs.mount.invalid_target" = "NTFS: the drive changed or is not eligible for write access.";
 "ntfs.mount.no_token" = "Could not verify a safe NTFS mount identifier.";
-"ntfs.mount.path_busy" = "The NTFS mount path is already in use; nothing was overwritten.";
+"ntfs.mount.path_busy" = "The previous NTFS connection is still in use. Close its files and windows, refresh the drive list, then try again.";
 "ntfs.mount.preflight_blocked" = "NTFS write access was blocked by the safety check. %@";
 "ntfs.mount.prepare_failed" = "Could not prepare the NTFS mount folder.";
 "ntfs.mount.prepare_local_failed" = "%@\nCould not prepare the mount folder.";
@@ -373,7 +373,7 @@
 "ntfs.status.missing_components" = "NTFS write components are missing.";
 "ntfs.status.oss_fuset_no_driver" = "FUSE-T is installed on this Mac. Enable the MountBridge FSKit extension on macOS 15.4 or later, or configure a local FUSE-T setup for NTFS write support.";
 "ntfs.status.oss_fuset_no_driver_fskit" = "Enable the MountBridge FSKit extension in System Settings → General → Login Items & Extensions → File System Extensions.";
-"ntfs.status.oss_ro_only" = "NTFS read-only mode is active. Enable the MountBridge FSKit extension on macOS 15.4 or later, or configure a local FUSE-T setup for NTFS write support.";
+"ntfs.status.oss_ro_only" = "NTFS is read-only in this build. Write access requires a local FUSE-T build or a signed build with an active FSKit extension.";
 "ntfs.unmount.draining" = "The NTFS driver is still finishing write-back. Do not unplug the drive yet.";
 "ntfs.unmount.no_receipt" = "Could not verify an active NTFS mount for this drive.";
 "ntfs.unmount.ok" = "NTFS volume unmounted.";
@@ -393,7 +393,7 @@
 "onboarding.step1.fuset_server_path" = "FUSE-T server: %@";
 "onboarding.step1.install_desc" = "Install FUSE-T using Homebrew in Terminal, or download the official installer package from GitHub.";
 "onboarding.step1.install_needed" = "Install FUSE-T to Enable NTFS Write";
-"onboarding.step1.oss_clean_desc" = "Safe ejection, formatting (including NTFS), verification, file rescue, and NTFS reading work right away. NTFS write access uses the built-in FSKit extension on macOS 15.4 or later, or an optional local FUSE-T setup.";
+"onboarding.step1.oss_clean_desc" = "You can read NTFS files and eject drives now. For write access, use a local FUSE-T build or a signed build with an active FSKit extension.";
 "onboarding.step1.oss_clean_title" = "NTFS Support";
 "onboarding.step1.recheck" = "Check Again";
 "onboarding.step1.short" = "Driver";

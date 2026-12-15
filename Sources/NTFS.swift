@@ -5,7 +5,7 @@ import CommonCrypto
 import Security
 import ServiceManagement
 
-let ntfsProtocolVersion = 6
+let ntfsProtocolVersion = 7
 
 enum NTFSCacheMode: String, CaseIterable, Codable, Identifiable {
     case safe
@@ -932,10 +932,10 @@ func hasLocalNTFSBridge(
     runningAsRoot: Bool = (getuid() == 0)
 ) -> Bool {
     guard fuseTServer != nil else { return false }
-    let wrapperPath = helperDir + "/bin/ntfs-3g-nfs"
-    let driverPath = helperDir + "/bin/ntfs-3g-nfs.bin"
-    return isLocalNTFSDriverExecutable(at: wrapperPath, runningAsRoot: runningAsRoot)
-        && isLocalNTFSDriverExecutable(at: driverPath, runningAsRoot: runningAsRoot)
+    return ["bin/ntfs-3g-nfs", "bin/ntfs-3g-nfs.bin", "bin/mb-guard",
+            "lib/libfuse-t-1.2.7.dylib", "lib/libmbcache.dylib"].allSatisfy {
+        isLocalNTFSDriverExecutable(at: helperDir + "/" + $0, runningAsRoot: runningAsRoot)
+    }
 }
 
 func detectedNTFSBackendKind(
@@ -1253,11 +1253,6 @@ func mountedFilesystems() -> [MountedFilesystem] {
     }
 }
 
-func ntfsMountOptions(uid: uid_t, readOnly: Bool = false) -> String {
-    "backend=fskit,quiet,no_detach,norecover,windows_names,noatime,nodev,nosuid,uid=\(uid),gid=20"
-        + (readOnly ? ",ro" : "")
-}
-
 func ntfsLocalMountOptions(uid: uid_t, readOnly: Bool = false) -> String {
     "backend=nfs,location=127.0.0.1,quiet,no_detach,norecover,windows_names,noatime,nodev,nosuid,uid=\(uid),gid=20"
         + (readOnly ? ",ro" : "")
@@ -1286,7 +1281,7 @@ func ntfsServiceStatus() -> Reply {
     if reply.uncertain == true || reply.notStarted == true {
         return reply
     }
-    if reply.protocolVersion == 5 {
+    if let installed = reply.protocolVersion, installed < ntfsProtocolVersion {
         return Reply(
             ok: false,
             message: L(
@@ -1294,7 +1289,7 @@ func ntfsServiceStatus() -> Reply {
                 "An older version of the NTFS service is installed (v%d required). Update the NTFS service to continue.",
                 ntfsProtocolVersion
             ),
-            protocolVersion: 5,
+            protocolVersion: installed,
             code: ReplyCode.unsupported,
             backendKind: reply.backendKind ?? detectedNTFSBackendKind()
         )

@@ -183,7 +183,7 @@ See [Build from Source](#build-from-source) below for signing, notarization, and
 ### NTFS Backend & Licensing Notes
 - **Works immediately in the free ad-hoc GPL DMG:** Interactive menu bar popover & right-click quick menu, drag-and-drop ejection, Finder Services, opt-in global hotkey (no Accessibility permission), full keyboard navigation (`↑/↓`, `⌘E`, `⌘O`, `⌘T`, `⌘1–9`), per-drive `Exclude from Eject All` pinning, safe multi-partition ejection with blocker detection, `Eject All (⌘⇧E)`, sleep auto-eject & wake remount, `.DS_Store` / `._*` cleanup, external disk formatting (including NTFS via bundled `mkntfs`), verification/repair/file rescue, and read-only NTFS access.
 - **NTFS Write Access — Native FSKit (macOS 15.4+, Pure GPLv3+):** Open-source MountBridge releases never bundle proprietary FUSE-T (`go-nfsv4`, `libfuse-t`), `ntfs-3g-nfs.bin`, `macFUSE.pkg`, or `libintl`. The embedded pure-GPLv3+ **FSKit module (`MountBridgeNTFS.appex`)** compiles from source and passes all integration checks on 512B/4096B images; activating it in macOS System Settings requires signing with an **Apple Developer ID** and Apple's `com.apple.developer.fskit.fsmodule` entitlement.
-- **NTFS Write Access — Private Local FUSE-T Build (macOS 14+):** If you build privately from source with `--bundle-local-fuset` (supplying your own FUSE-T compatibility driver in `Resources/LocalNTFS/`) alongside root-owned FUSE-T (`brew install --cask fuse-t`, third-party non-commercial binary license), note that macOS **Hardened Runtime** ignores `DYLD_INSERT_LIBRARIES`—link `mbcache.c` directly with **`-DMBCACHE_DIRECT_LINK`** for signed private FUSE-T builds.
+- **Local NTFS writes without Developer ID (macOS 14+).** For personal, non-commercial use, build with the FUSE-T 1.2.7 SDK and `--bundle-local-fuset`. The build compiles NTFS-3G from pinned source. Third-party FUSE-T binaries stay out of the public download. [Build and test the local driver](docs/ntfs-setup.md#private-local-fuse-t-compatibility-build-macos-14).
 
 ### Setup Wizard
 Launch **MountBridge** from `/Applications` and click **Set Up NTFS…** (or open **Help → NTFS Setup Wizard…**). The 3-step wizard checks your system and guides you through:
@@ -223,7 +223,7 @@ python3 Scripts/build.py --arch universal --dmg
 | `--with-fskit` / `--no-fskit` | `--with-fskit` | Builds and embeds pure-GPLv3+ `MountBridgeNTFS.appex` inside `Contents/Extensions/`. |
 | `--dmg` | off | Produces `.build/release/MountBridge-<ver>-macOS-<arch>.dmg` and `SHA256SUMS.txt`. |
 | `--skip-tests` | off | Skips Swift, C, cache, and FSKit test suites for rapid local iteration. |
-| `--bundle-local-fuset` | off | **Opt-in only for private non-commercial builds.** Copies local FUSE-T binaries from `Resources/LocalNTFS/`; omitted in all OSS builds (enforced by automated bundle purity audit). |
+| `--bundle-local-fuset` | off | Build a private ad-hoc driver with FUSE-T 1.2.7. Use `--fuset-sdk PATH` for a custom SDK location. |
 
 ### Disposable-Image Test Suite
 All integration tests operate strictly on temporary disk images under `.build/` and never open physical user disks:

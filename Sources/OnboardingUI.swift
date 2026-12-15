@@ -46,6 +46,16 @@ struct OnboardingEnvironmentSnapshot: Equatable {
         )
     }
 
+    /// Bundled files only describe what the installer can provide. Privileged
+    /// execution still requires the separately verified, root-owned payload.
+    static func bundledBridgeAvailable(in directory: String?) -> Bool {
+        guard let directory else { return false }
+        return ["bin/mb-guard", "bin/ntfs-3g-nfs", "bin/ntfs-3g-nfs.bin", "bin/go-nfsv4",
+                "lib/libfuse-t-1.2.7.dylib", "lib/libmbcache.dylib"].allSatisfy {
+            FileManager.default.isReadableFile(atPath: directory + "/" + $0)
+        }
+    }
+
     static func detectLocalDriverBinary() -> Bool {
         let installedDriver = helperDirectory + "/bin/ntfs-3g-nfs.bin"
         if FileManager.default.isExecutableFile(atPath: installedDriver) {
@@ -103,7 +113,9 @@ struct OnboardingEnvironmentSnapshot: Equatable {
             helperServiceStatus: HelperServiceManager.status(),
             isDeveloperIDSigned: devID,
             osSupportsFSKit: osOK,
-            localBridgeReady: ntfsUsesLocalBridge,
+            localBridgeReady: ntfsUsesLocalBridge || bundledBridgeAvailable(
+                in: Bundle.main.resourceURL?.appendingPathComponent("NTFSPayload").path
+            ),
             hasLocalDriverBinary: detectLocalDriverBinary(),
             runningFromApplications: detectRunningFromApplications(),
             fskitEnabled: enabled
@@ -367,33 +379,7 @@ struct OnboardingView: View {
                     }
                 }
             } else {
-                if env.fskitEmbedded && env.osSupportsFSKit {
-                    statusCard(
-                        icon: "puzzlepiece.extension.fill",
-                        tint: .teal,
-                        title: L(
-                            "onboarding.step1.fskit_devid_title",
-                            "MountBridge FSKit Extension"
-                        ),
-                        body: L(
-                            "onboarding.step1.fskit_devid_desc",
-                            "Safe ejection, formatting (including NTFS), verification, file rescue, and NTFS reading work right away. To mount NTFS volumes for writing on macOS 15.4 or later, enable MountBridge in System Settings → Login Items & Extensions."
-                        )
-                    ) {
-                        HStack(spacing: 8) {
-                            Button(L("ui.button.open_fskit_settings", "Open File System Extensions")) {
-                                openFSKitSystemSettings()
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.teal)
-                            .controlSize(.small)
-                            Button(L("onboarding.step1.recheck", "Check Again")) {
-                                refreshEnvironment()
-                            }
-                            .controlSize(.small)
-                        }
-                    }
-                } else if env.localBridgeReady {
+                if env.localBridgeReady {
                     statusCard(
                         icon: "checkmark.seal.fill",
                         tint: .teal,
@@ -412,7 +398,7 @@ struct OnboardingView: View {
                         title: L("onboarding.step1.oss_clean_title", "NTFS Support"),
                         body: L(
                             "onboarding.step1.oss_clean_desc",
-                            "Safe ejection, formatting (including NTFS), verification, file rescue, and NTFS reading work right away. NTFS write access uses the built-in FSKit extension on macOS 15.4 or later, or an optional local FUSE-T setup."
+                            "You can read NTFS files and eject drives now. For write access, use a local FUSE-T build or a signed build with an active FSKit extension."
                         )
                     ) {
                         Button(L("onboarding.step1.recheck", "Check Again")) {

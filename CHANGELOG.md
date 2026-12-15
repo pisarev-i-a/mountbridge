@@ -4,6 +4,18 @@ All notable changes to **MountBridge** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Bind each local NTFS driver to the original IOMedia attachment. After a disconnect, retire the old NFS mount even if the server is still running. Retry ordinary unmounts while files are busy and reject a new writer until the old session drains.
+- Verify a second attached disk before treating a matching UUID as a clone. Refuse recycled device names, occupied destinations and unverified media sessions.
+- Route signed FSKit requests to the embedded `mbntfs` module and check the actual mount source and access mode. Keep the macOS read-only mount in place when the selected backend is unavailable.
+- Build the opt-in local driver from the pinned NTFS-3G source and FUSE-T 1.2.7 SDK. This removes the previous dependency on separately supplied NTFS-3G and gettext libraries.
+
+### Changed
+- The NTFS helper now uses protocol 7. Update the service from the setup wizard after safely ejecting any volumes still in use by an older helper.
+- The setup wizard distinguishes an ad-hoc read-only build from a private build that already contains its compatibility driver.
+
 ## [1.0.0] - 2026-12-11
 
 Initial public open-source release of **MountBridge** under `GPL-3.0-or-later`.

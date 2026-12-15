@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS upravljački program još se izvodi; ponovno montiranje je pauzirano.";
 "ntfs.mount.invalid_target" = "NTFS: disk se promijenio ili ne ispunjava uvjete za pristup za pisanje.";
 "ntfs.mount.no_token" = "Nije moguće provjeriti siguran identifikator NTFS montiranja.";
+"ntfs.legacy.conflict" = "Za ovaj je volumen još aktivna veza u programu DiskPilot. Sigurno izbacite disk u programu DiskPilot i osvježite popis u programu MountBridge.";
 "ntfs.mount.path_busy" = "Putanja za NTFS montiranje već se koristi; ništa nije prepisano.";
 "ntfs.mount.preflight_blocked" = "Sigurnosna provjera blokirala je pristup za NTFS pisanje. %@";
 "ntfs.mount.prepare_failed" = "Nije moguće pripremiti mapu NTFS montiranja.";

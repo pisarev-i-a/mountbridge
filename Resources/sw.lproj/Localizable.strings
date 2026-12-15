@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nKiendesha cha NTFS bado kinaendeshwa; upachikaji upya umesitishwa.";
 "ntfs.mount.invalid_target" = "NTFS: kiendeshi kimebadilika au hakistahili ufikiaji wa kuandika.";
 "ntfs.mount.no_token" = "Haikuweza kuthibitisha kitambulisho salama cha upachikaji wa NTFS.";
+"ntfs.legacy.conflict" = "DiskPilot bado ina muunganisho kwenye hifadhi hii. Ondoa diski kwa usalama kupitia DiskPilot, kisha uonyeshe upya orodha katika MountBridge.";
 "ntfs.mount.path_busy" = "Njia ya upachikaji wa NTFS tayari inatumika; hakuna kilichofutwa.";
 "ntfs.mount.preflight_blocked" = "Ufikiaji wa kuandika kwenye NTFS umezuiwa na ukaguzi wa usalama. %@";
 "ntfs.mount.prepare_failed" = "Haikuweza kuandaa folda ya upachikaji wa NTFS.";

@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nAz NTFS illesztőprogram még fut; az újracsatolás szünetel.";
 "ntfs.mount.invalid_target" = "NTFS: a meghajtó megváltozott, vagy nem alkalmas írási hozzáférésre.";
 "ntfs.mount.no_token" = "Nem sikerült ellenőrizni a biztonságos NTFS csatolási azonosítót.";
+"ntfs.legacy.conflict" = "A DiskPilot még kapcsolódik ehhez a kötethez. Válassza le biztonságosan a lemezt a DiskPilotban, majd frissítse a MountBridge listáját.";
 "ntfs.mount.path_busy" = "Az NTFS csatolási útvonal már használatban van; semmi sem lett felülírva.";
 "ntfs.mount.preflight_blocked" = "A biztonsági ellenőrzés letiltotta az NTFS írási hozzáférést. %@";
 "ntfs.mount.prepare_failed" = "Nem sikerült előkészíteni az NTFS csatolási mappát.";

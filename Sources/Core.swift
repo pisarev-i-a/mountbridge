@@ -258,6 +258,11 @@ func diskDescription(_ id: String, mounted: [MountedFilesystem]? = nil) -> [Stri
     }
 
     let rawVolume = Volume(result, whole: id)
+    // Report a conflict even if the old export is stale. Never inherit its
+    // path, permissions, or capacity from a UUID match alone.
+    if hasDiskPilotExport(rawVolume, mounted: snapshot) {
+        result["DiskPilotExport"] = true
+    }
     if rawVolume.size > 0, mediaSession != 0,
        let receipt = localNTFSReceipt(id),
        receipt.identity == rawVolume.identity,
@@ -295,6 +300,9 @@ struct Volume: Identifiable, Codable, Equatable {
     var totalCapacity: Int64? = nil
     var availableSpace: Int64? = nil
     var unpartitionedPlaceholder: Bool = false
+    var diskPilotExport: Bool? = nil
+    var hasLegacyExport: Bool { diskPilotExport == true }
+    var canMount: Bool { supported && !locked && !hasLegacyExport }
 
     var ntfs: Bool {
         ["ntfs", "mbntfs"].contains(fs.lowercased()) || (fs.lowercased().contains("macfuse") && mount.hasPrefix("/Volumes/MountBridge-"))
@@ -359,6 +367,9 @@ struct Volume: Identifiable, Codable, Equatable {
     }
 
     var accessLabel: String {
+        if hasLegacyExport {
+            return mounted && accessKnown && readOnly ? "DiskPilot · " + L("access.read_only", "Read-Only") : "DiskPilot"
+        }
         if locked { return L("access.locked", "Locked") }
         if !mounted { return L("access.unmounted", "Not Mounted") }
         if !accessKnown { return L("access.checking", "Checking Access") }
@@ -377,6 +388,7 @@ struct Volume: Identifiable, Codable, Equatable {
         uuid = volUUID.isEmpty ? (d["DiskUUID"] as? String ?? "") : volUUID
         size = (d["TotalSize"] as? NSNumber)?.int64Value ?? (d["DiskSize"] as? NSNumber)?.int64Value ?? 0
         readOnly = !(d["WritableVolume"] as? Bool ?? false)
+        diskPilotExport = d["DiskPilotExport"] as? Bool
         locked = d["Locked"] as? Bool ?? false
         accessKnown = d["MountAccessKnown"] as? Bool ?? false
         internalDisk = d["Internal"] as? Bool ?? true

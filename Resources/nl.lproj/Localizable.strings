@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nHet NTFS-stuurprogramma is nog actief; opnieuw activeren gepauzeerd.";
 "ntfs.mount.invalid_target" = "NTFS: de schijf is gewijzigd of komt niet in aanmerking voor schrijftoegang.";
 "ntfs.mount.no_token" = "Kon geen veilige NTFS-activerings-ID verifiëren.";
+"ntfs.legacy.conflict" = "DiskPilot heeft nog een verbinding met dit volume. Werp de schijf veilig uit in DiskPilot en vernieuw de lijst in MountBridge.";
 "ntfs.mount.path_busy" = "Het NTFS-activeringspad is al in gebruik; er is niets overschreven.";
 "ntfs.mount.preflight_blocked" = "NTFS-schrijftoegang is geblokkeerd door de veiligheidscontrole. %@";
 "ntfs.mount.prepare_failed" = "Kon de NTFS-activeringsmap niet voorbereiden.";

@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS ドライバがまだ実行中のため、再マウントを一時停止しました。";
 "ntfs.mount.invalid_target" = "NTFS: ドライブが変更されたか、書き込みアクセスの対象外です。";
 "ntfs.mount.no_token" = "安全な NTFS マウント識別子を確認できませんでした。";
+"ntfs.legacy.conflict" = "このボリュームには DiskPilot の接続が残っています。DiskPilot でディスクを安全に取り出し、MountBridge の一覧を更新してください。";
 "ntfs.mount.path_busy" = "NTFS のマウント先パスがすでに使用中です。上書きは行っていません。";
 "ntfs.mount.preflight_blocked" = "安全性チェックにより NTFS 書き込みアクセスがブロックされました。%@";
 "ntfs.mount.prepare_failed" = "NTFS マウントフォルダを準備できませんでした。";

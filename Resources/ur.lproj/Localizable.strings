@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS ڈرائیور ابھی چل رہا ہے؛ دوبارہ ماؤنٹ کرنا روک دیا گیا۔";
 "ntfs.mount.invalid_target" = "NTFS: ڈرائیو تبدیل ہو گئی ہے یا لکھنے کی رسائی کے اہل نہیں ہے۔";
 "ntfs.mount.no_token" = "محفوظ NTFS ماؤنٹ شناخت کنندہ کی تصدیق نہیں ہو سکی۔";
+"ntfs.legacy.conflict" = "اس والیوم کے لیے DiskPilot کا کنکشن ابھی موجود ہے۔ DiskPilot میں ڈسک کو محفوظ طریقے سے نکالیں اور MountBridge کی فہرست تازہ کریں۔";
 "ntfs.mount.path_busy" = "NTFS ماؤنٹ پاتھ پہلے سے استعمال میں ہے؛ کسی چیز پر اوور رائٹ نہیں کیا گیا۔";
 "ntfs.mount.preflight_blocked" = "حفاظتی جانچ نے NTFS لکھنے کی رسائی کو روک دیا۔ %@";
 "ntfs.mount.prepare_failed" = "NTFS ماؤنٹ فولڈر تیار نہیں کیا جا سکا۔";

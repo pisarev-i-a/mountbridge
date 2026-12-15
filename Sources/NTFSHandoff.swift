@@ -206,7 +206,7 @@ private func mountNTFSRound(_ volume: Volume, operations ops: NTFSHandoffOperati
         guard let v = ops.validate(volume),
               v.identity == volume.identity,
               v.whole == volume.whole,
-              v.ntfs,
+              v.ntfs, !v.hasLegacyExport,
               !v.internalDisk,
               !v.locked,
               validDevice(v.id),
@@ -218,6 +218,9 @@ private func mountNTFSRound(_ volume: Volume, operations ops: NTFSHandoffOperati
         return v
     }
 
+    guard !volume.hasLegacyExport else {
+        return Reply(ok: false, message: diskPilotConflictMessage, code: ReplyCode.busy)
+    }
     let first = request(volume)
 
     // Wait for an active replay worker even when the volume started unmounted (not just after RO handoff).

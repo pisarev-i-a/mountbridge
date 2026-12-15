@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nמנהל ההתקן של NTFS עדיין פועל; הטעינה מחדש הושהתה.";
 "ntfs.mount.invalid_target" = "NTFS: הכונן השתנה או שאינו זכאי לגישת כתיבה.";
 "ntfs.mount.no_token" = "לא ניתן היה לאמת מזהה טעינת NTFS בטוח.";
+"ntfs.legacy.conflict" = "עדיין קיים חיבור של DiskPilot לאמצעי אחסון זה. יש להוציא את הכונן בבטחה דרך DiskPilot ולרענן את הרשימה ב־MountBridge.";
 "ntfs.mount.path_busy" = "נתיב הטעינה של NTFS כבר בשימוש; דבר לא נדרס.";
 "ntfs.mount.preflight_blocked" = "גישת הכתיבה ל-NTFS נחסמה על ידי בדיקת הבטיחות. %@";
 "ntfs.mount.prepare_failed" = "לא ניתן היה להכין את תיקיית הטעינה של NTFS.";

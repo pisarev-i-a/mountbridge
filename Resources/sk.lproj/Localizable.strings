@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nOvládač NTFS stále beží; opätovné pripojenie pozastavené.";
 "ntfs.mount.invalid_target" = "NTFS: disk sa zmenil alebo nie je spôsobilý na prístup na zápis.";
 "ntfs.mount.no_token" = "Nepodarilo sa overiť bezpečný identifikátor pripojenia NTFS.";
+"ntfs.legacy.conflict" = "DiskPilot má stále pripojenie k tomuto zväzku. Bezpečne vysuňte disk v aplikácii DiskPilot a obnovte zoznam v aplikácii MountBridge.";
 "ntfs.mount.path_busy" = "Cesta na pripojenie NTFS sa už používa; nič nebolo prepísané.";
 "ntfs.mount.preflight_blocked" = "Prístup na zápis NTFS bol zablokovaný bezpečnostnou kontrolou. %@";
 "ntfs.mount.prepare_failed" = "Nepodarilo sa pripraviť priečinok na pripojenie NTFS.";

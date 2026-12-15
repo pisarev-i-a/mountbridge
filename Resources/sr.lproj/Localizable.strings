@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS драјвер се још извршава; поновно монтирање је паузирано.";
 "ntfs.mount.invalid_target" = "NTFS: диск се променио или не испуњава услове за приступ за писање.";
 "ntfs.mount.no_token" = "Није могуће потврдити безбедан идентификатор NTFS монтирања.";
+"ntfs.legacy.conflict" = "DiskPilot још има везу са овим волуменом. Безбедно избаците диск у апликацији DiskPilot и освежите листу у апликацији MountBridge.";
 "ntfs.mount.path_busy" = "Путања за NTFS монтирање је већ у употреби; ништа није преписано.";
 "ntfs.mount.preflight_blocked" = "Безбедносна провера је блокирала приступ за NTFS писање. %@";
 "ntfs.mount.prepare_failed" = "Није могуће припремити фасциклу за NTFS монтирање.";

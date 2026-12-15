@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS sürücüsü hâlâ çalışıyor; yeniden bağlama duraklatıldı.";
 "ntfs.mount.invalid_target" = "NTFS: disk değişti veya yazma erişimine uygun değil.";
 "ntfs.mount.no_token" = "Güvenli NTFS bağlama kimliği doğrulanamadı.";
+"ntfs.legacy.conflict" = "DiskPilot ile bu birim arasında hâlâ bir bağlantı var. Diski DiskPilot üzerinden güvenle çıkarın ve MountBridge listesini yenileyin.";
 "ntfs.mount.path_busy" = "NTFS bağlama yolu zaten kullanımda; hiçbir şeyin üzerine yazılmadı.";
 "ntfs.mount.preflight_blocked" = "NTFS yazma erişimi güvenlik denetimi tarafından engellendi. %@";
 "ntfs.mount.prepare_failed" = "NTFS bağlama klasörü hazırlanamadı.";

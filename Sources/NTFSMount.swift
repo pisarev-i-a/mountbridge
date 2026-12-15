@@ -249,8 +249,7 @@ func resolveNTFSMountDestination(
     guard let token = ntfsMountToken(volume), validDevice(volume.id) else { return nil }
     // An older installation can still own the same disk. Never operate on
     // its mount or start another writer for that UUID, even after renumbering.
-    let legacy = "/Volumes/DiskPilot-" + token
-    guard !mounted.contains(where: { localNTFSRecord($0, path: legacy) }) else { return nil }
+    guard !hasDiskPilotExport(volume, mounted: mounted) else { return nil }
     let primary = "/Volumes/MountBridge-" + token
     let alternate = primary + "-" + volume.id
     var hasClone = false
@@ -645,6 +644,9 @@ func mountNTFS(
           let session = UInt64(current.mediaSession), session > 0, String(session) == current.mediaSession,
           validNTFSTarget(current) else {
         return Reply(ok: false, message: L("ntfs.mount.invalid_target", "NTFS: device changed or is not eligible for write access."))
+    }
+    if current.hasLegacyExport {
+        return Reply(ok: false, message: diskPilotConflictMessage, code: ReplyCode.busy)
     }
     if current.mounted && current.accessKnown && !current.readOnly {
         return Reply(ok: true, message: L("ntfs.mount.already_rw", "NTFS volume is already mounted for reading and writing."), code: ReplyCode.ok)

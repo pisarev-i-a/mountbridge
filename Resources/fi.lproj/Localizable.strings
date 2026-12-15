@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS-ajuri on edelleen käynnissä; uudelleenliitos keskeytetty.";
 "ntfs.mount.invalid_target" = "NTFS: levy muuttui tai ei sovellu kirjoitusoikeudelle.";
 "ntfs.mount.no_token" = "Turvallista NTFS-liitostunnistetta ei voitu varmistaa.";
+"ntfs.legacy.conflict" = "DiskPilotilla on yhä yhteys tähän taltioon. Poista levy turvallisesti DiskPilotissa ja päivitä MountBridgen luettelo.";
 "ntfs.mount.path_busy" = "NTFS-liitospolku on jo käytössä; mitään ei ylikirjoitettu.";
 "ntfs.mount.preflight_blocked" = "Turvatarkistus esti NTFS-kirjoitusoikeuden. %@";
 "ntfs.mount.prepare_failed" = "NTFS-liitoskansion valmistelu epäonnistui.";

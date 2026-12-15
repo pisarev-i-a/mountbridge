@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS-driveren kører stadig; genmontering sat på pause.";
 "ntfs.mount.invalid_target" = "NTFS: drevet blev ændret eller er ikke egnet til skriveadgang.";
 "ntfs.mount.no_token" = "Kunne ikke verificere en sikker NTFS-monteringsidentifikator.";
+"ntfs.legacy.conflict" = "DiskPilot har stadig forbindelse til denne enhed. Skub disken sikkert ud i DiskPilot, og opdater listen i MountBridge.";
 "ntfs.mount.path_busy" = "NTFS-monteringsstien er allerede i brug; intet blev overskrevet.";
 "ntfs.mount.preflight_blocked" = "NTFS-skriveadgang blev blokeret af sikkerhedskontrollen. %@";
 "ntfs.mount.prepare_failed" = "Kunne ikke forberede mappen til NTFS-montering.";

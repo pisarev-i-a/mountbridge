@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nIl driver NTFS è ancora in esecuzione; riattivazione in pausa.";
 "ntfs.mount.invalid_target" = "NTFS: il disco è cambiato o non è idoneo all’accesso in scrittura.";
 "ntfs.mount.no_token" = "Impossibile verificare un identificatore sicuro di attivazione NTFS.";
+"ntfs.legacy.conflict" = "DiskPilot ha ancora una connessione a questo volume. Espelli il disco in modo sicuro da DiskPilot, poi aggiorna l’elenco in MountBridge.";
 "ntfs.mount.path_busy" = "Il percorso di attivazione NTFS è già in uso; nulla è stato sovrascritto.";
 "ntfs.mount.preflight_blocked" = "L’accesso in scrittura NTFS è stato bloccato dal controllo di sicurezza. %@";
 "ntfs.mount.prepare_failed" = "Impossibile preparare la cartella di attivazione NTFS.";

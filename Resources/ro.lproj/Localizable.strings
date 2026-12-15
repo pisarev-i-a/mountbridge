@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nDriverul NTFS încă rulează; remontarea este în pauză.";
 "ntfs.mount.invalid_target" = "NTFS: discul s-a modificat sau nu este eligibil pentru acces de scriere.";
 "ntfs.mount.no_token" = "Nu s-a putut verifica un identificator sigur de montare NTFS.";
+"ntfs.legacy.conflict" = "DiskPilot are încă o conexiune la acest volum. Ejectați discul în siguranță în DiskPilot și actualizați lista în MountBridge.";
 "ntfs.mount.path_busy" = "Calea de montare NTFS este deja în uz; nimic nu a fost suprascris.";
 "ntfs.mount.preflight_blocked" = "Accesul de scriere NTFS a fost blocat de verificarea de siguranță. %@";
 "ntfs.mount.prepare_failed" = "Nu s-a putut pregăti dosarul de montare NTFS.";

@@ -798,6 +798,7 @@ final class Model: ObservableObject {
         let targets = groupsSnapshot.filter { group in
             !protectedWholes.contains(group.whole)
                 && !isGroupExcludedFromEjectAll(group)
+                && !group.volumes.contains(where: \.hasLegacyExport)
                 && group.volumes.contains(where: \.mounted)
         }
         guard !targets.isEmpty else { return }
@@ -918,7 +919,7 @@ final class Model: ObservableObject {
                         continue
                     }
 
-                    guard vol.supported, !vol.locked else {
+                    guard vol.canMount else {
                         DispatchQueue.main.async {
                             self.sleepEjectedIdentities.remove(vol.identity)
                             self.sleepWasRWNTFS.remove(vol.identity)
@@ -1166,6 +1167,11 @@ final class Model: ObservableObject {
 
     func mount(_ v: Volume, readOnly: Bool, automatic: Bool = false, done: (() -> Void)? = nil) {
         guard !isDiskBusy(v.whole), !excludedWholes.contains(v.whole) else { done?(); return }
+        guard !v.hasLegacyExport else {
+            report(diskPilotConflictMessage, error: true)
+            done?()
+            return
+        }
         guard v.supported, !v.locked else {
             report(L("ui.msg.unsupported_mount", "This format requires a separate driver or unlocking in Disk Utility."), error: true)
             done?()
@@ -1224,6 +1230,10 @@ final class Model: ObservableObject {
 
     func eject(_ v: Volume, announce: Bool = true) {
         guard !isDiskBusy(v.whole), !excludedWholes.contains(v.whole) else { return }
+        guard !volumes.contains(where: { $0.whole == v.whole && $0.hasLegacyExport }) else {
+            report(diskPilotConflictMessage, error: true)
+            return
+        }
         suppressed.formUnion(volumes.filter { $0.whole == v.whole }.map(\.identity))
         mountQueue.forget(Set(volumes.filter { $0.whole == v.whole }.map(\.identity)))
         let token = EjectCancellation()
@@ -1678,6 +1688,7 @@ func volumeCardIconStyle(_ v: Volume, healthKind: HealthKind?) -> (symbol: Strin
 }
 
 private func accessCapsuleStyle(_ v: Volume) -> (color: Color, icon: String) {
+    if v.hasLegacyExport { return (.orange, "exclamationmark.circle") }
     if v.locked { return (.orange, "lock.fill") }
     if !v.mounted { return (.secondary, "circle.dashed") }
     if !v.accessKnown { return (.orange, "clock") }
@@ -1709,6 +1720,7 @@ private func usageBarGradient(_ fraction: Double) -> LinearGradient {
 
 private func popoverFormatBadge(for v: Volume) -> (text: String, color: Color) {
     let fsLabel = displayFilesystemLabel(v)
+    if v.hasLegacyExport { return (v.accessLabel, .orange) }
     if v.locked {
         return ("\(fsLabel) · \(L("access.locked", "Locked"))", .orange)
     }
@@ -2432,7 +2444,7 @@ struct MenuBarPopoverView: View {
                     }
                 }
 
-                if !v.mounted && v.supported && !v.locked {
+                if !v.mounted && v.canMount {
                     PopoverIconActionButton(
                         systemImage: "externaldrive.badge.plus",
                         tint: .teal,
@@ -2443,7 +2455,7 @@ struct MenuBarPopoverView: View {
                     ) {
                         model.mount(v, readOnly: false)
                     }
-                } else if v.ntfs && v.mounted && v.readOnly && model.ntfsReady {
+                } else if v.ntfs && !v.hasLegacyExport && v.mounted && v.readOnly && model.ntfsReady {
                     PopoverIconActionButton(
                         systemImage: "pencil.circle.fill",
                         tint: .teal,
@@ -2789,7 +2801,12 @@ struct MainView: View {
                 .accessibilityValue(L("ui.a11y.storage_value", "%@ free of %@, %d%% used", availStr, totalStr, usedPct))
             }
 
-            if v.unpartitionedPlaceholder {
+            if v.hasLegacyExport {
+                Text(diskPilotConflictMessage)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if v.unpartitionedPlaceholder {
                 Text(L("ui.card.unpartitioned_hint", "No data partitions found. If this is a new or blank drive, choose Format… to create a clean NTFS, exFAT, or APFS volume."))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
@@ -2816,7 +2833,7 @@ struct MainView: View {
                 }
             }
 
-            let hasAccessActions = v.mounted || (!v.mounted && v.supported && !v.locked) || v.locked
+            let hasAccessActions = v.mounted || (!v.mounted && v.canMount) || v.locked
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     HStack(spacing: 8) {
@@ -2900,7 +2917,7 @@ struct MainView: View {
                 .disabled(diskBusy)
 
                 Divider()
-            } else if v.supported && !v.locked {
+            } else if v.canMount {
                 Button {
                     model.mount(v, readOnly: false)
                 } label: {
@@ -2911,7 +2928,7 @@ struct MainView: View {
                 Divider()
             }
 
-            if v.ntfs && v.mounted && v.readOnly && model.ntfsReady {
+            if v.ntfs && !v.hasLegacyExport && v.mounted && v.readOnly && model.ntfsReady {
                 Button {
                     model.mount(v, readOnly: false)
                 } label: {
@@ -2965,13 +2982,13 @@ struct MainView: View {
                 Label(L("ui.button.open", "Open"), systemImage: "folder")
             }
         }
-        if !v.mounted && v.supported && !v.locked {
+        if !v.mounted && v.canMount {
             Button(L("ui.button.mount", "Mount")) { model.mount(v, readOnly: false) }
                 .buttonStyle(.borderedProminent)
                 .tint(.teal)
             Button(L("ui.button.read_only", "Read-Only")) { model.mount(v, readOnly: true) }
         }
-        if v.ntfs && v.mounted && v.readOnly && model.ntfsReady {
+        if v.ntfs && !v.hasLegacyExport && v.mounted && v.readOnly && model.ntfsReady {
             Button(L("ui.button.enable_write", "Enable Write")) { model.mount(v, readOnly: false) }
                 .buttonStyle(.borderedProminent)
                 .tint(.teal)
@@ -3954,7 +3971,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
                 if selected.mounted {
                     model.open(selected)
                     return true
-                } else if selected.supported && !selected.locked {
+                } else if selected.canMount {
                     model.mount(selected, readOnly: false)
                     return true
                 }
@@ -4254,12 +4271,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             item.title = L("ui.button.mount", "Mount")
             return false
         }
-        if !selected.mounted && selected.supported && !selected.locked {
+        if !selected.mounted && selected.canMount {
             item.isHidden = false
             item.title = L("ui.button.mount", "Mount")
             return !model.isDiskBusy(selected.whole)
         }
-        if selected.ntfs && selected.mounted && selected.readOnly {
+        if selected.ntfs && !selected.hasLegacyExport && selected.mounted && selected.readOnly {
             item.isHidden = false
             item.title = L("ui.button.enable_write", "Enable Write")
             return model.ntfsReady && !model.isDiskBusy(selected.whole)
@@ -4796,7 +4813,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     @objc func mountOrEnableWriteSelectedMenu() {
         guard let v = model.selectedVolume, !model.isDiskBusy(v.whole) else { return }
-        if (!v.mounted && v.supported && !v.locked) || (v.ntfs && v.mounted && v.readOnly && model.ntfsReady) {
+        if (!v.mounted && v.canMount) || (v.ntfs && !v.hasLegacyExport && v.mounted && v.readOnly && model.ntfsReady) {
             model.mount(v, readOnly: false)
         }
     }
@@ -4896,7 +4913,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if excludedFromEjectAll {
             parts.append(L("menu.excluded_badge", "Pinned"))
         }
-        if v.locked {
+        if v.hasLegacyExport {
+            parts.append(v.accessLabel)
+        } else if v.locked {
             parts.append(L("access.locked", "Locked"))
         } else if !v.mounted {
             parts.append(L("access.unmounted", "Not Mounted"))
@@ -4937,7 +4956,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             copyPathItem.image = menuSymbol("doc.on.doc")
             copyPathItem.isEnabled = !model.isEjecting(v)
 
-            if v.ntfs && v.readOnly && model.ntfsReady {
+            if v.ntfs && !v.hasLegacyExport && v.readOnly && model.ntfsReady {
                 let enableWriteItem = sub.addItem(withTitle: L("ui.button.enable_write", "Enable Write"), action: #selector(mountRWMenu(_:)), keyEquivalent: "")
                 enableWriteItem.target = self
                 enableWriteItem.representedObject = v.identity
@@ -4945,7 +4964,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
                 enableWriteItem.isEnabled = !diskBusy
             }
             sub.addItem(.separator())
-        } else if v.supported && !v.locked {
+        } else if v.canMount {
             let mountItem = sub.addItem(withTitle: L("ui.button.mount", "Mount"), action: #selector(mountRWMenu(_:)), keyEquivalent: "")
             mountItem.target = self
             mountItem.representedObject = v.identity

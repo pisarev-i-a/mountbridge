@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS ড্রাইভার এখনো চালু আছে; পুনরায় মাউন্ট স্থগিত।";
 "ntfs.mount.invalid_target" = "NTFS: ড্রাইভটি পরিবর্তিত হয়েছে অথবা লেখার অ্যাক্সেসের উপযোগী নয়।";
 "ntfs.mount.no_token" = "একটি নিরাপদ NTFS মাউন্ট আইডেন্টিফায়ার যাচাই করা যায়নি।";
+"ntfs.legacy.conflict" = "এই ভলিউমের সঙ্গে DiskPilot-এর সংযোগ এখনও আছে। DiskPilot থেকে নিরাপদে ডিস্কটি বের করে MountBridge-এর তালিকা রিফ্রেশ করুন।";
 "ntfs.mount.path_busy" = "NTFS মাউন্ট পাথ ইতিমধ্যেই ব্যবহৃত হচ্ছে; কিছু ওভাররাইট করা হয়নি।";
 "ntfs.mount.preflight_blocked" = "নিরাপত্তা যাচাইয়ের মাধ্যমে NTFS লেখার অ্যাক্সেস অবরুদ্ধ করা হয়েছে। %@";
 "ntfs.mount.prepare_failed" = "NTFS মাউন্ট ফোল্ডার প্রস্তুত করা যায়নি।";

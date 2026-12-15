@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS драйверът все още работи; повторното монтиране е на пауза.";
 "ntfs.mount.invalid_target" = "NTFS: дискът се промени или не отговаря на условията за достъп за запис.";
 "ntfs.mount.no_token" = "Не можа да се удостовери безопасен идентификатор за NTFS монтиране.";
+"ntfs.legacy.conflict" = "DiskPilot все още има връзка с този том. Извадете диска безопасно в DiskPilot и обновете списъка в MountBridge.";
 "ntfs.mount.path_busy" = "Пътят за NTFS монтиране вече се използва; нищо не беше презаписано.";
 "ntfs.mount.preflight_blocked" = "Достъпът за запис в NTFS беше блокиран от проверката за безопасност. %@";
 "ntfs.mount.prepare_failed" = "Не можа да се подготви папката за NTFS монтиране.";

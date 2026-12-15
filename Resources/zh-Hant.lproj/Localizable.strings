@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS 驅動程式仍在執行中，重新裝載已暫停。";
 "ntfs.mount.invalid_target" = "NTFS：磁碟已變更或不符合寫入權限條件。";
 "ntfs.mount.no_token" = "無法驗證安全的 NTFS 裝載識別碼。";
+"ntfs.legacy.conflict" = "此卷宗仍有 DiskPilot 連線。請在 DiskPilot 中安全退出磁碟，然後重新整理 MountBridge 列表。";
 "ntfs.mount.path_busy" = "NTFS 裝載路徑已在使用中，未覆寫任何內容。";
 "ntfs.mount.preflight_blocked" = "安全檢查已封鎖 NTFS 寫入存取。%@";
 "ntfs.mount.prepare_failed" = "無法準備 NTFS 裝載檔案夾。";

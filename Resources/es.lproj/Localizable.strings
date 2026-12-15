@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nEl controlador NTFS sigue en ejecución; remontaje en pausa.";
 "ntfs.mount.invalid_target" = "NTFS: el disco cambió o no es apto para acceso de escritura.";
 "ntfs.mount.no_token" = "No se pudo verificar un identificador seguro de montaje NTFS.";
+"ntfs.legacy.conflict" = "DiskPilot aún tiene una conexión con este volumen. Expulsa el disco de forma segura en DiskPilot y actualiza la lista en MountBridge.";
 "ntfs.mount.path_busy" = "La ruta de montaje NTFS ya está en uso; no se sobrescribió nada.";
 "ntfs.mount.preflight_blocked" = "La comprobación de seguridad bloqueó el acceso de escritura NTFS. %@";
 "ntfs.mount.prepare_failed" = "No se pudo preparar la carpeta de montaje NTFS.";

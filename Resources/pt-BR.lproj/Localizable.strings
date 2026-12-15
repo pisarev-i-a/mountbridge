@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nO driver NTFS ainda está em execução; remontagem pausada.";
 "ntfs.mount.invalid_target" = "NTFS: o disco foi alterado ou não está apto para acesso de gravação.";
 "ntfs.mount.no_token" = "Não foi possível verificar um identificador seguro de montagem NTFS.";
+"ntfs.legacy.conflict" = "O DiskPilot ainda tem uma conexão com este volume. Ejete o disco com segurança no DiskPilot e atualize a lista no MountBridge.";
 "ntfs.mount.path_busy" = "O caminho de montagem NTFS já está em uso; nada foi sobrescrito.";
 "ntfs.mount.preflight_blocked" = "O acesso de gravação NTFS foi bloqueado pela verificação de segurança. %@";
 "ntfs.mount.prepare_failed" = "Não foi possível preparar a pasta de montagem NTFS.";

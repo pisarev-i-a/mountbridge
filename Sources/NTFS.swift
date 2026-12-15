@@ -1201,6 +1201,16 @@ func registerLocalNTFS(
 /// MBR NTFS often has no UUID in Disk Arbitration. Use the IOMedia attachment
 /// identity instead; it changes when a device is removed/reinserted. Never use
 /// just a label or BSD name, which can be reused by an unrelated device.
+var diskPilotConflictMessage: String {
+    L("ntfs.legacy.conflict", "DiskPilot still has an NTFS connection for this volume. Close open files, safely eject it in DiskPilot, then refresh MountBridge.")
+}
+
+func hasDiskPilotExport(_ volume: Volume, mounted: [MountedFilesystem]) -> Bool {
+    guard volume.ntfs, let token = ntfsMountToken(volume) else { return false }
+    let legacy = "/Volumes/DiskPilot-" + token
+    return mounted.contains { localNTFSRecord($0, path: legacy) }
+}
+
 func ntfsMountToken(_ volume: Volume) -> String? {
     if !volume.uuid.isEmpty {
         guard volume.uuid.count <= 64,

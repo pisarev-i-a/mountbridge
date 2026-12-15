@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nDriver NTFS masih berjalan; pemasangan ulang dijeda.";
 "ntfs.mount.invalid_target" = "NTFS: drive berubah atau tidak memenuhi syarat untuk akses tulis.";
 "ntfs.mount.no_token" = "Tidak dapat memverifikasi pengenal pemasangan NTFS yang aman.";
+"ntfs.legacy.conflict" = "DiskPilot masih memiliki koneksi ke volume ini. Keluarkan disk dengan aman melalui DiskPilot, lalu segarkan daftar di MountBridge.";
 "ntfs.mount.path_busy" = "Jalur pemasangan NTFS sudah digunakan; tidak ada yang ditimpa.";
 "ntfs.mount.preflight_blocked" = "Akses tulis NTFS diblokir oleh pemeriksaan keamanan. %@";
 "ntfs.mount.prepare_failed" = "Tidak dapat menyiapkan folder pemasangan NTFS.";

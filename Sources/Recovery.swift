@@ -17,8 +17,7 @@ struct AutoMountQueue {
         entries = entries.filter { ids.contains($0.key) && !suppressed.contains($0.key) }
         eligibility = eligibility.filter { ids.contains($0.key) }
         for v in volumes {
-            let eligible = v.supported
-                && !v.locked
+            let eligible = v.canMount
                 && !suppressed.contains(v.identity)
                 && (!v.mounted || (v.ntfs && v.accessKnown && v.readOnly && writerReady))
             if eligible && eligibility[v.identity] != true {
@@ -87,6 +86,9 @@ func mountNative(_ volume: Volume, readOnly: Bool, environment env: MountEnviron
             message: L("recovery.ineligible", "Drive changed, is locked, or requires a driver. Mount stopped."),
             code: ReplyCode.unsupported
         )
+    }
+    if validated.hasLegacyExport {
+        return Reply(ok: false, message: diskPilotConflictMessage, code: ReplyCode.busy)
     }
     let current = validated.fs.isEmpty && !validated.unpartitionedPlaceholder
         ? enrichFilesystemType(validated, volumeInfo: env.volumeInfo(validated))

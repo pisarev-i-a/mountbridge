@@ -555,6 +555,8 @@ func ejectSnapshot(_ volume: Volume) -> EjectSnapshot {
     }
     guard let disk = diskDescription(volume.whole, mounted: mounted) else { return .unavailable }
     let siblings = inventory.volumes.filter { $0.whole == volume.whole }
+    // Refuse before optional cleanup, blocker handling or an eject attempt.
+    guard !siblings.contains(where: \.hasLegacyExport) else { return .unavailable }
     // Use physical whole-disk fingerprint so vanishing sibling partitions during teardown never look like disk replacement.
     let fingerprint = physicalFingerprint(disk)
     let directMounts = mounted.filter { record in
@@ -645,6 +647,9 @@ func executeEjectCommand(
     let inventory = readInventory()
     guard inventory.error == nil, inventory.wholes.contains(volume.whole) else {
         return CommandResult(code: 1, text: L("eject.reverify_failed", "Could not re-verify the device."))
+    }
+    if inventory.volumes.contains(where: { $0.whole == volume.whole && $0.hasLegacyExport }) {
+        return CommandResult(code: 1, text: diskPilotConflictMessage)
     }
     if let expectedPhysicalFingerprint {
         guard let disk = describeWhole(volume.whole),

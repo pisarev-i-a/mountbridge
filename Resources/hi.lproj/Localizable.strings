@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS ड्राइवर अभी भी चल रहा है; पुनः माउंट रोका गया।";
 "ntfs.mount.invalid_target" = "NTFS: ड्राइव बदल गई है या लेखन ऐक्सेस के लिए पात्र नहीं है।";
 "ntfs.mount.no_token" = "सुरक्षित NTFS माउंट पहचानकर्ता का सत्यापन नहीं हो सका।";
+"ntfs.legacy.conflict" = "इस वॉल्यूम का DiskPilot से कनेक्शन अभी भी है। DiskPilot में डिस्क को सुरक्षित रूप से निकालें और MountBridge की सूची रीफ़्रेश करें।";
 "ntfs.mount.path_busy" = "NTFS माउंट पाथ पहले से उपयोग में है; कुछ भी ओवरराइट नहीं किया गया।";
 "ntfs.mount.preflight_blocked" = "सुरक्षा जाँच द्वारा NTFS लेखन ऐक्सेस अवरुद्ध किया गया। %@";
 "ntfs.mount.prepare_failed" = "NTFS माउंट फ़ोल्डर तैयार नहीं किया जा सका।";

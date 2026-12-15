@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nLe pilote NTFS est encore en cours d’exécution ; remontage en pause.";
 "ntfs.mount.invalid_target" = "NTFS : le disque a changé ou n’est pas éligible à l’accès en écriture.";
 "ntfs.mount.no_token" = "Impossible de vérifier un identifiant de montage NTFS sécurisé.";
+"ntfs.legacy.conflict" = "Une connexion DiskPilot existe encore pour ce volume. Éjectez le disque en toute sécurité dans DiskPilot, puis actualisez la liste dans MountBridge.";
 "ntfs.mount.path_busy" = "Le chemin de montage NTFS est déjà utilisé ; rien n’a été écrasé.";
 "ntfs.mount.preflight_blocked" = "L’accès en écriture NTFS a été bloqué par la vérification de sécurité. %@";
 "ntfs.mount.prepare_failed" = "Impossible de préparer le dossier de montage NTFS.";

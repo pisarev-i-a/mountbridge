@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS ડ્રાઇવર હજુ ચાલુ છે; ફરી માઉન્ટ થોભાવ્યું.";
 "ntfs.mount.invalid_target" = "NTFS: ડ્રાઇવ બદલાઈ ગઈ છે અથવા લખવાની ઍક્સેસ માટે પાત્ર નથી.";
 "ntfs.mount.no_token" = "સુરક્ષિત NTFS માઉન્ટ આઇડેન્ટિફાયર ચકાસી શકાયો નથી.";
+"ntfs.legacy.conflict" = "આ વોલ્યુમ માટે DiskPilotનું જોડાણ હજી ચાલુ છે. DiskPilotમાં ડિસ્કને સુરક્ષિત રીતે બહાર કાઢો અને MountBridgeની સૂચિ રિફ્રેશ કરો.";
 "ntfs.mount.path_busy" = "NTFS માઉન્ટ પાથ પહેલેથી ઉપયોગમાં છે; કશું ઓવરરાઇટ થયું નથી.";
 "ntfs.mount.preflight_blocked" = "સુરક્ષા તપાસ દ્વારા NTFS લખવાની ઍક્સેસ અવરોધિત કરવામાં આવી. %@";
 "ntfs.mount.prepare_failed" = "NTFS માઉન્ટ ફોલ્ડર તૈયાર કરી શકાયું નથી.";

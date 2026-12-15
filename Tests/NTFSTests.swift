@@ -28,6 +28,30 @@ import Security
             whole: "disk12"
         )
         check(validNTFSTarget(valid), "external NTFS target accepted")
+        do {
+            var legacy = valid
+            let previous = MountedFilesystem(path: "/Volumes/DiskPilot-ABCD", source: "127.0.0.1:/DiskPilot-ABCD", kind: "nfs", writable: true)
+            legacy.diskPilotExport = hasDiskPilotExport(legacy, mounted: [previous])
+            check(legacy.hasLegacyExport && !legacy.canMount && legacy.mount.isEmpty && legacy.accessLabel == "DiskPilot", "legacy export is visible but never adopted")
+            var queue = AutoMountQueue()
+            queue.observe([legacy], writerReady: true, suppressed: [], now: 1)
+            check(queue.next([legacy], excluding: [], now: 2) == nil, "skip legacy export during automount")
+            var legacyReadOnly = legacy
+            legacyReadOnly.readOnly = true
+            legacyReadOnly.accessKnown = true
+            legacyReadOnly.mount = "/Volumes/Example"
+            check(!legacyReadOnly.canMount && legacyReadOnly.accessLabel.contains("DiskPilot"), "native read-only path preserved during legacy conflict")
+            let fakeInventory = Inventory(volumes: [legacyReadOnly], wholes: [legacyReadOnly.whole])
+            let ejectResult = executeEjectCommand(legacyReadOnly, timeout: 1, cancellation: EjectCancellation(),
+                readInventory: { fakeInventory }, receiptFor: { _ in fatalError("must not drain") },
+                runEject: { _, _ in fatalError("must not eject") })
+            check(ejectResult.code != 0 && ejectResult.text.contains("DiskPilot"), "legacy export prevents eject")
+            var handoff = NTFSHandoffOperations()
+            handoff.request = { _ in fatalError("must not start a writer") }
+            check(!mountNTFSWithHandoff(legacyReadOnly, operations: handoff).ok, "legacy export blocks handoff")
+            queue.observe([valid], writerReady: true, suppressed: [], now: 3)
+            check(queue.next([valid], excluding: [], now: 4) != nil, "discovery resumes after legacy export disappears")
+        }
         var d = valid; d.internalDisk = true; check(!validNTFSTarget(d), "internal NTFS refused")
         d = valid; d.uuid = ""; d.mediaSession = ""; check(!validNTFSTarget(d), "missing identity refused")
 

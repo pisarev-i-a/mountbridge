@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS ഡ്രൈവർ ഇപ്പോഴും പ്രവർത്തിക്കുന്നു; വീണ്ടും മൗണ്ട് താൽക്കാലികമായി നിർത്തി.";
 "ntfs.mount.invalid_target" = "NTFS: ഡ്രൈവ് മാറി അല്ലെങ്കിൽ എഴുത്ത് അനുമതിക്ക് യോഗ്യമല്ല.";
 "ntfs.mount.no_token" = "സുരക്ഷിതമായ NTFS മൗണ്ട് ഐഡന്റിഫയർ പരിശോധിക്കാനായില്ല.";
+"ntfs.legacy.conflict" = "ഈ വോള്യത്തിന് ഇപ്പോഴും DiskPilot കണക്ഷനുണ്ട്. DiskPilot വഴി ഡിസ്ക് സുരക്ഷിതമായി പുറത്തെടുത്ത് MountBridge ലിസ്റ്റ് പുതുക്കുക.";
 "ntfs.mount.path_busy" = "NTFS മൗണ്ട് പാത്ത് ഇതിനകം ഉപയോഗത്തിലാണ്; ഒന്നും തിരുത്തിയെഴുതിയിട്ടില്ല.";
 "ntfs.mount.preflight_blocked" = "സുരക്ഷാ പരിശോധന NTFS എഴുത്ത് അനുമതി തടഞ്ഞു. %@";
 "ntfs.mount.prepare_failed" = "NTFS മൗണ്ട് ഫോൾഡർ തയ്യാറാക്കാനായില്ല.";

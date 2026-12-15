@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS draiveris joprojām darbojas; atkārtota piemontēšana pauzēta.";
 "ntfs.mount.invalid_target" = "NTFS: disks mainījās vai nav piemērots rakstīšanas piekļuvei.";
 "ntfs.mount.no_token" = "Neizdevās pārbaudīt drošu NTFS piemontēšanas identifikatoru.";
+"ntfs.legacy.conflict" = "Šim sējumam vēl ir DiskPilot savienojums. Droši izstumiet disku programmā DiskPilot un atsvaidziniet sarakstu programmā MountBridge.";
 "ntfs.mount.path_busy" = "NTFS piemontēšanas ceļš jau tiek izmantots; nekas netika pārrakstīts.";
 "ntfs.mount.preflight_blocked" = "Drošības pārbaude bloķēja NTFS rakstīšanas piekļuvi. %@";
 "ntfs.mount.prepare_failed" = "Neizdevās sagatavot NTFS piemontēšanas mapi.";

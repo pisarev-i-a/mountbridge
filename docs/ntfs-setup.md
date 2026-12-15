@@ -81,17 +81,20 @@ MountBridge's guided setup wizard (accessible anytime from the NTFS status bar, 
 
 ## 3. Full Disk Access (TCC)
 
-macOS blocks even root-owned daemons from reading or writing external block devices (`/dev/diskN` / `/dev/rdiskN`) until **Full Disk Access** is explicitly granted by the user.
+The local NFS helper checks the selected device during NTFS preflight. If macOS refuses access, MountBridge stops the write request and tries to retain or restore the read-only mount. Administrator approval to install a helper is separate from granting it access to protected files.
 
-### Granting Permission
-1. Open **System Settings → Privacy & Security → Full Disk Access** (or click **Open Privacy Settings** in MountBridge Onboarding / NTFS Settings).
-2. Click **+** (or drag from Finder) and add **MountBridge NTFS.app**:
-   - Helper installation path: `/Library/PrivilegedHelperTools/local.mountbridge/MountBridge NTFS.app`
-3. Toggle the switch **ON**.
+### Granting permission after a denial
 
-If Full Disk Access is not yet granted:
-- MountBridge detects the `EPERM` / `EACCES` failure cleanly during raw device probing, keeps the drive safely mounted read-only (when possible), and prompts you in-app without repeatedly spawning failing driver processes.
-- During external disk **NTFS formatting**, MountBridge probes raw device access *before* erasing any partition table so a missing TCC grant never leaves a half-erased drive.
+1. Open **System Settings → Privacy & Security → Full Disk Access**. Choose **+** and authenticate if prompted.
+2. In the file chooser, press **Shift–Command–G**, paste `/Library/PrivilegedHelperTools/local.mountbridge/MountBridge NTFS.app` and press **Return**.
+3. Click **Open** and enable **MountBridge NTFS**. The permission covers files beyond the attached drive. Only grant it to a helper you trust.
+4. Refresh MountBridge and check the access label on the selected volume. If the drive is still read-only, inspect the volume message before retrying.
+
+### Partition layouts
+
+MountBridge uses the filesystem reported by macOS. An MBR partition marked `Windows_NTFS` can contain exFAT. Partition names alone never select the NTFS writer. EFI, reserved and recovery partitions are excluded from the drive list. A volume without a UUID uses its current IOMedia attachment and device identifier. Reconnecting it creates a new identity.
+
+When switching from DiskPilot, close files and safely eject the affected disk in DiskPilot before reconnecting. Never force an unmount or delete a mount directory by hand.
 
 ---
 
@@ -167,7 +170,7 @@ Every transactional journal replay stores a durable rollback log under `/var/db/
 
 ### Selecting one attachment from the command line
 
-Run the executable inside the installed app at `/Applications/MountBridge.app/Contents/MacOS/MountBridge`. With `--inventory`, find the external NTFS volume and copy its current `id`, `uuid` and `mediaSession` fields. The following commands take those three values as separate arguments, in that order.
+Run the executable inside the installed app at `/Applications/MountBridge.app/Contents/MacOS/MountBridge`. With `--inventory`, find the external NTFS volume and copy its current `id`, `uuid` and `mediaSession` fields. The following commands take those three values as separate arguments, in that order. For a GPT, MBR or Apple partition or a whole-disk filesystem with an empty UUID field, pass a single dash (`-`) as the second argument. The device ID and live session are still mandatory. A dash never matches a volume with a UUID.
 
 - `--ntfs-mount ID UUID MEDIA_SESSION` requests the built-in NFS driver using the same preflight and read-only handoff as the app. Check the resulting inventory for the actual mount path and write status. A safe read-only fallback is possible.
 - `--ntfs-unmount ID UUID MEDIA_SESSION` requests a normal unmount and waits for the local driver to drain. This does not eject the whole disk.

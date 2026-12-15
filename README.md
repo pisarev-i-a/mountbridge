@@ -192,7 +192,7 @@ See [Build from Source](#build-from-source) below for signing, notarization, and
 Launch **MountBridge** from `/Applications` and click **Set Up NTFS…** (or open **Help → NTFS Setup Wizard…**). The 3-step wizard checks your system and guides you through:
 1. Confirm **MountBridge NFS · NTFS-3G** in the driver step.
 2. Enabling the **MountBridge NTFS** helper service (`SMAppService` on Developer ID builds, or the hardened installer).
-3. Granting **Full Disk Access** to **MountBridge NTFS** in *System Settings → Privacy & Security → Full Disk Access* (required by macOS for direct external block device access).
+3. If macOS denies access to the drive, open **System Settings → Privacy & Security → Full Disk Access** and add **MountBridge NTFS**. This grants broad file access to the helper. The [setup guide](docs/ntfs-setup.md#3-full-disk-access-tcc) explains how to find the installed copy.
 
 For full setup details, troubleshooting, write-cache tuning, and undo journal management, see [`docs/ntfs-setup.md`](docs/ntfs-setup.md).
 

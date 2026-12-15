@@ -290,16 +290,26 @@ func ntfsCommand(
     unmount: (Volume) -> Reply = { unmountLocalNTFSWithDrain($0) }
 ) -> Reply {
     guard args.count == 4, ["--ntfs-mount", "--ntfs-unmount"].contains(args[0]),
-          validDevice(args[1]), UUID(uuidString: args[2]) != nil,
+          validDevice(args[1]), args[2] == "-" || UUID(uuidString: args[2]) != nil,
           let session = UInt64(args[3]), session != 0, String(session) == args[3] else {
-        return Reply(ok: false, message: "Usage: --ntfs-mount|--ntfs-unmount ID UUID MEDIA_SESSION (from --inventory)")
+        return Reply(ok: false, message: "Usage: --ntfs-mount|--ntfs-unmount ID UUID_OR_DASH MEDIA_SESSION (from --inventory)")
     }
     let snapshot = inventory()
-    let matches = snapshot.volumes.filter { $0.uuid.caseInsensitiveCompare(args[2]) == .orderedSame }
+    let matches = snapshot.volumes.filter { v in
+        // A dash is an explicit request for a volume without a UUID.
+        // Never let it match a UUID-bearing volume or a different attachment.
+        if args[2] == "-" {
+            let knownMap = ["FDisk_partition_scheme", "GUID_partition_scheme", "Apple_partition_scheme"].contains(v.partitionScheme)
+            return v.uuid.isEmpty && (knownMap || v.id == v.whole)
+                && v.id == args[1] && v.mediaSession == args[3]
+                && ntfsMountToken(v) == "session-\(args[3])-\(args[1])"
+        }
+        return v.uuid.caseInsensitiveCompare(args[2]) == .orderedSame
+    }
     guard snapshot.error == nil, matches.count == 1, let v = matches.first,
           v.id == args[1], v.mediaSession == args[3], snapshot.wholes.contains(v.whole),
           validDevice(v.whole), v.id == v.whole || v.id.hasPrefix(v.whole + "s"),
-          v.ntfs, v.canMount, !v.internalDisk, v.size > 0, !v.devicePath.isEmpty,
+          v.ntfs, v.canMount, !isMetadataPartition(v.content), !v.internalDisk, v.size > 0, !v.devicePath.isEmpty,
           !v.mounted || v.mount.hasPrefix("/Volumes/") else {
         return Reply(ok: false, message: "No unique eligible NTFS attachment. Refresh --inventory and check DiskPilot.")
     }

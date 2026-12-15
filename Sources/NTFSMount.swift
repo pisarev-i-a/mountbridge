@@ -508,6 +508,7 @@ func validNTFSTarget(_ v: Volume) -> Bool {
         && validDevice(v.whole)
         && (v.id == v.whole || v.id.hasPrefix(v.whole + "s"))
         && v.ntfs
+        && !isMetadataPartition(v.content)
         && ntfsMountToken(v) != nil
         && !v.internalDisk
         && !v.locked
@@ -1279,7 +1280,7 @@ func ntfsStatusReply(
     hasFuseTServer: Bool = (discoverFuseTServer() != nil),
     isDeveloperIDSigned: Bool = AppIdentity.isDeveloperIDSigned,
     fskitEnabled: Bool = isFSKitExtensionEnabled(),
-    hasFullDiskAccess: Bool = helperHasFullDiskAccess()
+    hasFullDiskAccess: Bool? = nil
 ) -> Reply {
     if usesLocalBridge {
         return Reply(
@@ -1322,7 +1323,7 @@ func ntfsStatusReply(
     }
     if backend == NTFSBackendKind.fskit && isDeveloperIDSigned {
         if fskitEnabled {
-            if !hasFullDiskAccess {
+            if !(hasFullDiskAccess ?? helperHasFullDiskAccess()) {
                 return Reply(
                     ok: false,
                     message: ntfsPermissionMessage,
@@ -1407,25 +1408,10 @@ private func handleLocalized(_ request: Request, _ peer: VerifiedPeer) -> Reply 
             }
         }
 
-        if !ntfsUsesLocalBridge && !AppIdentity.isDeveloperIDSigned {
-            return ntfsStatusReply(hasFullDiskAccess: false)
-        }
-        let hasFDA = helperHasFullDiskAccess()
-        if !hasFDA {
-            return Reply(
-                ok: false,
-                message: ntfsPermissionMessage,
-                protocolVersion: ntfsProtocolVersion,
-                permissionRequired: true,
-                code: ReplyCode.permissionRequired,
-                backendKind: detectedNTFSBackendKind()
-            )
-        }
-        permissionDeniedLock.lock()
-        permissionDeniedVolume = nil
-        permissionDeniedLock.unlock()
-
-        return ntfsStatusReply(hasFullDiskAccess: hasFDA)
+        // Local NFS checks actual media access in preflight. Readability of
+        // an unrelated privacy database is not a reliable volume capability.
+        // The denial path above remains authoritative for a blocked device.
+        return ntfsStatusReply()
     }
 
     if request.action == "pruneUndo" {

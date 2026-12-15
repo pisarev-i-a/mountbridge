@@ -64,6 +64,23 @@ import Security
             v.mount = "/Volumes/MountBridge-" + v.uuid
             check(attempt(release, [v]) && calls == ["mount " + v.identity, "unmount " + v.identity],
                   "CLI drains only the selected attachment")
+            let noUUID = ["--ntfs-mount", v.id, "-", v.mediaSession]
+            check(!attempt(noUUID, [v]), "dash cannot stand in for a real UUID")
+            v.uuid = ""
+            v.mount = "/Volumes/Test"
+            check(!attempt(noUUID, [v]), "no UUID fallback for an ambiguous partition map")
+            v.partitionScheme = "FDisk_partition_scheme"
+            changed = v
+            changed.mediaSession = "102"
+            check(!attempt(noUUID, [changed]), "CLI rejects renumbered MBR session")
+            changed.mediaSession = v.mediaSession
+            changed.id = "disk12s2"
+            check(!attempt(noUUID, [changed]), "CLI rejects another MBR partition")
+            check(attempt(noUUID, [v, changed]), "CLI accepts just the selected MBR session")
+            v.mount = "/Volumes/MountBridge-session-" + v.mediaSession + "-" + v.id
+            check(attempt(["--ntfs-unmount"] + noUUID.dropFirst(), [v]), "CLI drains its own MBR mount")
+            check(calls.suffix(2) == ["mount " + v.identity, "unmount " + v.identity] && calls.count == 4,
+                  "only the exact MBR attachment reached the driver")
         }
         do {
             var legacy = valid
@@ -1291,6 +1308,12 @@ import Security
         check(isFSKitExtensionEnabledInPluginkitOutput(pkEnabled), "pluginkit parser detects enabled MountBridge FSKit extension")
         check(!isFSKitExtensionEnabledInPluginkitOutput(pkDisabled), "pluginkit parser treats unelected FSKit extension as not enabled")
 
+        let localWithoutBroadAccess = ntfsStatusReply(
+            backend: NTFSBackendKind.localNFS, usesLocalBridge: true, hasFullDiskAccess: false)
+        check(localWithoutBroadAccess.ok, "local NFS checks access on the target volume")
+        var recoveryPartition = valid
+        recoveryPartition.content = "DE94BBA4-06D1-4D40-A16A-BFD50179D6AC"
+        check(!validNTFSTarget(recoveryPartition), "Windows recovery partition is not a writer target")
         let fskitEnabledReady = ntfsStatusReply(
             backend: NTFSBackendKind.fskit,
             usesLocalBridge: false,

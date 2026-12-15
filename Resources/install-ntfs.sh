@@ -639,6 +639,10 @@ for old in "${destination}".backup-[0-9]*-[0-9]*; do
   fi
 done
 
+# The setup wizard reads service status over IPC. Its authorization pipe
+# may already be closed by the time the helper becomes available.
+if [ "$QUIET_UI" = 1 ]; then exit 0; fi
+
 case "$fuse_t_mode" in
   open)
     echo 'MountBridge NTFS service installed (built-in NFSv3 over a private Unix socket).'

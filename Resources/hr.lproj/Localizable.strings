@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDisk je montiran samo za čitanje; možete kopirati datoteke na svoj Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS je montiran samo za čitanje putem pomoćnog upravljačkog programa.";
 "ntfs.mount.ro_unconfirmed" = "%@\nNačin samo za čitanje nije potvrđen; ponovno montiranje je pauzirano.";
-"ntfs.permission.denied" = "macOS je odbio pristup aplikaciji MountBridge NTFS do diska. Omogućite Puni pristup disku za MountBridge NTFS u Postavke sustava → Privatnost i sigurnost → Puni pristup disku. MountBridge će automatski ponovno pokušati čim pristup bude dodijeljen.";
+"ntfs.permission.denied" = "macOS je odbio pristup aplikaciji MountBridge NTFS do diska. Omogućite Puni pristup disku za MountBridge NTFS u Postavke sustava → Privatnost i sigurnost → Puni pristup disku. Zatim osvježite popis diskova u aplikaciji MountBridge i odaberite „Omogući pisanje”.";
 "ntfs.preflight.busy" = "Volumen se trenutačno koristi ili nije dostupan za provjeru. Zatvorite aplikacije koje koriste disk i pokušajte ponovno.";
 "ntfs.preflight.dirty" = "Windows je označio ovaj NTFS volumen za provjeru. Povežite disk sa sustavom Windows, pokrenite chkdsk i sigurno ga izbacite.";
 "ntfs.preflight.fast_startup" = "Brzo pokretanje sustava Windows ostavilo je ovaj volumen zaključanim za pisanje. Ponovno pokrenite Windows ili onemogućite Brzo pokretanje, zatim potpuno isključite sustav.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Kliknite „Prikaži uslugu“ kako biste pronašli MountBridge NTFS.app u Finderu.";
 "onboarding.step3.inst2" = "2. Kliknite „Otvori Puni pristup disku“ kako biste otvorili postavke Privatnost i sigurnost.";
 "onboarding.step3.inst3" = "3. Povucite ikonu MountBridge NTFS.app na popis i uključite njezin prekidač.";
-"onboarding.step3.live_granted" = "NTFS usluga spremna — Puni pristup disku aktivan";
+"onboarding.step3.live_granted" = "Upravljački program za pisanje na NTFS je spreman. Pristup se provjerava zasebno za svaki volumen.";
 "onboarding.step3.live_not_running" = "Pokrenite ili instalirajte Pozadinsku uslugu u 2. koraku kako biste provjerili Puni pristup disku.";
 "onboarding.step3.live_service_ready" = "Pozadinska usluga je aktivna. Dodijelite Puni pristup disku u nastavku kako bi macOS dopustio izravan pristup vanjskim diskovima.";
 "onboarding.step3.live_waiting" = "Čekanje na Puni pristup disku… Stanje se automatski ažurira.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Sigurno za odspajanje";
 "ui.notif.format_fail.title" = "Formatiranje nije uspjelo";
 "ui.notif.format_ok.title" = "Disk je formatiran";
-"ui.ntfs_sheet.fda_hint" = "Otvorite Postavke sustava → Privatnost i sigurnost → Puni pristup disku, povucite MountBridge NTFS na popis i omogućite ga. MountBridge će automatski pokušati ponovno.";
+"ui.ntfs_sheet.fda_hint" = "Otvorite Postavke sustava → Privatnost i sigurnost → Puni pristup disku, povucite MountBridge NTFS na popis i omogućite ga. Zatim osvježite popis diskova u aplikaciji MountBridge i odaberite „Omogući pisanje”.";
 "ui.ntfs_sheet.overview" = "Pristup za pisanje automatski se uključuje nakon što disk prođe sigurnosne provjere i prikaže „Čitanje i pisanje“. Prije uključivanja pisanja MountBridge provjerava ispravnost volumena bez mijenjanja vaših datoteka.";
 "ui.ntfs_sheet.safety" = "MountBridge provjerava ispravnost volumena, čekajuće Windows dnevnike i stanje hibernacije. Prekinute Windows sesije oporavljaju se uz podršku za poništavanje, dok diskovi u hibernaciji ili označeni za chkdsk ostaju samo za čitanje.";
 "ui.ntfs_sheet.subtitle" = "Sigurno čitanje, pisanje i formatiranje za Windows NTFS diskove";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Neprepoznat format";
 "volume.linux_driver_needed" = "Linux · potreban upravljački program";
 "volume.no_data_partitions" = "Nema podatkovnih particija";
+"ui.ntfs.auto_mode" = "Automatsko montiranje NTFS-a";
+"ui.ntfs.this_session" = "Samo za ovu sesiju";
+"ui.ntfs.manual" = "Ručno";
+"ui.ntfs.unmount" = "Demontiraj volumen";

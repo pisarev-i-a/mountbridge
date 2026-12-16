@@ -22,7 +22,7 @@
 
 ---
 
-**NTFS writing in 1.1.0 (preview)** · The default build includes [MountBridge NFS](docs/ntfs-setup.md). It uses NTFS-3G over a private Unix socket on macOS 14+. No paid Apple membership, FUSE installation or kernel extension is required. Use the NTFS setup wizard to update the helper. Test on a backed-up spare drive first. The 1.0.0 DMG predates this driver.
+**NTFS writing in 1.1.0 (preview)** · The default build includes [MountBridge NFS](docs/ntfs-setup.md). It uses NTFS-3G over a private Unix socket on macOS 14+. The DMG includes the installer. No paid Apple membership, developer tools, FUSE installation or kernel extension is required. Use the NTFS setup wizard to update the helper. Test on a backed-up spare drive first. The 1.0.0 DMG predates this driver.
 
 External drives on macOS fail in subtle, costly ways: NTFS volumes mount read-only, crashed FUSE/NFS daemons freeze Finder, unclean Windows removals block writes with cryptic errors, and impatient ejects risk data loss.
 
@@ -189,10 +189,12 @@ See [Build from Source](#build-from-source) below for signing, notarization, and
 - **Built-in NTFS writing (macOS 14+).** The default GPL build links NTFS-3G statically. macOS connects to a private NFSv3 socket without opening a network port. Install the helper and grant the requested permissions. See [driver setup and limitations](docs/ntfs-setup.md).
 
 ### Setup Wizard
-Launch **MountBridge** from `/Applications` and click **Set Up NTFS…** (or open **Help → NTFS Setup Wizard…**). The 3-step wizard checks your system and guides you through:
+Launch **MountBridge** from `/Applications`. The wizard opens on first launch if setup is needed. Reopen it with **Set Up NTFS…** or **Help → NTFS Setup Wizard…**. The 3-step wizard checks your system and guides you through:
 1. Confirm **MountBridge NFS · NTFS-3G** in the driver step.
-2. Enabling the **MountBridge NTFS** helper service (`SMAppService` on Developer ID builds, or the hardened installer).
+2. Install or update the **MountBridge NTFS** helper service (`SMAppService` on Developer ID builds, or the hardened installer).
 3. If macOS denies access to the drive, open **System Settings → Privacy & Security → Full Disk Access** and add **MountBridge NTFS**. This grants broad file access to the helper. The [setup guide](docs/ntfs-setup.md#3-full-disk-access-tcc) explains how to find the installed copy.
+
+A fresh installation defaults to manual access. On an eligible NTFS volume, choose **Mount** if unmounted or **Enable Write** if already read-only. Verify **Read & Write** before copying. Use **… → NTFS automount** to restrict individual volumes when automatic mounting is enabled. **Unmount volume** affects one partition. **Eject Drive** releases the entire device.
 
 For full setup details, troubleshooting, write-cache tuning, and undo journal management, see [`docs/ntfs-setup.md`](docs/ntfs-setup.md).
 
@@ -220,7 +222,7 @@ python3 Scripts/build.py --arch universal --dmg
 | `--arch host\|universal` | `host` | Compiles native host slice or Universal 2 (`arm64` + `x86_64`) via `lipo` across all Swift & C binaries and `libmbcache.dylib`. |
 | `--min-macos <ver>` | `14.0` | Minimum macOS deployment target (FSKit extension automatically targets `>= 15.4`). |
 | `--bundle-id-prefix <id>` | `io.github.mountbridge` | Reverse-DNS bundle ID prefix for app, helper, `SMAppService` plist, and FSKit extension. |
-| `--version <ver>` / `--build-number <n>` | `1.1.0` / `3` | Unified version & build number applied across all embedded bundles. |
+| `--version <ver>` / `--build-number <n>` | `1.1.0` / `8` | Unified version & build number applied across all embedded bundles. |
 | `--sign-identity <id>` | `-` | Ad-hoc (`-`) or `"Developer ID Application: ..."` (enables `--options runtime --timestamp` and FSKit entitlements). |
 | `--notarize-profile <name>` | *(none)* | Submits and staples the built DMG via `xcrun notarytool` + `xcrun stapler` (requires `--dmg` and Developer ID). |
 | `--with-fskit` / `--no-fskit` | `--with-fskit` | Builds and embeds pure-GPLv3+ `MountBridgeNTFS.appex` inside `Contents/Extensions/`. |

@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDrive terpasang hanya baca; Anda dapat menyalin file ke Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS terpasang hanya baca melalui driver pembantu.";
 "ntfs.mount.ro_unconfirmed" = "%@\nMode hanya baca tidak terkonfirmasi; pemasangan ulang dijeda.";
-"ntfs.permission.denied" = "macOS menolak akses MountBridge NTFS ke drive. Aktifkan Akses Disk Penuh untuk MountBridge NTFS di Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh. MountBridge akan mencoba ulang otomatis setelah diberikan.";
+"ntfs.permission.denied" = "macOS menolak akses MountBridge NTFS ke drive. Aktifkan Akses Disk Penuh untuk MountBridge NTFS di Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh. Lalu segarkan daftar drive di MountBridge dan pilih “Aktifkan Tulis”.";
 "ntfs.preflight.busy" = "Volume sedang digunakan atau tidak tersedia untuk verifikasi. Tutup aplikasi yang menggunakan drive lalu coba lagi.";
 "ntfs.preflight.dirty" = "Windows menandai volume NTFS ini untuk pemeriksaan. Hubungkan drive ke Windows, jalankan chkdsk, lalu keluarkan dengan aman.";
 "ntfs.preflight.fast_startup" = "Fast Startup Windows mengunci volume ini dari penulisan. Mulai ulang Windows atau nonaktifkan Fast Startup, lalu matikan sepenuhnya.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Klik \"Tampilkan Layanan\" untuk menemukan MountBridge NTFS.app di Finder.";
 "onboarding.step3.inst2" = "2. Klik \"Buka Akses Disk Penuh\" untuk membuka pengaturan Privasi & Keamanan.";
 "onboarding.step3.inst3" = "3. Seret ikon MountBridge NTFS.app ke daftar lalu nyalakan sakelarnya.";
-"onboarding.step3.live_granted" = "Layanan NTFS Siap — Akses Disk Penuh Aktif";
+"onboarding.step3.live_granted" = "Driver untuk menulis ke NTFS siap digunakan. Akses diperiksa secara terpisah untuk setiap volume.";
 "onboarding.step3.live_not_running" = "Mulai atau instal Layanan Latar Belakang pada Langkah 2 untuk memverifikasi Akses Disk Penuh.";
 "onboarding.step3.live_service_ready" = "Layanan latar belakang aktif. Berikan Akses Disk Penuh di bawah agar macOS mengizinkan akses langsung ke drive eksternal.";
 "onboarding.step3.live_waiting" = "Menunggu Akses Disk Penuh… Status diperbarui otomatis.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Aman untuk Dicabut";
 "ui.notif.format_fail.title" = "Pemformatan Gagal";
 "ui.notif.format_ok.title" = "Drive Diformat";
-"ui.ntfs_sheet.fda_hint" = "Buka Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh, seret MountBridge NTFS ke daftar, lalu aktifkan. MountBridge akan mencoba ulang otomatis.";
+"ui.ntfs_sheet.fda_hint" = "Buka Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh, seret MountBridge NTFS ke daftar, lalu aktifkan. Lalu segarkan daftar drive di MountBridge dan pilih “Aktifkan Tulis”.";
 "ui.ntfs_sheet.overview" = "Akses tulis aktif otomatis setelah drive lolos pemeriksaan keamanan dan menampilkan \"Baca & Tulis\". Sebelum mengaktifkan penulisan, MountBridge memverifikasi kesehatan volume tanpa mengubah file Anda.";
 "ui.ntfs_sheet.safety" = "MountBridge memeriksa kebersihan volume, jurnal Windows tertunda, dan status hibernasi. Sesi Windows yang terputus dipulihkan dengan dukungan pemulihan balik, sementara drive yang dihibernasi atau ditandai chkdsk tetap hanya baca.";
 "ui.ntfs_sheet.subtitle" = "Membaca, menulis, dan memformat drive Windows NTFS dengan aman";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Format tidak dikenali";
 "volume.linux_driver_needed" = "Linux · perlu driver";
 "volume.no_data_partitions" = "Tidak ada partisi data";
+"ui.ntfs.auto_mode" = "Pemasangan NTFS otomatis";
+"ui.ntfs.this_session" = "Hanya untuk sesi ini";
+"ui.ntfs.manual" = "Manual";
+"ui.ntfs.unmount" = "Lepas volume";

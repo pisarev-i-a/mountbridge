@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDisks piemontēts tikai lasīšanai; varat kopēt failus uz savu Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS piemontēts tikai lasīšanai ar palīgdraiveri.";
 "ntfs.mount.ro_unconfirmed" = "%@\nRežīms tikai lasīšanai netika apstiprināts; atkārtota piemontēšana apturēta.";
-"ntfs.permission.denied" = "macOS liedza MountBridge NTFS piekļuvi diskam. Iespējojiet Pilnu piekļuvi diskam lietotnei MountBridge NTFS sadaļā Sistēmas iestatījumi → Privātums un drošība → Pilna piekļuve diskam. Tiklīdz piekļuve tiks piešķirta, MountBridge automātiski mēģinās vēlreiz.";
+"ntfs.permission.denied" = "macOS liedza MountBridge NTFS piekļuvi diskam. Iespējojiet Pilnu piekļuvi diskam lietotnei MountBridge NTFS sadaļā Sistēmas iestatījumi → Privātums un drošība → Pilna piekļuve diskam. Pēc tam lietotnē MountBridge atsvaidziniet disku sarakstu un izvēlieties “Iespējot rakstīšanu”.";
 "ntfs.preflight.busy" = "Sējums pašlaik tiek izmantots vai nav pieejams pārbaudei. Aizveriet lietotnes, kas izmanto disku, un mēģiniet vēlreiz.";
 "ntfs.preflight.dirty" = "Windows atzīmēja šo NTFS sējumu pārbaudei. Pievienojiet disku sistēmai Windows, palaidiet chkdsk un droši to izstumiet.";
 "ntfs.preflight.fast_startup" = "Windows Ātrā startēšana atstāja šo sējumu bloķētu rakstīšanai. Restartējiet Windows vai atspējojiet Ātro startēšanu, tad pilnībā izslēdziet sistēmu.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Noklikšķiniet uz “Rādīt pakalpojumu”, lai atrastu MountBridge NTFS.app programmā Finder.";
 "onboarding.step3.inst2" = "2. Noklikšķiniet uz “Atvērt Pilnu piekļuvi diskam”, lai atvērtu Privātuma un drošības iestatījumus.";
 "onboarding.step3.inst3" = "3. Velciet MountBridge NTFS.app ikonu sarakstā un ieslēdziet tās slēdzi.";
-"onboarding.step3.live_granted" = "NTFS pakalpojums gatavs — Pilna piekļuve diskam aktīva";
+"onboarding.step3.live_granted" = "NTFS rakstīšanas draiveris ir gatavs. Katram sējumam piekļuve tiek pārbaudīta atsevišķi.";
 "onboarding.step3.live_not_running" = "Lai pārbaudītu Pilnu piekļuvi diskam, 2. solī palaidiet vai instalējiet Fona pakalpojumu.";
 "onboarding.step3.live_service_ready" = "Fona pakalpojums ir aktīvs. Piešķiriet Pilnu piekļuvi diskam zemāk, lai macOS ļautu tiešu piekļuvi ārējiem diskiem.";
 "onboarding.step3.live_waiting" = "Gaida Pilnu piekļuvi diskam… Stāvoklis atjauninās automātiski.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Droši atvienot";
 "ui.notif.format_fail.title" = "Formatēšana neizdevās";
 "ui.notif.format_ok.title" = "Disks formatēts";
-"ui.ntfs_sheet.fda_hint" = "Atveriet Sistēmas iestatījumi → Privātums un drošība → Pilna piekļuve diskam, velciet MountBridge NTFS sarakstā un iespējojiet to. MountBridge automātiski mēģinās vēlreiz.";
+"ui.ntfs_sheet.fda_hint" = "Atveriet Sistēmas iestatījumi → Privātums un drošība → Pilna piekļuve diskam, velciet MountBridge NTFS sarakstā un iespējojiet to. Pēc tam lietotnē MountBridge atsvaidziniet disku sarakstu un izvēlieties “Iespējot rakstīšanu”.";
 "ui.ntfs_sheet.overview" = "Rakstīšanas piekļuve tiek iespējota automātiski, tiklīdz disks iztur drošības pārbaudes un rāda “Lasīšanai un rakstīšanai”. Pirms rakstīšanas iespējošanas MountBridge pārbauda sējuma stāvokli, nemainot jūsu failus.";
 "ui.ntfs_sheet.safety" = "MountBridge pārbauda sējuma tīrību, neizpildītos Windows žurnālus un hibernācijas stāvokli. Pārtrauktas Windows sesijas tiek atkoptas ar atsaukšanas atbalstu, savukārt hibernēti vai chkdsk atzīmēti diski paliek tikai lasīšanai.";
 "ui.ntfs_sheet.subtitle" = "Droša Windows NTFS disku lasīšana, rakstīšana un formatēšana";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Neatpazīts formāts";
 "volume.linux_driver_needed" = "Linux · nepieciešams draiveris";
 "volume.no_data_partitions" = "Nav datu sadaļu";
+"ui.ntfs.auto_mode" = "Automātiska NTFS piemontēšana";
+"ui.ntfs.this_session" = "Tikai šajā sesijā";
+"ui.ntfs.manual" = "Manuāli";
+"ui.ntfs.unmount" = "Atmontēt sējumu";

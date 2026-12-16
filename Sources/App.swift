@@ -290,7 +290,7 @@ final class Model: ObservableObject {
     @Published var events: [String] = []
     @Published var languageVersion: Int = 0
     @Published var appLanguage: AppLanguage = L10n.overrideLanguage
-    @Published var auto: Bool = UserDefaults.standard.object(forKey: "auto") as? Bool ?? true {
+    @Published var auto: Bool = UserDefaults.standard.object(forKey: "auto") as? Bool ?? false {
         didSet { UserDefaults.standard.set(auto, forKey: "auto") }
     }
     @Published var closeBlockers: Bool = UserDefaults.standard.bool(forKey: "closeBlockers") {
@@ -345,6 +345,10 @@ final class Model: ObservableObject {
     @Published var maintenanceWholes = Set<String>()
     @Published var rescueResults: [String: RescueResult] = [:]
     var rescueTokensByWhole: [String: EjectCancellation] = [:]
+    @Published var ntfsPreferences = NTFSPreferences(
+        saved: UserDefaults.standard.dictionary(forKey: NTFSPreferences.defaultsKey) as? [String: String] ?? [:]
+    )
+    private var deniedNTFS = Set<String>()
     var mountQueue = AutoMountQueue()
     var recoveryTimer: Timer?
     @Published var login: String = ""
@@ -352,6 +356,7 @@ final class Model: ObservableObject {
     @Published var loginRequiresApproval = false
     @Published var ntfsReady = false
     @Published var ntfsConfigured = false
+    @Published var ntfsOutdated = false
     @Published var ntfsPermissionRequired = false
     @Published var ntfsUpdateAvailable = false
     @Published var ntfsStatus: String = L("ui.status.checking_ntfs", "Checking NTFS service…")
@@ -425,6 +430,81 @@ final class Model: ObservableObject {
             || maintenanceWholes.contains(whole)
             || maintenanceActiveWholes.contains(whole)
     }
+
+    func setAutomount(_ mode: NTFSPreferences.Mode, for v: Volume) {
+        guard v.ntfs, v.canMount, !isDiskBusy(v.whole),
+              volumes.contains(where: { $0.identity == v.identity }) else { return }
+        guard !NTFSPreferences.hasClone(v, in: volumes) else { return }
+        ntfsPreferences.set(mode, for: v)
+        UserDefaults.standard.set(ntfsPreferences.saved, forKey: NTFSPreferences.defaultsKey)
+        // This controls future requests only. Never interrupt an active transfer.
+        mountQueue.forget([v.identity])
+        schedule()
+    }
+
+    func releaseVolume(_ v: Volume, readOnly: Bool) {
+        guard v.mounted, v.ntfs, v.canMount, !isDiskBusy(v.whole), !excludedWholes.contains(v.whole) else { return }
+        suppressed.insert(v.identity)
+        mountQueue.forget([v.identity])
+        operation(L("ui.ntfs.unmount", "Unmount volume") + " · " + v.name, whole: v.whole, work: {
+            releaseNTFSVolume(v, restoreReadOnly: readOnly)
+        }, completed: { reply in
+            if reply.ok {
+                self.failedWriteNotes.removeValue(forKey: v.identity)
+                self.recoveryNotes.removeValue(forKey: v.identity)
+                self.sleepEjectedIdentities.remove(v.identity)
+                self.sleepWasRWNTFS.remove(v.identity)
+            } else {
+                self.recoveryNotes[v.identity] = reply.message
+            }
+        })
+    }
+
+    func applyServiceStatus(_ status: Reply) {
+        guard status.uncertain != true else { return }
+        let configured = status.protocolVersion == ntfsProtocolVersion
+        let outdated = status.protocolVersion.map { $0 < ntfsProtocolVersion } ?? false
+        let denied = status.permissionRequired == true
+        // The helper re-checks the previously denied device on status. Allow
+        // one unattended retry per attachment, even if permission flaps.
+        if status.ok && !denied && !deniedNTFS.isEmpty && auto {
+            let retry = deniedNTFS.subtracting(retriedAfterGrant).subtracting(suppressed)
+            mountQueue.forget(retry)
+            retryAccess.formUnion(retry)
+            retriedAfterGrant.formUnion(retry)
+        }
+        if ntfsOutdated != outdated { ntfsOutdated = outdated }
+        if ntfsReady != status.ok { ntfsReady = status.ok }
+        if ntfsConfigured != configured { ntfsConfigured = configured }
+        if ntfsStatus != status.message { ntfsStatus = status.message }
+        if ntfsPermissionRequired != denied { ntfsPermissionRequired = denied }
+    }
+
+    private var retriedAfterGrant = Set<String>()
+
+    func recordPermission(_ reply: Reply, for v: Volume) {
+        if reply.permissionRequired == true {
+            deniedNTFS.insert(v.identity)
+            retryAccess.remove(v.identity)
+            ntfsPermissionRequired = true
+            mountQueue.forget([v.identity])
+        } else if reply.uncertain != true, deniedNTFS.remove(v.identity) != nil {
+            retriedAfterGrant.remove(v.identity)
+            retryAccess.remove(v.identity)
+            ntfsPermissionRequired = !deniedNTFS.isEmpty
+        }
+    }
+
+    // A successful daemon status call does not prove access to a particular disk.
+    // Retry denied volumes on a deliberate refresh or return from System Settings.
+    func retryDeniedVolumes() {
+        let ids = deniedNTFS.subtracting(suppressed)
+        guard !ids.isEmpty, auto else { return }
+        mountQueue.forget(ids)
+        retryAccess.formUnion(ids)
+    }
+
+    private var retryAccess = Set<String>()
 
     var diskGroups: [DiskGroup] {
         var order: [String] = []
@@ -661,6 +741,9 @@ final class Model: ObservableObject {
             return L("ui.status.ntfs_permission_needed", "NTFS: Grant Full Disk Access")
         }
         if ntfsReady {
+            if ntfsBackendKind == NTFSBackendKind.localNFS {
+                return "NTFS · MountBridge NFS · " + L("ui.status.cache_safe_short", "Safe Cache")
+            }
             if ntfsBackendKind == NTFSBackendKind.fskit {
                 return L("ui.status.ntfs_ready_fskit", "NTFS: Ready · FSKit Module")
             }
@@ -779,6 +862,7 @@ final class Model: ObservableObject {
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
+                self?.retryDeniedVolumes()
                 self?.schedule()
             }
         )
@@ -829,14 +913,9 @@ final class Model: ObservableObject {
         let wholesToUnmount = targets.map(\.whole)
         let mountedVolumes = targets.flatMap(\.volumes).filter(\.mounted)
         let idsToRemount = Set(mountedVolumes.map(\.identity))
-        let rwNTFSIDs = Set(
-            mountedVolumes
-                .filter { $0.ntfs && !$0.readOnly }
-                .map(\.identity)
-        )
-        sleepEjectedIdentities.formUnion(idsToRemount)
-        sleepWasRWNTFS.formUnion(rwNTFSIDs)
-        suppressed.formUnion(idsToRemount)
+        let tracker = SleepReleaseTracker()
+        sleepEjectedIdentities.subtract(idsToRemount)
+        sleepWasRWNTFS.subtract(idsToRemount)
         mountQueue.forget(idsToRemount)
         let volumesSnapshot = targets.flatMap(\.volumes)
 
@@ -862,19 +941,28 @@ final class Model: ObservableObject {
                     guard !token.cancelled else { return }
                     if let receipt = localNTFSReceipt(sibling.id), receipt.identity == sibling.identity {
                         let reply = unmountLocalNTFSWithDrain(sibling, cancellation: token, maxWait: 5)
-                        if !reply.ok {
+                        if !reply.ok || reply.uncertain == true {
+                            tracker.finish(whole, reply)
                             localNTFSFailed = true
                             break
                         }
                     }
                 }
-                guard !token.cancelled, !localNTFSFailed else { return }
-                _ = run("/usr/sbin/diskutil", ["unmountDisk", whole], timeout: 5)
+                guard !token.cancelled, !localNTFSFailed, reverifiedUnmountTarget(siblings), !token.cancelled else { return }
+                let result = run("/usr/sbin/diskutil", ["unmountDisk", whole], timeout: 5)
+                let ok = result.code == 0 && !result.timedOut
+                tracker.finish(whole, Reply(ok: ok, message: ok ? "" : explain(result), uncertain: result.timedOut))
             }
         }
         if group.wait(timeout: .now() + 8.0) == .timedOut {
             token.cancel()
         }
+        let plan = tracker.plan(for: mountedVolumes, suppressed: suppressed)
+        sleepEjectedIdentities.formUnion(plan.pending)
+        sleepWasRWNTFS.formUnion(plan.writable)
+        suppressed.formUnion(plan.blocked.keys)
+        for (id, message) in plan.blocked { recoveryNotes[id] = message }
+        if let reason = plan.blocked.values.first { report(reason, error: true) }
     }
 
     func handleDidWake() {
@@ -919,7 +1007,6 @@ final class Model: ObservableObject {
                     DispatchQueue.main.async {
                         self.sleepEjectedIdentities.subtract(missingIDs)
                         self.sleepWasRWNTFS.subtract(missingIDs)
-                        self.suppressed.subtract(missingIDs)
                         self.mountQueue.forget(missingIDs)
                     }
                 }
@@ -927,7 +1014,15 @@ final class Model: ObservableObject {
                 for vol in inv.volumes where pendingIDs.contains(vol.identity) {
                     guard !self.pausedForSleep, !self.quitting else { break }
 
-                    let needsRWUpgrade = vol.mounted
+                    let behavior = DispatchQueue.main.sync { self.ntfsPreferences.mode(vol) }
+                    if behavior == .manual {
+                        DispatchQueue.main.async {
+                            self.sleepEjectedIdentities.remove(vol.identity)
+                            self.sleepWasRWNTFS.remove(vol.identity)
+                        }
+                        continue
+                    }
+                    let needsRWUpgrade = behavior == .automatic && vol.mounted
                         && vol.ntfs
                         && vol.readOnly
                         && rwNTFSIDs.contains(vol.identity)
@@ -936,7 +1031,6 @@ final class Model: ObservableObject {
                         DispatchQueue.main.async {
                             self.sleepEjectedIdentities.remove(vol.identity)
                             self.sleepWasRWNTFS.remove(vol.identity)
-                            self.suppressed.remove(vol.identity)
                             self.mountQueue.forget([vol.identity])
                         }
                         continue
@@ -946,7 +1040,6 @@ final class Model: ObservableObject {
                         DispatchQueue.main.async {
                             self.sleepEjectedIdentities.remove(vol.identity)
                             self.sleepWasRWNTFS.remove(vol.identity)
-                            self.suppressed.remove(vol.identity)
                         }
                         continue
                     }
@@ -956,15 +1049,17 @@ final class Model: ObservableObject {
                         guard !self.pausedForSleep, !self.quitting, !self.isDiskBusy(vol.whole) else {
                             return (false, false)
                         }
+                        guard self.sleepEjectedIdentities.contains(vol.identity),
+                              self.ntfsPreferences.mode(vol) == behavior else { return (false, false) }
                         if needsRWUpgrade && !self.ntfsReady {
                             self.sleepEjectedIdentities.remove(vol.identity)
                             self.sleepWasRWNTFS.remove(vol.identity)
-                            self.suppressed.remove(vol.identity)
                             self.mountQueue.forget([vol.identity])
                             return (false, false)
                         }
                         self.busyWholes.insert(vol.whole)
-                        return (true, self.ntfsReady)
+                        return (true, self.ntfsReady && behavior == .automatic &&
+                                !self.deniedNTFS.contains(vol.identity) && !self.suppressed.contains(vol.identity))
                     }
                     guard claim.claimed else { continue }
 
@@ -984,16 +1079,15 @@ final class Model: ObservableObject {
                         if reply.ok && !self.pausedForSleep {
                             self.sleepEjectedIdentities.remove(vol.identity)
                             self.sleepWasRWNTFS.remove(vol.identity)
-                            self.suppressed.remove(vol.identity)
                             self.mountQueue.forget([vol.identity])
                             self.recoveryNotes.removeValue(forKey: vol.identity)
                             self.failedWriteNotes.removeValue(forKey: vol.identity)
                         } else if !self.pausedForSleep && !self.quitting {
-                            self.suppressed.remove(vol.identity)
-                            if reply.permissionRequired == true {
-                                self.ntfsPermissionRequired = true
-                                self.ntfsReady = false
-                            }
+                            self.sleepEjectedIdentities.remove(vol.identity)
+                            self.sleepWasRWNTFS.remove(vol.identity)
+                            self.recordPermission(reply, for: vol)
+                            self.recoveryNotes[vol.identity] = reply.message
+                            if reply.uncertain == true { self.suppressed.insert(vol.identity) }
                         }
                     }
                 }
@@ -1061,6 +1155,7 @@ final class Model: ObservableObject {
     func refresh(userInitiated: Bool = true) {
         guard !quitting else { return }
         guard !globalBusy, !refreshInFlight else { pendingRefresh = true; return }
+        if userInitiated { retryDeniedVolumes() }
         refreshInFlight = true
         let showSpinner = userInitiated || !initialized
         if showSpinner && !refreshing {
@@ -1073,14 +1168,7 @@ final class Model: ObservableObject {
             let localBridge = ntfsUsesLocalBridge
             let backend = ntfs.backendKind ?? detectedNTFSBackendKind()
             DispatchQueue.main.async {
-                if ntfs.uncertain != true {
-                    let configured = ntfs.protocolVersion == ntfsProtocolVersion
-                    let permRequired = ntfs.permissionRequired == true
-                    if self.ntfsReady != ntfs.ok { self.ntfsReady = ntfs.ok }
-                    if self.ntfsConfigured != configured { self.ntfsConfigured = configured }
-                    if self.ntfsStatus != ntfs.message { self.ntfsStatus = ntfs.message }
-                    if self.ntfsPermissionRequired != permRequired { self.ntfsPermissionRequired = permRequired }
-                }
+                self.applyServiceStatus(ntfs)
                 if self.ntfsBackendKind != backend { self.ntfsBackendKind = backend }
                 if self.guardLogExists != hasGuardLog { self.guardLogExists = hasGuardLog }
                 if self.usesLocalBridge != localBridge { self.usesLocalBridge = localBridge }
@@ -1122,18 +1210,26 @@ final class Model: ObservableObject {
                     self.loginStatus()
                 }
                 guard self.auto, !self.pausedForSleep, !self.globalBusy else { return }
-                self.mountQueue.observe(inv.volumes, writerReady: self.ntfsReady, suppressed: self.suppressed, now: ProcessInfo.processInfo.systemUptime)
+                let blocked = self.suppressed.union(self.sleepEjectedIdentities).union(self.deniedNTFS.subtracting(self.retryAccess))
+                self.mountQueue.observe(inv.volumes, writerReady: self.ntfsReady, suppressed: blocked,
+                                        now: ProcessInfo.processInfo.systemUptime, preferences: self.ntfsPreferences)
                 self.autoMountNext()
             }
         }
     }
 
     func autoMountNext() {
-        guard auto, !pausedForSleep, !quitting, !globalBusy,
-              let v = mountQueue.next(volumes, excluding: excludedWholes, now: ProcessInfo.processInfo.systemUptime) else {
-            return
+        guard auto, !pausedForSleep, !quitting, !globalBusy else { return }
+        while let v = mountQueue.next(volumes, excluding: excludedWholes, now: ProcessInfo.processInfo.systemUptime) {
+            guard !suppressed.contains(v.identity), !sleepEjectedIdentities.contains(v.identity), !deniedNTFS.contains(v.identity) || retryAccess.contains(v.identity),
+                  ntfsPreferences.eligible(v, writerReady: ntfsReady) else {
+                mountQueue.forget([v.identity])
+                continue
+            }
+            retryAccess.remove(v.identity)
+            mount(v, readOnly: ntfsPreferences.mode(v) == .readOnly, automatic: true) { self.autoMountNext() }
+            break
         }
-        mount(v, readOnly: false, automatic: true) { self.autoMountNext() }
     }
 
     func operation(
@@ -1157,7 +1253,7 @@ final class Model: ObservableObject {
             let r = work()
             DispatchQueue.main.async {
                 self.report(r.message, error: !r.ok)
-                if r.permissionRequired == true {
+                if r.permissionRequired == true && whole == nil {
                     self.ntfsPermissionRequired = true
                     self.ntfsReady = false
                 }
@@ -1196,7 +1292,10 @@ final class Model: ObservableObject {
             done?()
             return
         }
+        let readOnly = readOnly || (!v.mounted && ntfsPreferences.mode(v) == .readOnly)
         if !automatic {
+            sleepEjectedIdentities.remove(v.identity)
+            sleepWasRWNTFS.remove(v.identity)
             if readOnly {
                 // Respect explicit Read-Only requests so AutoMountQueue does not immediately remount NTFS RW.
                 suppressed.insert(v.identity)
@@ -1218,6 +1317,10 @@ final class Model: ObservableObject {
             },
             done: done,
             completed: { reply in
+                if useNTFSWriter {
+                    self.recordPermission(reply, for: v)
+                    if reply.uncertain == true { self.suppressed.insert(v.identity) }
+                }
                 // Structured code check — never couple business logic to localized text!
                 let noteworthy = !reply.ok
                     || readOnly
@@ -1253,7 +1356,10 @@ final class Model: ObservableObject {
             report(diskPilotConflictMessage, error: true)
             return
         }
-        suppressed.formUnion(volumes.filter { $0.whole == v.whole }.map(\.identity))
+        let siblings = Set(volumes.filter { $0.whole == v.whole }.map(\.identity))
+        sleepEjectedIdentities.subtract(siblings)
+        sleepWasRWNTFS.subtract(siblings)
+        suppressed.formUnion(siblings)
         mountQueue.forget(Set(volumes.filter { $0.whole == v.whole }.map(\.identity)))
         let token = EjectCancellation()
         let releaser = closeBlockers ? BlockerReleaser(cancelled: { token.cancelled }) : nil
@@ -1389,6 +1495,10 @@ final class Model: ObservableObject {
             token.wake()
         }
         let removed = Set(volumes.filter { $0.id == id || $0.whole == id }.map(\.identity))
+        retriedAfterGrant.subtract(removed)
+        deniedNTFS.subtract(removed)
+        retryAccess.subtract(removed)
+        ntfsPreferences.forgetSessions(removed)
         suppressed.subtract(removed)
         sleepEjectedIdentities.subtract(removed)
         sleepWasRWNTFS.subtract(removed)
@@ -1592,6 +1702,12 @@ final class Model: ObservableObject {
     }
 
     func setupNTFS(quietUI: Bool = false, completion: ((Reply) -> Void)? = nil) {
+        guard !busy, !maintenanceRunning, !formattingRunning, !hasActiveEjections else {
+            let failure = Reply(ok: false, message: L("ntfs.service.busy", "NTFS service busy"), code: ReplyCode.busy)
+            report(failure.message, error: true)
+            completion?(failure)
+            return
+        }
         guard let installer = Bundle.main.url(forResource: "install-ntfs", withExtension: "sh") else {
             let missingMsg = L("ui.msg.ntfs_installer_missing", "NTFS installer script not found.")
             report(missingMsg, error: true)
@@ -1602,10 +1718,26 @@ final class Model: ObservableObject {
             L("ui.msg.ntfs_setting_up", "Setting up NTFS service. macOS may prompt for your administrator password…"),
             whole: nil,
             work: {
+                let active = ntfsSetupBlockers(mountedFilesystems())
+                if !active.isEmpty {
+                    return Reply(ok: false, message: ntfsSetupBlockedMessage(active), code: ReplyCode.busy)
+                }
                 let script = quietUI
                     ? "on run argv\n do shell script (\"/bin/bash \" & quoted form of (item 1 of argv) & \" --quiet-ui\") with administrator privileges\nend run"
                     : "on run argv\n do shell script (\"/bin/bash \" & quoted form of (item 1 of argv)) with administrator privileges\nend run"
                 let result = run("/usr/bin/osascript", ["-e", script, "--", installer.path], timeout: 300)
+                if result.code != 0, !result.timedOut {
+                    let paths = ntfsSetupBlockers(mountedFilesystems())
+                    if !paths.isEmpty {
+                        return Reply(ok: false, message: ntfsSetupBlockedMessage(paths), code: ReplyCode.busy)
+                    }
+                    if result.text.contains("finishing disk operations") {
+                        return Reply(ok: false, message: L("ntfs.service.busy", "NTFS service busy"), code: ReplyCode.busy)
+                    }
+                    if result.text.contains("(-128)") {
+                        return Reply(ok: false, message: L("ntfs.service.setup_required", "NTFS setup required"), code: ReplyCode.cancelled)
+                    }
+                }
                 let status = ntfsServiceStatus()
                 return Reply(
                     ok: result.code == 0 && status.ok,
@@ -1631,6 +1763,7 @@ final class Model: ObservableObject {
                 return
             }
             let names = [
+                "MountBridge NTFS.app/Contents/MacOS/MountBridgeHelper",
                 "bin/ntfs-preflight", "bin/ntfs-replay", "bin/ntfs-undo",
                 "bin/mkntfs", "bin/mb-nfs", "bin/ntfs-3g-nfs", "bin/ntfs-3g-nfs.bin",
                 "bin/mb-foreground", "bin/mb-guard", "lib/libmbcache.dylib",
@@ -2963,6 +3096,7 @@ struct MainView: View {
                 Divider()
             }
 
+            ntfsVolumeOptions(v)
             if !v.unpartitionedPlaceholder {
                 Button {
                     presentSheet(.maintenance(v))
@@ -3023,6 +3157,44 @@ struct MainView: View {
     }
 
     @ViewBuilder
+    private func ntfsVolumeOptions(_ v: Volume) -> some View {
+        if v.ntfs && v.canMount {
+            let title = L("ui.ntfs.auto_mode", "NTFS automount")
+            let temporary = NTFSPreferences.persistentKey(v) == nil
+            Menu {
+                Picker(title, selection: Binding(get: {
+                    model.ntfsPreferences.mode(v)
+                }, set: { model.setAutomount($0, for: v) })) {
+                    Text(L("access.read_write", "Read & Write")).tag(NTFSPreferences.Mode.automatic)
+                    Text(L("access.read_only", "Read-Only")).tag(NTFSPreferences.Mode.readOnly)
+                    Text(L("ui.ntfs.manual", "Manual")).tag(NTFSPreferences.Mode.manual)
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Label(temporary ? title + " · " + L("ui.ntfs.this_session", "This session only") : title,
+                      systemImage: "externaldrive.badge.checkmark")
+            }
+            .disabled(model.isDiskBusy(v.whole) || NTFSPreferences.hasClone(v, in: model.volumes))
+            if v.mounted && v.accessKnown {
+                let local = isValidNTFSMountPath(v.mount, for: v)
+                if local && !v.readOnly {
+                    Button { model.releaseVolume(v, readOnly: true) } label: {
+                        Label(L("access.read_only", "Read-Only"), systemImage: "eye")
+                    }
+                    .disabled(model.isDiskBusy(v.whole))
+                }
+                if local || v.readOnly {
+                    Button { model.releaseVolume(v, readOnly: false) } label: {
+                        Label(L("ui.ntfs.unmount", "Unmount volume"), systemImage: "externaldrive.badge.minus")
+                    }
+                    .disabled(model.isDiskBusy(v.whole))
+                }
+            }
+            Divider()
+        }
+    }
+
+    @ViewBuilder
     private func volumeSecondaryActions(_ v: Volume, grouped: Bool) -> some View {
         let isPinned = model.isWholeExcludedFromEjectAll(v.whole)
         if !v.unpartitionedPlaceholder {
@@ -3032,6 +3204,7 @@ struct MainView: View {
 
         // Overflow menu holds destructive Format… safely away from Eject Drive!
         Menu {
+            ntfsVolumeOptions(v)
             if v.mounted {
                 Button(L("ui.menu.copy_path", "Copy Mount Path")) { model.copyPath(v) }
                 Button(L("ui.menu.open_terminal", "Open in Terminal")) { model.openInTerminal(v) }
@@ -3369,9 +3542,9 @@ struct MainView: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 10) {
                         HStack(spacing: 9) {
-                            Image(systemName: model.ntfsReady ? "checkmark.seal.fill" : (model.ntfsPermissionRequired ? "lock.shield.fill" : "info.circle.fill"))
+                            Image(systemName: model.ntfsPermissionRequired ? "lock.shield.fill" : (model.ntfsReady ? "checkmark.seal.fill" : "info.circle.fill"))
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(model.ntfsReady ? Color.teal : Color.orange)
+                                .foregroundStyle(model.ntfsReady && !model.ntfsPermissionRequired ? Color.teal : Color.orange)
                                 .accessibilityHidden(true)
 
                             Text(model.ntfsStatusSummary)
@@ -3389,9 +3562,9 @@ struct MainView: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 9) {
-                            Image(systemName: model.ntfsReady ? "checkmark.seal.fill" : (model.ntfsPermissionRequired ? "lock.shield.fill" : "info.circle.fill"))
+                            Image(systemName: model.ntfsPermissionRequired ? "lock.shield.fill" : (model.ntfsReady ? "checkmark.seal.fill" : "info.circle.fill"))
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(model.ntfsReady ? Color.teal : Color.orange)
+                                .foregroundStyle(model.ntfsReady && !model.ntfsPermissionRequired ? Color.teal : Color.orange)
                                 .accessibilityHidden(true)
 
                             Text(model.ntfsStatusSummary)
@@ -3536,7 +3709,7 @@ struct MainView: View {
     @ViewBuilder
     private var ntfsStatusStripButtons: some View {
         HStack(spacing: 8) {
-            if model.ntfsConfigured && model.ntfsUpdateAvailable {
+            if model.ntfsOutdated || (model.ntfsConfigured && model.ntfsUpdateAvailable) {
                 Button(L("ui.button.update_ntfs", "Update NTFS Service…")) {
                     model.setupNTFS()
                 }
@@ -3590,7 +3763,7 @@ struct MainView: View {
                         .foregroundStyle(.orange)
                         .padding(.top, 1)
                         .accessibilityHidden(true)
-                    Text(L("ui.ntfs_sheet.fda_hint", "Open System Settings → Privacy & Security → Full Disk Access, drag MountBridge NTFS into the list, and enable it. MountBridge will retry automatically."))
+                    Text(L("ui.ntfs_sheet.fda_hint", "Open System Settings → Privacy & Security → Full Disk Access, drag MountBridge NTFS into the list, and enable it. Refresh the drive list and select Enable Write."))
                         .font(.callout)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -4182,6 +4355,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let forceShow = CommandLine.arguments.contains("--show")
         if forceShow || !launchHidden {
             show()
+            let key = "ntfsSetupOffered"
+            if !UserDefaults.standard.bool(forKey: key) {
+                withInitializedInventory { [weak self] in
+                    guard let self, !self.model.quitting, self.model.windowVisible,
+                          !self.model.ntfsConfigured, !self.model.busy else { return }
+                    if OnboardingEnvironmentSnapshot.detectRunningFromApplications() {
+                        UserDefaults.standard.set(true, forKey: key)
+                    }
+                    self.openOnboardingMenu()
+                }
+            }
         }
     }
 
@@ -5260,7 +5444,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if CommandLine.arguments.contains("--diagnostics") {
             print("version=\(AppIdentity.version)")
             print("login_status=\(SMAppService.mainApp.status.rawValue)")
-            print("automount=\(UserDefaults.standard.object(forKey: "auto") as? Bool ?? true)")
+            print("automount=\(UserDefaults.standard.object(forKey: "auto") as? Bool ?? false)")
             print("eject_on_sleep=\(UserDefaults.standard.bool(forKey: "ejectOnSleep"))")
             print("clean_junk_before_eject=\(cleanJunkBeforeEjectEnabled)")
             print("ntfs_cache_mode=\(NTFSCacheMode.preferred.rawValue)")

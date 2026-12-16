@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDrevet er monteret kun til læsning; du kan kopiere filer til din Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS monteret kun til læsning via hjælpedriveren.";
 "ntfs.mount.ro_unconfirmed" = "%@\nTilstanden kun til læsning blev ikke bekræftet; genmontering sat på pause.";
-"ntfs.permission.denied" = "macOS nægtede MountBridge NTFS adgang til drevet. Slå Fuld diskadgang til for MountBridge NTFS i Systemindstillinger → Anonymitet & sikkerhed → Fuld diskadgang. MountBridge prøver automatisk igen, når adgangen er givet.";
+"ntfs.permission.denied" = "macOS nægtede MountBridge NTFS adgang til drevet. Slå Fuld diskadgang til for MountBridge NTFS i Systemindstillinger → Anonymitet & sikkerhed → Fuld diskadgang. Opdater derefter listen over drev i MountBridge, og vælg »Slå skrivning til«.";
 "ntfs.preflight.busy" = "Diskenheden er i øjeblikket i brug eller utilgængelig for verificering. Luk apps, der bruger drevet, og prøv igen.";
 "ntfs.preflight.dirty" = "Windows har markeret denne NTFS-diskenhed til kontrol. Tilslut drevet til Windows, kør chkdsk, og skub det sikkert ud.";
 "ntfs.preflight.fast_startup" = "Hurtig start i Windows efterlod denne diskenhed låst for skrivning. Genstart Windows, eller slå Hurtig start fra, og luk derefter helt ned.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Klik på “Vis tjeneste” for at finde MountBridge NTFS.app i Finder.";
 "onboarding.step3.inst2" = "2. Klik på “Åbn Fuld diskadgang” for at åbne indstillingerne for Anonymitet & sikkerhed.";
 "onboarding.step3.inst3" = "3. Træk symbolet MountBridge NTFS.app over på listen og slå kontakten til.";
-"onboarding.step3.live_granted" = "NTFS-tjeneste klar — Fuld diskadgang aktiv";
+"onboarding.step3.live_granted" = "Driveren til skrivning på NTFS er klar. Adgangen kontrolleres for hver diskenhed.";
 "onboarding.step3.live_not_running" = "Start eller installer baggrundstjenesten i trin 2 for at verificere Fuld diskadgang.";
 "onboarding.step3.live_service_ready" = "Baggrundstjenesten er aktiv. Giv Fuld diskadgang nedenfor, så macOS tillader direkte adgang til eksterne drev.";
 "onboarding.step3.live_waiting" = "Venter på Fuld diskadgang… Status opdateres automatisk.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Sikkert at frakoble";
 "ui.notif.format_fail.title" = "Formatering mislykkedes";
 "ui.notif.format_ok.title" = "Drev formateret";
-"ui.ntfs_sheet.fda_hint" = "Åbn Systemindstillinger → Anonymitet & sikkerhed → Fuld diskadgang, træk MountBridge NTFS over på listen og slå den til. MountBridge prøver automatisk igen.";
+"ui.ntfs_sheet.fda_hint" = "Åbn Systemindstillinger → Anonymitet & sikkerhed → Fuld diskadgang, træk MountBridge NTFS over på listen og slå den til. Opdater derefter listen over drev i MountBridge, og vælg »Slå skrivning til«.";
 "ui.ntfs_sheet.overview" = "Skriveadgang aktiveres automatisk, så snart et drev består sikkerhedskontrollerne og viser “Læse og skrive”. Før skrivning aktiveres, kontrollerer MountBridge diskenhedens sundhed uden at ændre dine filer.";
 "ui.ntfs_sheet.safety" = "MountBridge kontrollerer diskenhedens integritet, ventende Windows-journaler og dvaletilstand. Afbrudte Windows-sessioner gendannes med understøttelse af fortrydelse, mens drev i dvale eller markeret til chkdsk forbliver skrivebeskyttede.";
 "ui.ntfs_sheet.subtitle" = "Sikker læsning, skrivning og formatering af Windows NTFS-drev";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Ukendt format";
 "volume.linux_driver_needed" = "Linux · driver påkrævet";
 "volume.no_data_partitions" = "Ingen datapartitioner";
+"ui.ntfs.auto_mode" = "Automatisk montering af NTFS";
+"ui.ntfs.this_session" = "Kun i denne session";
+"ui.ntfs.manual" = "Manuelt";
+"ui.ntfs.unmount" = "Afmonter diskenhed";

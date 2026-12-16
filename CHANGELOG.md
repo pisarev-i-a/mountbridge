@@ -7,13 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- Add per-volume NTFS automount preferences, read-only handoff and single-volume unmount. Remember restrictions by UUID and isolate UUID-less devices by attachment.
+- Include a native installer and formatter verifier for Macs without developer tools. Verify the running helper against the staged binary and restore the previous installation on startup failure.
 - Ship a GPL local NFSv3 server backed by the existing NTFS-3G volume engine in the default macOS build. The NTFS wizard identifies the built-in driver independently of FSKit signing or FUSE-T installations.
 - Exercise the macOS NFS client on disposable images and check RPC authorization, replay, metadata operations, volume capacity, busy removal and remount integrity.
 
 ### Changed
+- Offer setup on first launch and make automatic mounting opt-in on new installations. Preserve prior settings during upgrades.
 - Update the NTFS helper to protocol 8. Install it through the setup wizard after safely ejecting volumes managed by older versions. The built-in server uses Safe cache mode.
 
 ### Fixed
+- Preserve both file versions after interrupted renames. Reject stale commit handles and reserved Windows device names.
+- Keep the drive list and scrollbar stable across background scans, missing capacity data and device removal.
+- Avoid reopening a failed or uncertain write session after sleep. Revalidate the physical drive before unmounting and preserve close errors during driver shutdown.
+- Reject competing DiskPilot exports, filter metadata partitions and support MBR volumes without UUIDs.
 - Bind each local NTFS driver to the original IOMedia attachment. After a disconnect, retire the old NFS mount even if the server is still running. Retry ordinary unmounts while files are busy and reject a new writer until the old session drains.
 - Verify a second attached disk before treating a matching UUID as a clone. Refuse recycled device names, occupied destinations and unverified media sessions.
 - Route signed FSKit requests to the embedded `mbntfs` module and check the actual mount source and access mode. Keep the macOS read-only mount in place when the selected backend is unavailable.

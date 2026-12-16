@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDisk salt okunur olarak bağlandı; dosyaları Mac'inize kopyalayabilirsiniz.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS yardımcı sürücü üzerinden salt okunur olarak bağlandı.";
 "ntfs.mount.ro_unconfirmed" = "%@\nSalt okunur modu onaylanmadı; yeniden bağlama duraklatıldı.";
-"ntfs.permission.denied" = "macOS, MountBridge NTFS'nin diske erişimini reddetti. Sistem Ayarları → Gizlilik ve Güvenlik → Tam Disk Erişimi bölümünde MountBridge NTFS için Tam Disk Erişimi'ni etkinleştirin. İzin verildiğinde MountBridge otomatik olarak yeniden dener.";
+"ntfs.permission.denied" = "macOS, MountBridge NTFS'nin diske erişimini reddetti. Sistem Ayarları → Gizlilik ve Güvenlik → Tam Disk Erişimi bölümünde MountBridge NTFS için Tam Disk Erişimi'ni etkinleştirin. Ardından MountBridge’de sürücü listesini yenileyin ve “Yazmayı Etkinleştir” seçeneğini belirleyin.";
 "ntfs.preflight.busy" = "Birim şu anda kullanımda veya doğrulama için uygun değil. Diski kullanan uygulamaları kapatın ve yeniden deneyin.";
 "ntfs.preflight.dirty" = "Windows bu NTFS birimini denetim için işaretledi. Diski Windows'a bağlayın, chkdsk çalıştırın ve güvenle çıkarın.";
 "ntfs.preflight.fast_startup" = "Windows Hızlı Başlatma bu birimi yazmaya karşı kilitli bıraktı. Windows'u yeniden başlatın veya Hızlı Başlatma'yı kapatın, ardından tamamen kapatın.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Finder'da MountBridge NTFS.app dosyasını bulmak için \"Servisi Göster\"e tıklayın.";
 "onboarding.step3.inst2" = "2. Gizlilik ve Güvenlik ayarlarını açmak için “Tam Disk Erişimi'ni Aç” düğmesine tıklayın.";
 "onboarding.step3.inst3" = "3. MountBridge NTFS.app simgesini listeye sürükleyin ve anahtarını açın.";
-"onboarding.step3.live_granted" = "NTFS Servisi Hazır — Tam Disk Erişimi Etkin";
+"onboarding.step3.live_granted" = "NTFS yazma sürücüsü hazır. Erişim her birim için ayrı ayrı denetlenir.";
 "onboarding.step3.live_not_running" = "Tam Disk Erişimi'ni doğrulamak için 2. adımda Arka Plan Servisi'ni başlatın veya yükleyin.";
 "onboarding.step3.live_service_ready" = "Arka plan servisi etkin. macOS'in harici disklere doğrudan erişime izin vermesi için aşağıdan Tam Disk Erişimi izni verin.";
 "onboarding.step3.live_waiting" = "Tam Disk Erişimi bekleniyor… Durum otomatik olarak güncellenir.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Güvenle Çıkarılabilir";
 "ui.notif.format_fail.title" = "Biçimlendirme Başarısız";
 "ui.notif.format_ok.title" = "Disk Biçimlendirildi";
-"ui.ntfs_sheet.fda_hint" = "Sistem Ayarları → Gizlilik ve Güvenlik → Tam Disk Erişimi yolunu açın, MountBridge NTFS'yi listeye sürükleyin ve etkinleştirin. MountBridge otomatik olarak yeniden dener.";
+"ui.ntfs_sheet.fda_hint" = "Sistem Ayarları → Gizlilik ve Güvenlik → Tam Disk Erişimi yolunu açın, MountBridge NTFS'yi listeye sürükleyin ve etkinleştirin. Ardından MountBridge’de sürücü listesini yenileyin ve “Yazmayı Etkinleştir” seçeneğini belirleyin.";
 "ui.ntfs_sheet.overview" = "Bir disk güvenlik denetimlerinden geçip \"Okuma ve Yazma\" gösterdiğinde yazma erişimi otomatik olarak etkinleştirilir. Yazmayı açmadan önce MountBridge dosyalarınızı değiştirmeden birim sağlığını doğrular.";
 "ui.ntfs_sheet.safety" = "MountBridge birim temizliğini, bekleyen Windows günlüklerini ve hazırda bekletme durumunu denetler. Kesintiye uğramış Windows oturumları geri alma desteğiyle kurtarılır; hazırda bekletilmiş veya chkdsk işaretli diskler salt okunur kalır.";
 "ui.ntfs_sheet.subtitle" = "Windows NTFS diskleri için güvenli okuma, yazma ve biçimlendirme";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Tanınmayan biçim";
 "volume.linux_driver_needed" = "Linux · sürücü gerekiyor";
 "volume.no_data_partitions" = "Veri bölümü yok";
+"ui.ntfs.auto_mode" = "NTFS birimlerini otomatik bağla";
+"ui.ntfs.this_session" = "Yalnızca bu oturumda";
+"ui.ntfs.manual" = "Elle";
+"ui.ntfs.unmount" = "Birimin bağlantısını kes";

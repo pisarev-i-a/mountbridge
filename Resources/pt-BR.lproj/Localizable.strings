@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDisco montado somente leitura; você pode copiar arquivos para o seu Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS montado somente leitura pelo driver auxiliar.";
 "ntfs.mount.ro_unconfirmed" = "%@\nModo somente leitura não confirmado; remontagem pausada.";
-"ntfs.permission.denied" = "O macOS negou o acesso do MountBridge NTFS ao disco. Ative o Acesso Total ao Disco para o MountBridge NTFS em Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco. O MountBridge tentará novamente automaticamente assim que for concedido.";
+"ntfs.permission.denied" = "O macOS negou o acesso do MountBridge NTFS ao disco. Ative o Acesso Total ao Disco para o MountBridge NTFS em Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco. Em seguida, atualize a lista de discos no MountBridge e escolha “Ativar Gravação”.";
 "ntfs.preflight.busy" = "O volume está em uso ou indisponível para verificação. Feche os apps que estão usando o disco e tente novamente.";
 "ntfs.preflight.dirty" = "O Windows marcou este volume NTFS para verificação. Conecte o disco ao Windows, execute chkdsk e ejete-o com segurança.";
 "ntfs.preflight.fast_startup" = "A Inicialização Rápida do Windows deixou este volume bloqueado contra gravação. Reinicie o Windows ou desative a Inicialização Rápida e desligue o Windows completamente.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Clique em \"Mostrar Serviço\" para localizar MountBridge NTFS.app no Finder.";
 "onboarding.step3.inst2" = "2. Clique em \"Abrir Acesso Total ao Disco\" para abrir os ajustes de Privacidade e Segurança.";
 "onboarding.step3.inst3" = "3. Arraste o ícone de MountBridge NTFS.app para a lista e ative a chave.";
-"onboarding.step3.live_granted" = "Serviço NTFS Pronto — Acesso Total ao Disco Ativo";
+"onboarding.step3.live_granted" = "O driver de gravação em NTFS está pronto. O acesso é verificado separadamente para cada volume.";
 "onboarding.step3.live_not_running" = "Inicie ou instale o Serviço em Segundo Plano na Etapa 2 para verificar o Acesso Total ao Disco.";
 "onboarding.step3.live_service_ready" = "O serviço em segundo plano está ativo. Conceda Acesso Total ao Disco abaixo para que o macOS permita o acesso direto a discos externos.";
 "onboarding.step3.live_waiting" = "Aguardando Acesso Total ao Disco… O status é atualizado automaticamente.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Seguro Desconectar";
 "ui.notif.format_fail.title" = "Falha na Formatação";
 "ui.notif.format_ok.title" = "Disco Formatado";
-"ui.ntfs_sheet.fda_hint" = "Abra Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco, arraste o MountBridge NTFS para a lista e ative-o. O MountBridge tentará novamente automaticamente.";
+"ui.ntfs_sheet.fda_hint" = "Abra Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco, arraste o MountBridge NTFS para a lista e ative-o. Em seguida, atualize a lista de discos no MountBridge e escolha “Ativar Gravação”.";
 "ui.ntfs_sheet.overview" = "O acesso de gravação é ativado automaticamente quando o disco passa nas verificações de segurança e exibe \"Leitura e gravação\". Antes de liberar a gravação, o MountBridge verifica a integridade do volume sem modificar seus arquivos.";
 "ui.ntfs_sheet.safety" = "O MountBridge verifica a integridade do volume, journals pendentes do Windows e o estado de hibernação. Sessões interrompidas do Windows são recuperadas com suporte a reversão, enquanto discos hibernados ou marcados para chkdsk permanecem somente leitura.";
 "ui.ntfs_sheet.subtitle" = "Leitura, gravação e formatação seguras para discos Windows NTFS";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Formato não reconhecido";
 "volume.linux_driver_needed" = "Linux · driver necessário";
 "volume.no_data_partitions" = "Sem partições de dados";
+"ui.ntfs.auto_mode" = "Montagem automática de NTFS";
+"ui.ntfs.this_session" = "Somente nesta sessão";
+"ui.ntfs.manual" = "Manual";
+"ui.ntfs.unmount" = "Desmontar volume";

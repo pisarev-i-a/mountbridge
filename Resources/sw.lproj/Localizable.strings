@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nKiendeshi kimepachikwa kwa kusoma pekee; unaweza kunakili faili kwenye Mac yako.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS imepachikwa kwa kusoma pekee kupitia kiendesha cha msaidizi.";
 "ntfs.mount.ro_unconfirmed" = "%@\nHali ya kusoma pekee haikuthibitishwa; upachikaji upya umesitishwa.";
-"ntfs.permission.denied" = "macOS ilikataa ufikiaji wa MountBridge NTFS kwenye kiendeshi. Washa Ufikiaji Kamili wa Diski kwa MountBridge NTFS katika Mipangilio ya Mfumo → Faragha na Usalama → Ufikiaji Kamili wa Diski. MountBridge itajaribu tena kiotomatiki ruhusa itakapotolewa.";
+"ntfs.permission.denied" = "macOS ilikataa ufikiaji wa MountBridge NTFS kwenye kiendeshi. Washa Ufikiaji Kamili wa Diski kwa MountBridge NTFS katika Mipangilio ya Mfumo → Faragha na Usalama → Ufikiaji Kamili wa Diski. Kisha onyesha upya orodha ya viendeshi katika MountBridge na uchague “Washa Kuandika”.";
 "ntfs.preflight.busy" = "Volyumu inatumika kwa sasa au haipatikani kwa uthibitishaji. Funga programu zinazotumia kiendeshi na jaribu tena.";
 "ntfs.preflight.dirty" = "Windows imewekea alama volyumu hii ya NTFS kwa ukaguzi. Unganisha kiendeshi kwenye Windows, endesha chkdsk, kisha kitoe kwa usalama.";
 "ntfs.preflight.fast_startup" = "Uanzishaji wa Haraka wa Windows uliacha volyumu hii ikiwa imefungwa dhidi ya kuandika. Washa upya Windows au zima Uanzishaji wa Haraka, kisha zima kabisa.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Bofya \"Onyesha Huduma\" ili kupata MountBridge NTFS.app katika Finder.";
 "onboarding.step3.inst2" = "2. Bofya “Fungua Ufikiaji Kamili wa Diski” ili kufungua mipangilio ya Faragha na Usalama.";
 "onboarding.step3.inst3" = "3. Buruta aikoni ya MountBridge NTFS.app kwenye orodha na uwashe swichi yake.";
-"onboarding.step3.live_granted" = "Huduma ya NTFS Iko Tayari — Ufikiaji Kamili wa Diski Umewashwa";
+"onboarding.step3.live_granted" = "Kiendesha cha kuandika kwenye NTFS kiko tayari. Ufikiaji hukaguliwa kwa kila volyumu kivyake.";
 "onboarding.step3.live_not_running" = "Anzisha au sakinisha Huduma ya Chinichini katika Hatua ya 2 ili kuthibitisha Ufikiaji Kamili wa Diski.";
 "onboarding.step3.live_service_ready" = "Huduma ya chinichini inafanya kazi. Toa Ufikiaji Kamili wa Diski hapa chini ili macOS iruhusu ufikiaji wa moja kwa moja kwa viendeshi vya nje.";
 "onboarding.step3.live_waiting" = "Inasubiri Ufikiaji Kamili wa Diski… Hali husasishwa kiotomatiki.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Ni Salama Kuchomoa";
 "ui.notif.format_fail.title" = "Uumbizaji Umeshindwa";
 "ui.notif.format_ok.title" = "Kiendeshi Kimeumbizwa";
-"ui.ntfs_sheet.fda_hint" = "Fungua Mipangilio ya Mfumo → Faragha na Usalama → Ufikiaji Kamili wa Diski, buruta MountBridge NTFS kwenye orodha, kisha uwashe. MountBridge itajaribu tena kiotomatiki.";
+"ui.ntfs_sheet.fda_hint" = "Fungua Mipangilio ya Mfumo → Faragha na Usalama → Ufikiaji Kamili wa Diski, buruta MountBridge NTFS kwenye orodha, kisha uwashe. Kisha onyesha upya orodha ya viendeshi katika MountBridge na uchague “Washa Kuandika”.";
 "ui.ntfs_sheet.overview" = "Ufikiaji wa kuandika huwashwa kiotomatiki mara kiendeshi kinapopita ukaguzi wa usalama na kuonyesha \"Kusoma na Kuandika\". Kabla ya kuwezesha kuandika, MountBridge huthibitisha afya ya volyumu bila kubadilisha faili zako.";
 "ui.ntfs_sheet.safety" = "MountBridge hukagua usafi wa volyumu, majarida ya Windows yanayosubiri, na hali ya usingizi mzito. Vipindi vya Windows vilivyokatizwa hurejeshwa kwa usaidizi wa kurejesha nyuma, ilhali viendeshi vilivyo katika usingizi mzito au vyenye alama ya chkdsk hubaki kusoma pekee.";
 "ui.ntfs_sheet.subtitle" = "Kusoma, kuandika na kuumbiza kwa usalama kwa viendeshi vya Windows NTFS";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Umbizo lisilotambuliwa";
 "volume.linux_driver_needed" = "Linux · kiendesha kinahitajika";
 "volume.no_data_partitions" = "Hakuna sehemu za data";
+"ui.ntfs.auto_mode" = "Upachikaji wa NTFS kiotomatiki";
+"ui.ntfs.this_session" = "Kwa kipindi hiki tu";
+"ui.ntfs.manual" = "Kwa mkono";
+"ui.ntfs.unmount" = "Ondoa upachikaji wa volyumu";

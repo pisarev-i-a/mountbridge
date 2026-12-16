@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDisc muntat només de lectura; pots copiar arxius al teu Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS muntat només de lectura mitjançant el controlador auxiliar.";
 "ntfs.mount.ro_unconfirmed" = "%@\nEl mode només lectura no s’ha confirmat; remuntatge en pausa.";
-"ntfs.permission.denied" = "macOS ha denegat l’accés de MountBridge NTFS al disc. Activa Accés total al disc per a MountBridge NTFS a Configuració del Sistema → Privacitat i seguretat → Accés total al disc. MountBridge ho reintentarà automàticament tan bon punt es concedeixi.";
+"ntfs.permission.denied" = "macOS ha denegat l’accés de MountBridge NTFS al disc. Activa Accés total al disc per a MountBridge NTFS a Configuració del Sistema → Privacitat i seguretat → Accés total al disc. Després, actualitza la llista de discos al MountBridge i tria «Activa l’escriptura».";
 "ntfs.preflight.busy" = "El volum està en ús o no està disponible per a la verificació. Tanca les apps que facin servir el disc i torna-ho a provar.";
 "ntfs.preflight.dirty" = "Windows ha marcat aquest volum NTFS per comprovar-lo. Connecta el disc a Windows, executa chkdsk i expulsa’l amb seguretat.";
 "ntfs.preflight.fast_startup" = "L’Inici ràpid de Windows ha deixat aquest volum bloquejat contra escriptura. Reinicia Windows o desactiva l’Inici ràpid i apaga Windows completament.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Fes clic a \"Mostra el servei\" per localitzar MountBridge NTFS.app al Finder.";
 "onboarding.step3.inst2" = "2. Fes clic a \"Obre Accés total al disc\" per obrir la configuració de Privacitat i seguretat.";
 "onboarding.step3.inst3" = "3. Arrossega la icona de MountBridge NTFS.app a la llista i activa el seu interruptor.";
-"onboarding.step3.live_granted" = "Servei NTFS llest — Accés total al disc actiu";
+"onboarding.step3.live_granted" = "El controlador d’escriptura NTFS està a punt. L’accés es comprova per a cada volum.";
 "onboarding.step3.live_not_running" = "Inicia o instal·la el Servei en segon pla al Pas 2 per verificar l’Accés total al disc.";
 "onboarding.step3.live_service_ready" = "El servei en segon pla està actiu. Concedeix Accés total al disc a continuació perquè macOS permeti l’accés directe als discos externs.";
 "onboarding.step3.live_waiting" = "Esperant Accés total al disc… L’estat s’actualitza automàticament.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Segur desconnectar";
 "ui.notif.format_fail.title" = "La formatació ha fallat";
 "ui.notif.format_ok.title" = "Disc formatat";
-"ui.ntfs_sheet.fda_hint" = "Obre Configuració del Sistema → Privacitat i seguretat → Accés total al disc, arrossega MountBridge NTFS a la llista i activa’l. MountBridge ho tornarà a provar automàticament.";
+"ui.ntfs_sheet.fda_hint" = "Obre Configuració del Sistema → Privacitat i seguretat → Accés total al disc, arrossega MountBridge NTFS a la llista i activa’l. Després, actualitza la llista de discos al MountBridge i tria «Activa l’escriptura».";
 "ui.ntfs_sheet.overview" = "L’accés d’escriptura s’activa automàticament un cop el disc supera les comprovacions de seguretat i mostra \"Lectura i escriptura\". Abans d’habilitar l’escriptura, MountBridge verifica la salut del volum sense modificar els teus arxius.";
 "ui.ntfs_sheet.safety" = "MountBridge comprova la netedat del volum, els registres pendents de Windows i l’estat d’hibernació. Les sessions interrompudes de Windows es recuperen amb suport de reversió, mentre que els discos hibernats o marcats per a chkdsk es mantenen només de lectura.";
 "ui.ntfs_sheet.subtitle" = "Lectura, escriptura i formatació segures per a discos Windows NTFS";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Format no reconegut";
 "volume.linux_driver_needed" = "Linux · cal controlador";
 "volume.no_data_partitions" = "Sense particions de dades";
+"ui.ntfs.auto_mode" = "Muntatge automàtic d’NTFS";
+"ui.ntfs.this_session" = "Només en aquesta sessió";
+"ui.ntfs.manual" = "Manual";
+"ui.ntfs.unmount" = "Desmunta el volum";

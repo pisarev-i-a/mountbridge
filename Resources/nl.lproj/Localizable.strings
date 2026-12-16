@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nSchijf geactiveerd als alleen lezen; je kunt bestanden naar je Mac kopiëren.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS geactiveerd als alleen lezen via het hulpstuurprogramma.";
 "ntfs.mount.ro_unconfirmed" = "%@\nAlleen-lezenmodus is niet bevestigd; opnieuw activeren gepauzeerd.";
-"ntfs.permission.denied" = "macOS heeft MountBridge NTFS de toegang tot de schijf geweigerd. Schakel Volledige schijftoegang in voor MountBridge NTFS in Systeeminstellingen → Privacy en beveiliging → Volledige schijftoegang. MountBridge probeert het automatisch opnieuw zodra dit is verleend.";
+"ntfs.permission.denied" = "macOS heeft MountBridge NTFS de toegang tot de schijf geweigerd. Schakel Volledige schijftoegang in voor MountBridge NTFS in Systeeminstellingen → Privacy en beveiliging → Volledige schijftoegang. Vernieuw vervolgens de lijst met schijven in MountBridge en kies ‘Schakel schrijven in’.";
 "ntfs.preflight.busy" = "Het volume is momenteel in gebruik of niet beschikbaar voor verificatie. Sluit apps die de schijf gebruiken en probeer het opnieuw.";
 "ntfs.preflight.dirty" = "Windows heeft dit NTFS-volume gemarkeerd voor controle. Sluit de schijf aan op Windows, voer chkdsk uit en verwijder deze veilig.";
 "ntfs.preflight.fast_startup" = "Snel opstarten van Windows heeft dit volume vergrendeld tegen schrijven. Herstart Windows of schakel Snel opstarten uit en sluit Windows daarna volledig af.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Klik op \"Toon service\" om MountBridge NTFS.app in Finder te vinden.";
 "onboarding.step3.inst2" = "2. Klik op \"Open Volledige schijftoegang\" om de instellingen voor Privacy en beveiliging te openen.";
 "onboarding.step3.inst3" = "3. Sleep het symbool van MountBridge NTFS.app naar de lijst en zet de schakelaar aan.";
-"onboarding.step3.live_granted" = "NTFS-service gereed — Volledige schijftoegang actief";
+"onboarding.step3.live_granted" = "Het NTFS-schrijfstuurprogramma is gereed. De toegang wordt per volume gecontroleerd.";
 "onboarding.step3.live_not_running" = "Start of installeer de achtergrondservice in Stap 2 om Volledige schijftoegang te verifiëren.";
 "onboarding.step3.live_service_ready" = "De achtergrondservice is actief. Verleen hieronder Volledige schijftoegang zodat macOS directe toegang tot externe schijven toestaat.";
 "onboarding.step3.live_waiting" = "Wachten op Volledige schijftoegang… Status wordt automatisch bijgewerkt.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Veilig loskoppelen";
 "ui.notif.format_fail.title" = "Formatteren mislukt";
 "ui.notif.format_ok.title" = "Schijf geformatteerd";
-"ui.ntfs_sheet.fda_hint" = "Open Systeeminstellingen → Privacy en beveiliging → Volledige schijftoegang, sleep MountBridge NTFS naar de lijst en schakel het in. MountBridge probeert automatisch opnieuw.";
+"ui.ntfs_sheet.fda_hint" = "Open Systeeminstellingen → Privacy en beveiliging → Volledige schijftoegang, sleep MountBridge NTFS naar de lijst en schakel het in. Vernieuw vervolgens de lijst met schijven in MountBridge en kies ‘Schakel schrijven in’.";
 "ui.ntfs_sheet.overview" = "Schrijftoegang wordt automatisch ingeschakeld zodra een schijf slaagt voor de veiligheidscontroles en \"Lezen en schrijven\" toont. Voordat schrijven wordt toegestaan, controleert MountBridge de volumegezondheid zonder je bestanden te wijzigen.";
 "ui.ntfs_sheet.safety" = "MountBridge controleert de integriteit van het volume, openstaande Windows-journalen en sluimerstatus. Onderbroken Windows-sessies worden hersteld met terugdraaibeveiliging, terwijl schijven in sluimerstand of met een chkdsk-markering alleen-lezen blijven.";
 "ui.ntfs_sheet.subtitle" = "Veilig lezen, schrijven en formatteren voor Windows NTFS-schijven";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Niet-herkende structuur";
 "volume.linux_driver_needed" = "Linux · stuurprogramma vereist";
 "volume.no_data_partitions" = "Geen gegevenspartities";
+"ui.ntfs.auto_mode" = "NTFS automatisch activeren";
+"ui.ntfs.this_session" = "Alleen deze sessie";
+"ui.ntfs.manual" = "Handmatig";
+"ui.ntfs.unmount" = "Deactiveer volume";

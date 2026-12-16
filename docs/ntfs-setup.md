@@ -11,13 +11,25 @@ MountBridge provides zero-kext NTFS read/write access on macOS 14+ without requi
 The standard GPL build includes `mb-nfs`, the NTFS-3G engine, its block adapter and the local NFSv3 server. It targets macOS 14 or later. There is no paid developer account requirement for local operation. The driver does not install a kernel extension or require an external FUSE runtime.
 
 1. Back up valuable files. Finish transfers and safely eject drives managed by any previous NTFS software. Do not run two automatic mount managers together.
-2. Move the app to `/Applications`, open **Set Up NTFS** and confirm **MountBridge NFS · NTFS-3G**. Install or update the helper (protocol 8). macOS asks for administrator approval. The current installer uses Apple Command Line Tools for Python 3.
+2. Move the app to `/Applications`, open **Set Up NTFS** and confirm **MountBridge NFS · NTFS-3G**. Install or update the helper (protocol 8). macOS asks for administrator approval. The app includes a signed native installer. Python and Apple Command Line Tools are needed only to build from source.
 3. Grant the helper Full Disk Access if requested. Reconnect a spare drive and check the volume's actual write status. A ready helper alone does not authorize writes on an unsafe volume.
 4. Try a copy, eject normally, reconnect and verify the data before using important files. If the mount is busy, close open files, file manager tabs and shells using that directory.
+
+### Selecting access for each volume
+
+Automatic mounting is off on a fresh installation. Existing preferences are preserved on upgrade. The switch on the last setup screen also appears in Settings. Enabling it evaluates connected drives immediately. macOS may still provide its own read-only mount.
+
+- Use **Mount** for a detached partition or **Enable Write** for an eligible read-only volume. Check the final access badge before copying.
+- **… → NTFS automount** controls future requests. **Read & Write** follows the global setting and safety checks. **Read-Only** prevents automatic upgrades. **Manual** skips that volume, including after sleep. Changing a preference does not interrupt a transfer.
+- Restrictions follow the volume UUID. Identical UUIDs share any existing restriction. Disconnect duplicate clones before editing preferences. When no UUID is available the choice applies only to the current connection and app session.
+- **… → Read-Only** releases a managed writable export, waits for the driver to finish and verifies the native read-only mount. **Unmount volume** releases a single partition. Both actions suspend automatic upgrades for the connection. **Eject Drive** remains necessary before removing the hardware.
+- Service updates wait for active mounts, pending operations and write-back to finish. Close open files and release your MountBridge volumes before retrying. A mounted installer disk image or a stale lock file alone does not prevent setup.
 
 **How it works.** The kernel gets a session-specific root file handle directly through the Darwin NFS mount interface. Local locks, NFC names, `nodev` and `nosuid` are enabled. A private Unix-domain socket transports RPC records without a listening network port. The driver accepts only the mounting UID and root. The server serializes operations, checks MFT sequence numbers, caches recent mutation replies and reports stable writes only after synchronization. It uses the Safe cache mode even if a previous build saved a Fast preference.
 
 **Limitations.** Each mount presents one owner and synthesized permissions. Windows ACL editing, alternate data streams, POSIX ownership changes and special node creation are outside this interface. macOS may store Finder metadata in AppleDouble files. A sudden unplug can still lose unsynchronized writes. After a server crash, reconnect for a new preflight and a new session. Ordinary unmounts may be delayed by busy clients. Existing read-only, hibernation, dirty flag, Fast Startup and journal safety gates still apply.
+
+**If a rename fails.** The driver attempts to restore the original names. When the disk cannot complete the rollback, the old destination may remain under a hidden `.mb-ren-*` name in the destination folder. The NFS server returns an I/O error and stops accepting changes in that session. Stop editing, preserve both versions on separate storage and inspect the volume before resuming work.
 
 **Validation.** The standard build runs direct RPC tests and the native macOS NFS client against disposable images. It checks malformed requests, replay, credential rejection, read-only operation, a full volume, Unicode directory pagination, links, data integrity after remount and busy-client retirement. These tests do not certify physical USB hardware, power loss, Finder compatibility on every OS version or performance against commercial drivers.
 

@@ -178,6 +178,34 @@ private func makeShowcaseModel() -> Model {
             if let savedExcluded { defaults.set(savedExcluded, forKey: "excludedFromEjectAllIDs") } else { defaults.removeObject(forKey: "excludedFromEjectAllIDs") }
         }
 
+        if let index = CommandLine.arguments.firstIndex(of: "--render-setup"), index + 1 < CommandLine.arguments.count {
+            let output = URL(fileURLWithPath: CommandLine.arguments[index + 1], isDirectory: true)
+            try! FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+            let state = OnboardingEnvironmentSnapshot(
+                fskitEmbedded: true, fuseTPath: nil, backendKind: NTFSBackendKind.localNFS,
+                helperServiceStatus: .notRegistered, isDeveloperIDSigned: false,
+                osSupportsFSKit: true, localBridgeReady: true, hasLocalDriverBinary: false,
+                runningFromApplications: true
+            )
+            let preview = Model()
+            preview.auto = false
+            preview.ntfsBackendKind = NTFSBackendKind.localNFS
+            for language in [AppLanguage.ru, .en] {
+                preview.setLanguage(language)
+                for step in 0...2 {
+                    preview.ntfsReady = step == 2
+                    preview.ntfsConfigured = step == 2
+                    preview.ntfsStatus = L("ntfs.service.setup_required", "NTFS setup required")
+                    renderRetinaPNG(
+                        OnboardingView(model: preview, initialStep: step, previewSnapshot: state),
+                        size: NSSize(width: 600, height: 540), appearance: NSAppearance(named: .aqua)!,
+                        scale: 1, to: output.appendingPathComponent("setup-\(language.rawValue)-\(step + 1).png").path
+                    )
+                }
+            }
+            return
+        }
+
         // Showcase render mode: --render-showcase <output-dir>
         if let idx = CommandLine.arguments.firstIndex(of: "--render-showcase"),
            CommandLine.arguments.count > idx + 1 {
@@ -337,6 +365,17 @@ private func makeShowcaseModel() -> Model {
         precondition(NTFSCacheMode.safe.displayName.contains("Надёжный"), "expected Russian cache label")
 
         model.setLanguage(.en)
+
+        let setupModel = Model()
+        setupModel.applyServiceStatus(Reply(ok: false, message: "Update", protocolVersion: ntfsProtocolVersion - 1))
+        precondition(setupModel.ntfsOutdated && !setupModel.ntfsConfigured && !setupModel.ntfsReady)
+        setupModel.applyServiceStatus(Reply(ok: false, message: "Busy", uncertain: true))
+        precondition(setupModel.ntfsOutdated && setupModel.ntfsStatus == "Update")
+        setupModel.applyServiceStatus(Reply(ok: false, message: "Grant access", protocolVersion: ntfsProtocolVersion, permissionRequired: true))
+        precondition(!setupModel.ntfsOutdated && setupModel.ntfsConfigured && setupModel.ntfsPermissionRequired)
+        setupModel.applyServiceStatus(Reply(ok: true, message: "Ready", protocolVersion: ntfsProtocolVersion))
+        precondition(setupModel.ntfsReady && !setupModel.ntfsPermissionRequired)
+        print("PASS: setup distinguishes upgrade, temporary busy, denied access and ready")
 
         // 2b. Verify .lproj Localizable.strings bundles resolve EN & RU UI keys when Resources/ is present
         let cwdResources = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Resources")

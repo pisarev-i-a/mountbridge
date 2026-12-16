@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDisque monté en lecture seule ; vous pouvez copier des fichiers sur votre Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS monté en lecture seule via le pilote auxiliaire.";
 "ntfs.mount.ro_unconfirmed" = "%@\nLe mode lecture seule n’a pas été confirmé ; remontage en pause.";
-"ntfs.permission.denied" = "macOS a refusé l’accès de MountBridge NTFS au disque. Activez Accès complet au disque pour MountBridge NTFS dans Réglages Système → Confidentialité et sécurité → Accès complet au disque. MountBridge réessaiera automatiquement dès l’autorisation accordée.";
+"ntfs.permission.denied" = "macOS a refusé l’accès de MountBridge NTFS au disque. Activez Accès complet au disque pour MountBridge NTFS dans Réglages Système → Confidentialité et sécurité → Accès complet au disque. Actualisez ensuite la liste des disques dans MountBridge et choisissez « Activer l’écriture ».";
 "ntfs.preflight.busy" = "Le volume est en cours d’utilisation ou indisponible pour la vérification. Fermez les apps qui utilisent le disque et réessayez.";
 "ntfs.preflight.dirty" = "Windows a marqué ce volume NTFS pour vérification. Connectez le disque à Windows, exécutez chkdsk et éjectez-le en toute sécurité.";
 "ntfs.preflight.fast_startup" = "Le Démarrage rapide de Windows a laissé ce volume verrouillé en écriture. Redémarrez Windows ou désactivez le Démarrage rapide, puis éteignez complètement Windows.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Cliquez sur « Afficher le service » pour localiser MountBridge NTFS.app dans le Finder.";
 "onboarding.step3.inst2" = "2. Cliquez sur « Ouvrir Accès complet au disque » pour ouvrir les réglages Confidentialité et sécurité.";
 "onboarding.step3.inst3" = "3. Glissez l’icône MountBridge NTFS.app dans la liste et activez son interrupteur.";
-"onboarding.step3.live_granted" = "Service NTFS prêt — Accès complet au disque actif";
+"onboarding.step3.live_granted" = "Le pilote d’écriture NTFS est prêt. L’accès est vérifié séparément pour chaque volume.";
 "onboarding.step3.live_not_running" = "Démarrez ou installez le service d’arrière-plan à l’étape 2 pour vérifier l’Accès complet au disque.";
 "onboarding.step3.live_service_ready" = "Le service d’arrière-plan est actif. Accordez l’Accès complet au disque ci-dessous pour que macOS autorise l’accès direct aux disques externes.";
 "onboarding.step3.live_waiting" = "En attente de l’Accès complet au disque… L’état s’actualise automatiquement.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Retrait sécurisé";
 "ui.notif.format_fail.title" = "Échec du formatage";
 "ui.notif.format_ok.title" = "Disque formaté";
-"ui.ntfs_sheet.fda_hint" = "Ouvrez Réglages Système → Confidentialité et sécurité → Accès complet au disque, glissez MountBridge NTFS dans la liste et activez-le. MountBridge réessaiera automatiquement.";
+"ui.ntfs_sheet.fda_hint" = "Ouvrez Réglages Système → Confidentialité et sécurité → Accès complet au disque, glissez MountBridge NTFS dans la liste et activez-le. Actualisez ensuite la liste des disques dans MountBridge et choisissez « Activer l’écriture ».";
 "ui.ntfs_sheet.overview" = "L’accès en écriture est activé automatiquement lorsqu’un disque passe les vérifications de sécurité et affiche « Lecture et écriture ». Avant d’activer l’écriture, MountBridge contrôle l’état du volume sans modifier vos fichiers.";
 "ui.ntfs_sheet.safety" = "MountBridge vérifie l’intégrité du volume, les journaux Windows en attente et l’état de veille prolongée. Les sessions Windows interrompues sont récupérées avec prise en charge de l’annulation, tandis que les disques en veille prolongée ou marqués pour chkdsk restent en lecture seule.";
 "ui.ntfs_sheet.subtitle" = "Lecture, écriture et formatage sécurisés pour disques Windows NTFS";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Format non reconnu";
 "volume.linux_driver_needed" = "Linux · pilote requis";
 "volume.no_data_partitions" = "Aucune partition de données";
+"ui.ntfs.auto_mode" = "Montage automatique NTFS";
+"ui.ntfs.this_session" = "Pour cette session uniquement";
+"ui.ntfs.manual" = "Manuel";
+"ui.ntfs.unmount" = "Démonter le volume";

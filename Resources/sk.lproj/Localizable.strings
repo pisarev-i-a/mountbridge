@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDisk bol pripojený iba na čítanie; môžete skopírovať súbory na svoj Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS pripojený iba na čítanie cez pomocný ovládač.";
 "ntfs.mount.ro_unconfirmed" = "%@\nRežim iba na čítanie nebol potvrdený; opätovné pripojenie je pozastavené.";
-"ntfs.permission.denied" = "macOS zamietol aplikácii MountBridge NTFS prístup k disku. Zapnite Plný prístup k disku pre MountBridge NTFS v Systémových nastaveniach → Súkromie a bezpečnosť → Plný prístup k disku. Po udelení prístupu MountBridge pokus automaticky zopakuje.";
+"ntfs.permission.denied" = "macOS zamietol aplikácii MountBridge NTFS prístup k disku. Zapnite Plný prístup k disku pre MountBridge NTFS v Systémových nastaveniach → Súkromie a bezpečnosť → Plný prístup k disku. Potom v aplikácii MountBridge obnovte zoznam diskov a vyberte možnosť „Povoliť zápis“.";
 "ntfs.preflight.busy" = "Zväzok sa práve používa alebo nie je dostupný na overenie. Zatvorte aplikácie používajúce disk a skúste to znova.";
 "ntfs.preflight.dirty" = "Systém Windows označil tento zväzok NTFS na kontrolu. Pripojte disk k systému Windows, spustite chkdsk a bezpečne ho vysuňte.";
 "ntfs.preflight.fast_startup" = "Rýchle spustenie Windows zanechalo tento zväzok zamknutý na zápis. Reštartujte Windows alebo vypnite Rýchle spustenie a potom systém úplne vypnite.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Kliknite na „Zobraziť službu“ pre vyhľadanie MountBridge NTFS.app vo Finderi.";
 "onboarding.step3.inst2" = "2. Kliknutím na „Otvoriť Plný prístup k disku“ otvorte nastavenia Súkromie a bezpečnosť.";
 "onboarding.step3.inst3" = "3. Pretiahnite ikonu MountBridge NTFS.app do zoznamu a zapnite jej prepínač.";
-"onboarding.step3.live_granted" = "Služba NTFS pripravená — Plný prístup k disku aktívny";
+"onboarding.step3.live_granted" = "Ovládač na zápis do NTFS je pripravený. Prístup sa overuje pre každý zväzok osobitne.";
 "onboarding.step3.live_not_running" = "Spustite alebo nainštalujte službu na pozadí v kroku 2 na overenie Plného prístupu k disku.";
 "onboarding.step3.live_service_ready" = "Služba na pozadí je aktívna. Udeľte nižšie Plný prístup k disku, aby macOS povolil priamy prístup k externým diskom.";
 "onboarding.step3.live_waiting" = "Čakanie na Plný prístup k disku… Stav sa aktualizuje automaticky.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Bezpečné odpojenie";
 "ui.notif.format_fail.title" = "Formátovanie zlyhalo";
 "ui.notif.format_ok.title" = "Disk bol naformátovaný";
-"ui.ntfs_sheet.fda_hint" = "Otvorte Systémové nastavenia → Súkromie a bezpečnosť → Plný prístup k disku, pretiahnite MountBridge NTFS do zoznamu a zapnite ho. MountBridge to skúsi znova automaticky.";
+"ui.ntfs_sheet.fda_hint" = "Otvorte Systémové nastavenia → Súkromie a bezpečnosť → Plný prístup k disku, pretiahnite MountBridge NTFS do zoznamu a zapnite ho. Potom v aplikácii MountBridge obnovte zoznam diskov a vyberte možnosť „Povoliť zápis“.";
 "ui.ntfs_sheet.overview" = "Prístup na zápis sa zapne automaticky, len čo disk prejde bezpečnostnými kontrolami a zobrazí „Čítanie a zápis“. Pred povolením zápisu MountBridge overí stav zväzku bez úpravy vašich súborov.";
 "ui.ntfs_sheet.safety" = "MountBridge kontroluje čistotu zväzku, čakajúce žurnály Windows a stav hibernácie. Prerušené relácie Windows sa obnovujú s podporou vrátenia späť, zatiaľ čo hibernované disky alebo disky označené na chkdsk zostávajú iba na čítanie.";
 "ui.ntfs_sheet.subtitle" = "Bezpečné čítanie, zápis a formátovanie diskov Windows NTFS";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Nerozpoznaný formát";
 "volume.linux_driver_needed" = "Linux · vyžaduje sa ovládač";
 "volume.no_data_partitions" = "Žiadne dátové partície";
+"ui.ntfs.auto_mode" = "Automatické pripojenie NTFS";
+"ui.ntfs.this_session" = "Iba v tejto relácii";
+"ui.ntfs.manual" = "Manuálne";
+"ui.ntfs.unmount" = "Odpojiť zväzok";

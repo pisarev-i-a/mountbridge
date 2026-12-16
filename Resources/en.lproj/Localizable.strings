@@ -356,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDrive mounted read-only; you can copy files to your Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS mounted read-only via the helper driver.";
 "ntfs.mount.ro_unconfirmed" = "%@\nRead-only mode was not confirmed; remount paused.";
-"ntfs.permission.denied" = "macOS denied MountBridge NTFS access to the drive. Enable Full Disk Access for MountBridge NTFS in System Settings → Privacy & Security → Full Disk Access. MountBridge will retry automatically once granted.";
+"ntfs.permission.denied" = "macOS denied MountBridge NTFS access to the drive. Enable Full Disk Access for MountBridge NTFS in System Settings → Privacy & Security → Full Disk Access. Then refresh the drive list in MountBridge and choose “Enable Write”.";
 "ntfs.preflight.busy" = "The volume is currently in use or unavailable for verification. Close apps using the drive and try again.";
 "ntfs.preflight.dirty" = "Windows marked this NTFS volume for checking. Connect the drive to Windows, run chkdsk, and eject it safely.";
 "ntfs.preflight.fast_startup" = "Windows Fast Startup left this volume locked for writing. Restart Windows or disable Fast Startup, then shut down completely.";
@@ -416,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Click “Reveal Service” to locate MountBridge NTFS.app in Finder.";
 "onboarding.step3.inst2" = "2. Click “Open Full Disk Access” to open Privacy & Security settings.";
 "onboarding.step3.inst3" = "3. Drag the MountBridge NTFS.app icon into the list and enable its switch.";
-"onboarding.step3.live_granted" = "NTFS Service Ready — Full Disk Access Active";
+"onboarding.step3.live_granted" = "The NTFS write driver is ready. Access is checked separately for each volume.";
 "onboarding.step3.live_not_running" = "Start or install the Background Service in Step 2 to verify Full Disk Access.";
 "onboarding.step3.live_service_ready" = "The background service is active. Grant Full Disk Access below so macOS allows direct access to external drives.";
 "onboarding.step3.live_waiting" = "Waiting for Full Disk Access… Status updates automatically.";
@@ -630,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Safe to Unplug";
 "ui.notif.format_fail.title" = "Formatting Failed";
 "ui.notif.format_ok.title" = "Drive Formatted";
-"ui.ntfs_sheet.fda_hint" = "Open System Settings → Privacy & Security → Full Disk Access, drag MountBridge NTFS into the list, and enable it. MountBridge will retry automatically.";
+"ui.ntfs_sheet.fda_hint" = "Open System Settings → Privacy & Security → Full Disk Access, drag MountBridge NTFS into the list, and enable it. Then refresh the drive list in MountBridge and choose “Enable Write”.";
 "ui.ntfs_sheet.overview" = "Write access is enabled automatically once a drive passes safety checks and displays “Read & Write”. Before enabling writes, MountBridge verifies volume health without modifying your files.";
 "ui.ntfs_sheet.safety" = "MountBridge checks volume cleanliness, pending Windows journals, and hibernation state. Interrupted Windows sessions are recovered with rollback support, while hibernated or chkdsk-flagged drives stay read-only.";
 "ui.ntfs_sheet.subtitle" = "Safe reading, writing, and formatting for Windows NTFS drives";
@@ -672,3 +672,7 @@
 "volume.format_unrecognized" = "Unrecognized format";
 "volume.linux_driver_needed" = "Linux · driver required";
 "volume.no_data_partitions" = "No data partitions";
+"ui.ntfs.auto_mode" = "NTFS automount";
+"ui.ntfs.this_session" = "This session only";
+"ui.ntfs.manual" = "Manual";
+"ui.ntfs.unmount" = "Unmount volume";

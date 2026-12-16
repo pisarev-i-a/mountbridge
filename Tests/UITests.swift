@@ -1244,6 +1244,49 @@ private func makeShowcaseModel() -> Model {
             precondition(scrollView(in: host) === scroll && abs(before - after) < 1,
                          "refresh moved the scroll view from \(before) to \(after)")
             print("PASS: offscreen drive list preserved scroll offset \(after) after capacity loss and automatic reselection")
+            // A fixed clip origin alone does not guarantee a stable thumb.
+            // Exercise the three-drive layout with a real AppKit scroller.
+            list.setLanguage(.ru)
+            var three = Array(drives.prefix(3))
+            three[1].readOnly = true
+            three[2].readOnly = true
+            three[2].partitionScheme = "FDisk_partition_scheme"
+            three[2].uuid = ""
+            list.ntfsReady = false
+            list.ntfsConfigured = false
+            list.message = L("ui.status.drives_ready", "External drives ready.")
+            list.applyVolumes(three)
+            settle()
+            guard let bar = scroll.verticalScroller else { fatalError("missing vertical scrollbar") }
+            for position in [0.0, 0.5, 1.0] {
+                let range = scroll.documentView!.bounds.height - scroll.contentView.bounds.height
+                precondition(range > 0, "three volumes must overflow this viewport")
+                scroll.contentView.scroll(to: NSPoint(x: 0, y: range * position))
+                scroll.reflectScrolledClipView(scroll.contentView)
+                settle()
+                let origin = scroll.contentView.bounds.origin.y
+                let height = scroll.documentView!.bounds.height
+                let viewport = scroll.contentView.bounds.height
+                let value = bar.doubleValue
+                let proportion = bar.knobProportion
+                precondition(proportion > 0 && proportion < 1, "inactive scrollbar")
+                for tick in 0..<8 {
+                    var sample = three
+                    sample[0].availableSpace = tick.isMultiple(of: 2) ? nil : Int64(tick) * 100_000_000
+                    list.refreshing = tick.isMultiple(of: 2)
+                    list.applyVolumes(Array(sample.reversed()))
+                    settle()
+                    let delta = max(abs(origin - scroll.contentView.bounds.origin.y),
+                                    abs(height - scroll.documentView!.bounds.height),
+                                    abs(viewport - scroll.contentView.bounds.height))
+                    precondition(scroll.verticalScroller === bar && delta < 0.5 &&
+                                 abs(value - bar.doubleValue) < 0.001 &&
+                                 abs(proportion - bar.knobProportion) < 0.001,
+                                 "scrollbar shifted at \(position), delta \(delta), thumb \(value) -> \(bar.doubleValue), size \(proportion) -> \(bar.knobProportion)")
+                }
+                print("PASS: three drives, stable thumb position \(value) and size \(proportion) at \(position)")
+            }
+            list.setLanguage(.en)
             window.contentView = nil
         }
 

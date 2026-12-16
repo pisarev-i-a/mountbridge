@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS ドライバがまだ実行中のため、再マウントを一時停止しました。";
 "ntfs.mount.invalid_target" = "NTFS: ドライブが変更されたか、書き込みアクセスの対象外です。";
 "ntfs.mount.no_token" = "安全な NTFS マウント識別子を確認できませんでした。";
-"ntfs.legacy.conflict" = "このボリュームには DiskPilot の接続が残っています。DiskPilot でディスクを安全に取り出し、MountBridge の一覧を更新してください。";
+"ntfs.legacy.conflict" = "このボリュームには DiskPilot の接続が残っています。開いているファイルを閉じ、DiskPilot でドライブを安全に取り出してください。DiskPilot を削除済みの場合は、作業内容を保存して Mac を再起動してください。その後、ドライブ一覧を更新してください。";
 "ntfs.mount.path_busy" = "NTFS のマウント先パスがすでに使用中です。上書きは行っていません。";
 "ntfs.mount.preflight_blocked" = "安全性チェックにより NTFS 書き込みアクセスがブロックされました。%@";
 "ntfs.mount.prepare_failed" = "NTFS マウントフォルダを準備できませんでした。";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "このセッションのみ";
 "ui.ntfs.manual" = "手動";
 "ui.ntfs.unmount" = "ボリュームのマウントを解除";
+"maintenance.legacy.title" = "DiskPilot の接続により、このボリュームを使用できません";
+"maintenance.legacy.detail" = "接続が競合しています。NTFS のエラーは確認されていません。";
+"maintenance.legacy.rec" = "開いているファイルを閉じ、DiskPilot でドライブを安全に取り出してください。DiskPilot を削除済みの場合は、作業内容を保存して Mac を再起動してください。その後、ドライブ一覧を更新してください。";

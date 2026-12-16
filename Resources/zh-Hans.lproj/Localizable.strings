@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS 驱动程序仍在运行，重新装载已暂停。";
 "ntfs.mount.invalid_target" = "NTFS：磁盘已更改或不符合写入权限条件。";
 "ntfs.mount.no_token" = "无法验证安全的 NTFS 装载标识符。";
-"ntfs.legacy.conflict" = "此宗卷仍有 DiskPilot 连接。请在 DiskPilot 中安全推出磁盘，然后刷新 MountBridge 列表。";
+"ntfs.legacy.conflict" = "此宗卷仍有 DiskPilot 连接。请关闭打开的文件，在 DiskPilot 中安全推出磁盘。如果已移除 DiskPilot，请保存工作并重新启动 Mac。然后刷新磁盘列表。";
 "ntfs.mount.path_busy" = "NTFS 装载路径已被占用，未覆盖任何内容。";
 "ntfs.mount.preflight_blocked" = "安全检查已阻止 NTFS 写入访问。%@";
 "ntfs.mount.prepare_failed" = "无法准备 NTFS 装载文件夹。";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "仅限本次会话";
 "ui.ntfs.manual" = "手动";
 "ui.ntfs.unmount" = "卸载宗卷";
+"maintenance.legacy.title" = "DiskPilot 连接阻止了此宗卷的使用";
+"maintenance.legacy.detail" = "检测到连接冲突。尚未确认存在 NTFS 错误。";
+"maintenance.legacy.rec" = "请关闭打开的文件，在 DiskPilot 中安全推出磁盘。如果已移除 DiskPilot，请保存工作并重新启动 Mac。然后刷新磁盘列表。";

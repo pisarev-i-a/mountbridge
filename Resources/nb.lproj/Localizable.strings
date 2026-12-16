@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS-driveren kjører fortsatt; remontering satt på pause.";
 "ntfs.mount.invalid_target" = "NTFS: disken ble endret eller er ikke kvalifisert for skrivetilgang.";
 "ntfs.mount.no_token" = "Kunne ikke verifisere en sikker NTFS-monteringsidentifikator.";
-"ntfs.legacy.conflict" = "DiskPilot har fortsatt en tilkobling til dette volumet. Mat ut disken trygt i DiskPilot, og oppdater listen i MountBridge.";
+"ntfs.legacy.conflict" = "DiskPilot har fortsatt en tilkobling til dette volumet. Lukk åpne filer og mat ut disken trygt i DiskPilot. Hvis du har fjernet DiskPilot, lagrer du arbeidet ditt og starter Macen på nytt. Oppdater deretter listen over disker.";
 "ntfs.mount.path_busy" = "NTFS-monteringsbanen er allerede i bruk; ingenting ble overskrevet.";
 "ntfs.mount.preflight_blocked" = "NTFS-skrivetilgang ble blokkert av sikkerhetskontrollen. %@";
 "ntfs.mount.prepare_failed" = "Kunne ikke klargjøre mappen for NTFS-montering.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Bare i denne økten";
 "ui.ntfs.manual" = "Manuelt";
 "ui.ntfs.unmount" = "Avmonter volum";
+"maintenance.legacy.title" = "En DiskPilot-tilkobling blokkerer dette volumet";
+"maintenance.legacy.detail" = "Det er en konflikt mellom tilkoblingene. Ingen NTFS-feil er bekreftet.";
+"maintenance.legacy.rec" = "Lukk åpne filer og mat ut disken trygt i DiskPilot. Hvis du har fjernet DiskPilot, lagrer du arbeidet ditt og starter Macen på nytt. Oppdater deretter listen over disker.";

@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS-driveren kører stadig; genmontering sat på pause.";
 "ntfs.mount.invalid_target" = "NTFS: drevet blev ændret eller er ikke egnet til skriveadgang.";
 "ntfs.mount.no_token" = "Kunne ikke verificere en sikker NTFS-monteringsidentifikator.";
-"ntfs.legacy.conflict" = "DiskPilot har stadig forbindelse til denne enhed. Skub disken sikkert ud i DiskPilot, og opdater listen i MountBridge.";
+"ntfs.legacy.conflict" = "DiskPilot har stadig forbindelse til denne enhed. Luk åbne filer, og skub disken sikkert ud i DiskPilot. Hvis du har fjernet DiskPilot, skal du gemme dit arbejde og genstarte din Mac. Opdater derefter listen over drev.";
 "ntfs.mount.path_busy" = "NTFS-monteringsstien er allerede i brug; intet blev overskrevet.";
 "ntfs.mount.preflight_blocked" = "NTFS-skriveadgang blev blokeret af sikkerhedskontrollen. %@";
 "ntfs.mount.prepare_failed" = "Kunne ikke forberede mappen til NTFS-montering.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Kun i denne session";
 "ui.ntfs.manual" = "Manuelt";
 "ui.ntfs.unmount" = "Afmonter diskenhed";
+"maintenance.legacy.title" = "En DiskPilot-forbindelse blokerer denne diskenhed";
+"maintenance.legacy.detail" = "Der er en konflikt mellem forbindelserne. Ingen NTFS-fejl er bekræftet.";
+"maintenance.legacy.rec" = "Luk åbne filer, og skub disken sikkert ud i DiskPilot. Hvis du har fjernet DiskPilot, skal du gemme dit arbejde og genstarte din Mac. Opdater derefter listen over drev.";

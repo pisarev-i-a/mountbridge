@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nHet NTFS-stuurprogramma is nog actief; opnieuw activeren gepauzeerd.";
 "ntfs.mount.invalid_target" = "NTFS: de schijf is gewijzigd of komt niet in aanmerking voor schrijftoegang.";
 "ntfs.mount.no_token" = "Kon geen veilige NTFS-activerings-ID verifiëren.";
-"ntfs.legacy.conflict" = "DiskPilot heeft nog een verbinding met dit volume. Werp de schijf veilig uit in DiskPilot en vernieuw de lijst in MountBridge.";
+"ntfs.legacy.conflict" = "DiskPilot heeft nog een verbinding met dit volume. Sluit geopende bestanden en werp de schijf veilig uit in DiskPilot. Als je DiskPilot hebt verwijderd, bewaar dan je werk en herstart je Mac. Vernieuw vervolgens de lijst met schijven.";
 "ntfs.mount.path_busy" = "Het NTFS-activeringspad is al in gebruik; er is niets overschreven.";
 "ntfs.mount.preflight_blocked" = "NTFS-schrijftoegang is geblokkeerd door de veiligheidscontrole. %@";
 "ntfs.mount.prepare_failed" = "Kon de NTFS-activeringsmap niet voorbereiden.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Alleen deze sessie";
 "ui.ntfs.manual" = "Handmatig";
 "ui.ntfs.unmount" = "Deactiveer volume";
+"maintenance.legacy.title" = "Een DiskPilot-verbinding blokkeert dit volume";
+"maintenance.legacy.detail" = "Er is een conflict tussen verbindingen. Er zijn geen NTFS-fouten bevestigd.";
+"maintenance.legacy.rec" = "Sluit geopende bestanden en werp de schijf veilig uit in DiskPilot. Als je DiskPilot hebt verwijderd, bewaar dan je werk en herstart je Mac. Vernieuw vervolgens de lijst met schijven.";

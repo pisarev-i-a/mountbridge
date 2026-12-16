@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nلا يزال برنامج تشغيل NTFS قيد التشغيل؛ أُوقفت إعادة التحميل مؤقتًا.";
 "ntfs.mount.invalid_target" = "NTFS: تغيّر القرص أو أنه غير مؤهل للوصول للكتابة.";
 "ntfs.mount.no_token" = "تعذّر التحقق من معرّف تحميل NTFS آمن.";
-"ntfs.legacy.conflict" = "لا يزال DiskPilot متصلاً بوحدة التخزين هذه. أخرج القرص بأمان في DiskPilot ثم حدّث القائمة في MountBridge.";
+"ntfs.legacy.conflict" = "لا يزال DiskPilot متصلاً بوحدة التخزين هذه. أغلق الملفات المفتوحة وأخرج القرص بأمان في DiskPilot. إذا كنت قد أزلت DiskPilot، فاحفظ عملك وأعد تشغيل Mac. ثم حدّث قائمة الأقراص.";
 "ntfs.mount.path_busy" = "مسار تحميل NTFS قيد الاستخدام بالفعل؛ لم يُستبدل أي شيء.";
 "ntfs.mount.preflight_blocked" = "حظر فحص السلامة الوصول للكتابة على NTFS. %@";
 "ntfs.mount.prepare_failed" = "تعذّر تجهيز مجلد تحميل NTFS.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "لهذه الجلسة فقط";
 "ui.ntfs.manual" = "يدوي";
 "ui.ntfs.unmount" = "إلغاء تحميل وحدة التخزين";
+"maintenance.legacy.title" = "اتصال DiskPilot يمنع استخدام وحدة التخزين هذه";
+"maintenance.legacy.detail" = "يوجد تعارض في الاتصالات. لم يتم تأكيد أي أخطاء في NTFS.";
+"maintenance.legacy.rec" = "أغلق الملفات المفتوحة وأخرج القرص بأمان في DiskPilot. إذا كنت قد أزلت DiskPilot، فاحفظ عملك وأعد تشغيل Mac. ثم حدّث قائمة الأقراص.";

@@ -345,6 +345,100 @@ private extension Character {
     }
 }
 
+/// Only used off the main thread for an explicitly identified DiskPilot export.
+/// Neither the path nor a PID from lsof is passed to another command.
+func legacyWorkingDirectoryBlockers(_ volume: Volume) -> [String] {
+    legacyWorkingDirectoryBlockers(volume, mounts: mountedFilesystems, listing: listWorkingDirectories)
+}
+
+func legacyWorkingDirectoryBlockers(
+    _ volume: Volume,
+    mounts: () -> [MountedFilesystem],
+    listing: () -> String?
+) -> [String] {
+    guard volume.hasLegacyExport, volume.ntfs, let token = ntfsMountToken(volume) else { return [] }
+    let path = "/Volumes/DiskPilot-" + token
+    func export() -> MountedFilesystem? {
+        let matches = mounts().filter { $0.path == path }
+        guard matches.count == 1, let record = matches.first, localNTFSRecord(record, path: path) else { return nil }
+        return record
+    }
+    guard let before = export(), let output = listing(), let after = export(),
+          before.source == after.source, before.fsid0 == after.fsid0, before.fsid1 == after.fsid1 else { return [] }
+
+    // -d cwd already limits all records to working directories. Some lsof
+    // versions additionally emit an f field even without an explicit -Ff.
+    var pid: Int32?
+    var name: String?
+    var cwd = false
+    var names = [Int32: String]()
+    for line in output.split(separator: "\n") {
+        let value = line.dropFirst()
+        switch line.first {
+        case "p":
+            pid = Int32(value)
+            name = nil
+            cwd = true
+        case "c":
+            // Never disclose a path, argument list or control sequence as a name.
+            name = !value.isEmpty && value.utf8.count <= 100 && !value.contains("/") && !value.contains("\\")
+                && !value.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) })
+                ? String(value) : nil
+        case "f":
+            cwd = value == "cwd"
+        case "n":
+            guard cwd, let pid, pid > 0, let name,
+                  value == path || value.hasPrefix(path + "/"),
+                  !value.split(separator: "/").contains("..") else { continue }
+            names[pid] = name
+        default:
+            break
+        }
+    }
+    return names.map { "\($0.value) (\($0.key))" }.sorted().prefix(8).map { $0 }
+}
+
+/// runData uses a temporary file. CWD paths must stay in memory instead.
+/// Poll and drain the pipe while the child runs so a full pipe cannot deadlock.
+private func listWorkingDirectories() -> String? {
+    let child = Process()
+    let pipe = Pipe()
+    let done = DispatchSemaphore(value: 0)
+    child.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof", isDirectory: false)
+    child.arguments = ["-b", "-nP", "-a", "-d", "cwd", "-Fpcn"]
+    child.currentDirectoryURL = URL(fileURLWithPath: "/", isDirectory: true)
+    child.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "en_US.UTF-8"]
+    child.standardInput = FileHandle.nullDevice
+    child.standardError = FileHandle.nullDevice
+    child.standardOutput = pipe
+    child.terminationHandler = { _ in done.signal() }
+    let deadline = DispatchTime.now() + .seconds(2)
+    do { try child.run() } catch { return nil }
+    try? pipe.fileHandleForWriting.close()
+    defer {
+        try? pipe.fileHandleForReading.close()
+        if child.isRunning { child.terminate() } // only our own short-lived lsof
+    }
+    var descriptor = pollfd(fd: pipe.fileHandleForReading.fileDescriptor, events: Int16(POLLIN), revents: 0)
+    var bytes = Data()
+    var buffer = [UInt8](repeating: 0, count: 16_384)
+    while true {
+        let now = DispatchTime.now()
+        guard now < deadline else { return nil }
+        let ms = Int32((deadline.uptimeNanoseconds - now.uptimeNanoseconds) / 1_000_000)
+        let ready = poll(&descriptor, 1, max(1, ms))
+        if ready < 0 && errno == EINTR { continue }
+        guard ready > 0, descriptor.revents & Int16(POLLIN | POLLHUP) != 0 else { return nil }
+        let n = buffer.withUnsafeMutableBytes { Darwin.read(descriptor.fd, $0.baseAddress, $0.count) }
+        if n < 0 && errno == EINTR { continue }
+        guard n >= 0, bytes.count + n <= 2_097_152 else { return nil }
+        if n == 0 { break }
+        bytes.append(contentsOf: buffer.prefix(n))
+    }
+    guard done.wait(timeout: deadline) == .success, child.terminationStatus == 0 else { return nil }
+    return String(decoding: bytes, as: UTF8.self)
+}
+
 func blockerSummary(_ mounts: [String], _ failure: CommandResult) -> String {
     var processes = Set<String>()
     let validMounts = Array(Set(mounts.filter { $0.hasPrefix("/Volumes/") }).sorted().prefix(8))

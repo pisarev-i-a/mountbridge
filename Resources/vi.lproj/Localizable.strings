@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nTrình điều khiển NTFS vẫn đang chạy; đã tạm dừng gắn kết lại.";
 "ntfs.mount.invalid_target" = "NTFS: ổ đĩa đã thay đổi hoặc không đủ điều kiện cấp quyền ghi.";
 "ntfs.mount.no_token" = "Không thể xác minh mã định danh gắn kết NTFS an toàn.";
-"ntfs.legacy.conflict" = "DiskPilot vẫn còn kết nối với ổ đĩa này. Hãy tháo ổ đĩa an toàn trong DiskPilot rồi làm mới danh sách trong MountBridge.";
+"ntfs.legacy.conflict" = "DiskPilot vẫn còn kết nối với ổ đĩa này. Đóng các tệp đang mở và tháo ổ đĩa an toàn trong DiskPilot. Nếu đã gỡ DiskPilot, hãy lưu công việc và khởi động lại máy Mac. Sau đó, làm mới danh sách ổ đĩa.";
 "ntfs.mount.path_busy" = "Đường dẫn gắn kết NTFS đang được sử dụng; không có dữ liệu nào bị ghi đè.";
 "ntfs.mount.preflight_blocked" = "Quyền ghi NTFS bị chặn bởi bước kiểm tra an toàn. %@";
 "ntfs.mount.prepare_failed" = "Không thể chuẩn bị thư mục gắn kết NTFS.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Chỉ trong phiên này";
 "ui.ntfs.manual" = "Thủ công";
 "ui.ntfs.unmount" = "Ngắt gắn kết khối đĩa";
+"maintenance.legacy.title" = "Kết nối của DiskPilot đang chặn khối đĩa này";
+"maintenance.legacy.detail" = "Các kết nối đang xung đột. Chưa có lỗi NTFS nào được xác nhận.";
+"maintenance.legacy.rec" = "Đóng các tệp đang mở và tháo ổ đĩa an toàn trong DiskPilot. Nếu đã gỡ DiskPilot, hãy lưu công việc và khởi động lại máy Mac. Sau đó, làm mới danh sách ổ đĩa.";

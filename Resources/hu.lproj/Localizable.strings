@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nAz NTFS illesztőprogram még fut; az újracsatolás szünetel.";
 "ntfs.mount.invalid_target" = "NTFS: a meghajtó megváltozott, vagy nem alkalmas írási hozzáférésre.";
 "ntfs.mount.no_token" = "Nem sikerült ellenőrizni a biztonságos NTFS csatolási azonosítót.";
-"ntfs.legacy.conflict" = "A DiskPilot még kapcsolódik ehhez a kötethez. Válassza le biztonságosan a lemezt a DiskPilotban, majd frissítse a MountBridge listáját.";
+"ntfs.legacy.conflict" = "A DiskPilot még kapcsolódik ehhez a kötethez. Zárja be a megnyitott fájlokat, és adja ki biztonságosan a lemezt a DiskPilotban. Ha már eltávolította a DiskPilotot, mentse a munkáját, és indítsa újra a Macet. Ezután frissítse a meghajtók listáját.";
 "ntfs.mount.path_busy" = "Az NTFS csatolási útvonal már használatban van; semmi sem lett felülírva.";
 "ntfs.mount.preflight_blocked" = "A biztonsági ellenőrzés letiltotta az NTFS írási hozzáférést. %@";
 "ntfs.mount.prepare_failed" = "Nem sikerült előkészíteni az NTFS csatolási mappát.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Csak ebben a munkamenetben";
 "ui.ntfs.manual" = "Kézzel";
 "ui.ntfs.unmount" = "Kötet leválasztása";
+"maintenance.legacy.title" = "A DiskPilot kapcsolata blokkolja a kötetet";
+"maintenance.legacy.detail" = "A kapcsolatok ütköznek. Nem igazolódott NTFS-hiba.";
+"maintenance.legacy.rec" = "Zárja be a megnyitott fájlokat, és adja ki biztonságosan a lemezt a DiskPilotban. Ha már eltávolította a DiskPilotot, mentse a munkáját, és indítsa újra a Macet. Ezután frissítse a meghajtók listáját.";

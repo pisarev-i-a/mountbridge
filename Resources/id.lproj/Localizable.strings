@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nDriver NTFS masih berjalan; pemasangan ulang dijeda.";
 "ntfs.mount.invalid_target" = "NTFS: drive berubah atau tidak memenuhi syarat untuk akses tulis.";
 "ntfs.mount.no_token" = "Tidak dapat memverifikasi pengenal pemasangan NTFS yang aman.";
-"ntfs.legacy.conflict" = "DiskPilot masih memiliki koneksi ke volume ini. Keluarkan disk dengan aman melalui DiskPilot, lalu segarkan daftar di MountBridge.";
+"ntfs.legacy.conflict" = "DiskPilot masih memiliki koneksi ke volume ini. Tutup file yang terbuka dan keluarkan disk dengan aman melalui DiskPilot. Jika DiskPilot sudah dihapus, simpan pekerjaan Anda dan mulai ulang Mac. Lalu segarkan daftar drive.";
 "ntfs.mount.path_busy" = "Jalur pemasangan NTFS sudah digunakan; tidak ada yang ditimpa.";
 "ntfs.mount.preflight_blocked" = "Akses tulis NTFS diblokir oleh pemeriksaan keamanan. %@";
 "ntfs.mount.prepare_failed" = "Tidak dapat menyiapkan folder pemasangan NTFS.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Hanya untuk sesi ini";
 "ui.ntfs.manual" = "Manual";
 "ui.ntfs.unmount" = "Lepas volume";
+"maintenance.legacy.title" = "Koneksi DiskPilot memblokir volume ini";
+"maintenance.legacy.detail" = "Terjadi konflik koneksi. Belum ada kesalahan NTFS yang terkonfirmasi.";
+"maintenance.legacy.rec" = "Tutup file yang terbuka dan keluarkan disk dengan aman melalui DiskPilot. Jika DiskPilot sudah dihapus, simpan pekerjaan Anda dan mulai ulang Mac. Lalu segarkan daftar drive.";

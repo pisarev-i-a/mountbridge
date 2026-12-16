@@ -516,8 +516,12 @@ final class Model: ObservableObject {
         return order.map { DiskGroup(whole: $0, volumes: grouped[$0] ?? []) }
     }
 
+    private func canEjectGroup(_ group: DiskGroup) -> Bool {
+        !isDiskBusy(group.whole) && !group.volumes.contains(where: \.hasLegacyExport)
+    }
+
     var hasEjectableDrives: Bool {
-        diskGroups.contains { !isDiskBusy($0.whole) }
+        diskGroups.contains(where: canEjectGroup)
     }
 
     static func ejectAllExclusionKey(for v: Volume) -> String {
@@ -603,7 +607,20 @@ final class Model: ObservableObject {
             guard let members = groups.removeValue(forKey: whole) else { continue }
             ordered += members.sorted { $0.id.localizedStandardCompare($1.id) == .orderedAscending }
         }
-        if volumes != ordered { volumes = ordered }
+        if volumes != ordered {
+            // Access summaries are snapshots. A legacy export can disappear
+            // without changing the current physical attachment identity.
+            for next in ordered {
+                guard let old = volumes.first(where: { $0.identity == next.identity }),
+                      let report = healthReports[next.identity], report.kind != .hardwareRisk else { continue }
+                if old.hasLegacyExport != next.hasLegacyExport ||
+                    (next.ntfs && report.kind == .overview &&
+                     (old.mount != next.mount || old.accessKnown != next.accessKnown || old.readOnly != next.readOnly)) {
+                    healthReports.removeValue(forKey: next.identity)
+                }
+            }
+            volumes = ordered
+        }
         syncSelection()
     }
 
@@ -1417,7 +1434,7 @@ final class Model: ObservableObject {
     }
 
     func ejectAll() {
-        let idleGroups = diskGroups.filter { !isDiskBusy($0.whole) }
+        let idleGroups = diskGroups.filter(canEjectGroup)
         guard !idleGroups.isEmpty else { return }
         let targets = idleGroups.compactMap { group -> Volume? in
             guard !isGroupExcludedFromEjectAll(group), let primary = group.volumes.first else { return nil }
@@ -2501,6 +2518,7 @@ struct MenuBarPopoverView: View {
     @ViewBuilder
     private func popoverDriveCard(_ v: Volume) -> some View {
         let diskBusy = model.isDiskBusy(v.whole)
+        let driveBlocked = diskBusy || model.legacyBlocksDrive(v.whole)
         let ejecting = model.isEjecting(v)
         let cardIcon = volumeCardIconStyle(v, healthKind: model.healthReports[v.identity]?.kind)
         let badge = popoverFormatBadge(for: v)
@@ -2652,7 +2670,7 @@ struct MenuBarPopoverView: View {
                     prominent: ejecting,
                     helpText: L("ui.help.eject", "Safely eject all partitions on %@", v.whole),
                     accessibilityText: L("menu.eject_named", "Eject “%@”", v.name),
-                    disabled: diskBusy,
+                    disabled: driveBlocked,
                     spinning: ejecting || model.busyWholes.contains(v.whole)
                 ) {
                     model.eject(v)
@@ -2727,19 +2745,27 @@ struct MenuBarPopoverView: View {
             } label: {
                 Label(L("ui.menu.format_disk", "Format Disk %@…", v.whole), systemImage: "externaldrive.badge.plus")
             }
-            .disabled(diskBusy)
+            .disabled(driveBlocked)
 
             Button {
                 model.eject(v)
             } label: {
                 Label(L("ui.button.eject", "Eject Drive"), systemImage: "eject.fill")
             }
-            .disabled(diskBusy)
+            .disabled(driveBlocked)
         }
     }
 }
 
 // MARK: - Main View
+
+private extension Model {
+    // Both actions affect every partition. Keep inspection and access to
+    // independent siblings available when one volume belongs to DiskPilot.
+    func legacyBlocksDrive(_ whole: String) -> Bool {
+        volumes.contains { $0.whole == whole && $0.hasLegacyExport }
+    }
+}
 
 enum MainActiveSheet: Identifiable {
     case maintenance(Volume)
@@ -2815,6 +2841,7 @@ struct MainView: View {
     }
 
     private func presentSheet(_ next: MainActiveSheet) {
+        if case .format(let item) = next, model.legacyBlocksDrive(item.id) { return }
         if let current = activeSheet {
             if current.id == next.id || current.isProtectedWorkflow {
                 return
@@ -2853,6 +2880,7 @@ struct MainView: View {
     @ViewBuilder
     private func volumeRow(_ v: Volume, grouped: Bool) -> some View {
         let diskBusy = model.isDiskBusy(v.whole)
+        let driveBlocked = diskBusy || model.legacyBlocksDrive(v.whole)
         let style = accessCapsuleStyle(v)
         let cardIcon = volumeCardIconStyle(v, healthKind: model.healthReports[v.identity]?.kind)
         let isPinned = model.isWholeExcludedFromEjectAll(v.whole)
@@ -3120,7 +3148,7 @@ struct MainView: View {
             } label: {
                 Label(L("ui.menu.format_disk", "Format Disk %@…", v.whole), systemImage: "externaldrive.badge.plus")
             }
-            .disabled(diskBusy)
+            .disabled(driveBlocked)
 
             Divider()
 
@@ -3129,7 +3157,7 @@ struct MainView: View {
             } label: {
                 Label(L("ui.button.eject", "Eject Drive"), systemImage: "eject.fill")
             }
-            .disabled(diskBusy)
+            .disabled(driveBlocked)
         }
     }
 
@@ -3229,6 +3257,7 @@ struct MainView: View {
                 Button(L("ui.menu.format_disk", "Format Disk %@…", v.whole)) {
                     presentSheet(.format(FormatSheetID(id: v.whole)))
                 }
+                .disabled(model.legacyBlocksDrive(v.whole))
             }
             Button(L("ui.menu.open_disk_utility", "Open Disk Utility")) { model.utility() }
         } label: {
@@ -3245,6 +3274,7 @@ struct MainView: View {
         // Explicit Format… button ONLY on empty/unpartitioned or unrecognized drives!
         if !grouped && (v.unpartitionedPlaceholder || !v.supported) {
             Button(L("ui.button.format", "Format…")) { presentSheet(.format(FormatSheetID(id: v.whole))) }
+                .disabled(model.legacyBlocksDrive(v.whole))
                 .help(L("ui.help.format", "Erase and format physical disk %@ (NTFS, exFAT, APFS, HFS+, FAT32)", v.whole))
         }
     }
@@ -3263,6 +3293,7 @@ struct MainView: View {
                     systemImage: "eject.fill"
                 )
             }
+            .disabled(model.legacyBlocksDrive(v.whole))
             .help(L("ui.help.eject", "Safely eject all partitions on %@", v.whole))
         }
     }
@@ -3437,6 +3468,7 @@ struct MainView: View {
                                         }
                                     } else if let primary = group.volumes.first {
                                         let groupBusy = model.isDiskBusy(group.whole)
+                                        let driveBlocked = groupBusy || model.legacyBlocksDrive(group.whole)
                                         let groupPinned = model.isWholeExcludedFromEjectAll(group.whole)
                                         DriveCardContainer(isSelected: isSelected, onSelect: {
                                             model.selectedWhole = group.whole
@@ -3490,6 +3522,7 @@ struct MainView: View {
                                                         Button(L("ui.menu.format_disk", "Format Disk %@…", group.whole)) {
                                                             presentSheet(.format(FormatSheetID(id: group.whole)))
                                                         }
+                                                        .disabled(driveBlocked)
                                                         Button(L("ui.menu.open_disk_utility", "Open Disk Utility")) {
                                                             model.utility()
                                                         }
@@ -3514,7 +3547,7 @@ struct MainView: View {
                                                         )
                                                     }
                                                     .controlSize(.small)
-                                                    .disabled(groupBusy)
+                                                    .disabled(driveBlocked)
                                                     .help(L("ui.help.eject", "Safely eject all partitions on %@", group.whole))
                                                 }
 
@@ -3676,7 +3709,7 @@ struct MainView: View {
                 return
             }
             if activeSheet == nil {
-                activeSheet = next
+                presentSheet(next)
             }
         }) { sheet in
             switch sheet {
@@ -4549,7 +4582,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         case #selector(formatSelectedMenu):
             if let selected {
                 menuItem.title = L("ui.menu.format_disk", "Format Disk %@…", selected.whole)
-                return !model.isDiskBusy(selected.whole)
+                return !model.isDiskBusy(selected.whole) && !model.legacyBlocksDrive(selected.whole)
             }
             menuItem.title = L("ui.button.format", "Format…")
             return false
@@ -4563,7 +4596,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         case #selector(ejectSelectedDriveMenu):
             if let selected {
                 menuItem.title = L("menu.eject_named", "Eject “%@”", selected.name)
-                return !model.isDiskBusy(selected.whole)
+                return !model.isDiskBusy(selected.whole) && !model.legacyBlocksDrive(selected.whole)
             }
             menuItem.title = L("menu.eject_selected", "Eject Selected Drive")
             return false
@@ -5030,7 +5063,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     @objc func formatSelectedMenu() {
-        guard let v = model.selectedVolume, !model.isDiskBusy(v.whole) else { return }
+        guard let v = model.selectedVolume, !model.isDiskBusy(v.whole), !model.legacyBlocksDrive(v.whole) else { return }
         show()
         NotificationCenter.default.post(name: Notification.Name("MountBridgeShowFormat"), object: v.whole)
     }
@@ -5041,7 +5074,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     @objc func ejectSelectedDriveMenu() {
-        guard let v = model.selectedVolume, !model.isDiskBusy(v.whole) else { return }
+        guard let v = model.selectedVolume, !model.isDiskBusy(v.whole), !model.legacyBlocksDrive(v.whole) else { return }
         model.eject(v)
     }
 
@@ -5070,13 +5103,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     @objc func mountRWMenu(_ item: NSMenuItem) {
-        if let id = item.representedObject as? String, let v = model.volumes.first(where: { $0.identity == id }) {
+        if let id = item.representedObject as? String, let v = model.volumes.first(where: { $0.identity == id }),
+           v.canMount, !v.mounted || (v.ntfs && v.readOnly && model.ntfsReady) {
             model.mount(v, readOnly: false)
         }
     }
 
     @objc func mountROMenu(_ item: NSMenuItem) {
-        if let id = item.representedObject as? String, let v = model.volumes.first(where: { $0.identity == id }) {
+        if let id = item.representedObject as? String, let v = model.volumes.first(where: { $0.identity == id }),
+           v.canMount, !v.mounted {
             model.mount(v, readOnly: true)
         }
     }
@@ -5089,14 +5124,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     @objc func openFormatMenu(_ item: NSMenuItem) {
-        if let whole = item.representedObject as? String {
+        if let whole = item.representedObject as? String, !model.legacyBlocksDrive(whole) {
             show()
             NotificationCenter.default.post(name: Notification.Name("MountBridgeShowFormat"), object: whole)
         }
     }
 
     @objc func ejectMenu(_ item: NSMenuItem) {
-        if let id = item.representedObject as? String, let v = model.volumes.first(where: { $0.identity == id }) {
+        if let id = item.representedObject as? String, let v = model.volumes.first(where: { $0.identity == id }),
+           !model.legacyBlocksDrive(v.whole) {
             model.eject(v)
         }
     }
@@ -5140,6 +5176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let sub = NSMenu()
         sub.autoenablesItems = false
         let diskBusy = model.isDiskBusy(v.whole)
+        let driveBlocked = diskBusy || model.legacyBlocksDrive(v.whole)
         let isExcluded = model.isWholeExcludedFromEjectAll(v.whole)
 
         if v.mounted {
@@ -5213,7 +5250,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         formatItem.target = self
         formatItem.representedObject = v.whole
         formatItem.image = menuSymbol("externaldrive.badge.plus")
-        formatItem.isEnabled = !diskBusy
+        formatItem.isEnabled = !driveBlocked
 
         sub.addItem(.separator())
 
@@ -5225,7 +5262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         ejectItem.target = self
         ejectItem.representedObject = v.identity
         ejectItem.image = menuSymbol("eject.fill")
-        ejectItem.isEnabled = !diskBusy
+        ejectItem.isEnabled = !driveBlocked
 
         return sub
     }

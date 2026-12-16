@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nDriverul NTFS încă rulează; remontarea este în pauză.";
 "ntfs.mount.invalid_target" = "NTFS: discul s-a modificat sau nu este eligibil pentru acces de scriere.";
 "ntfs.mount.no_token" = "Nu s-a putut verifica un identificator sigur de montare NTFS.";
-"ntfs.legacy.conflict" = "DiskPilot are încă o conexiune la acest volum. Ejectați discul în siguranță în DiskPilot și actualizați lista în MountBridge.";
+"ntfs.legacy.conflict" = "DiskPilot are încă o conexiune la acest volum. Închideți fișierele deschise și ejectați discul în siguranță din DiskPilot. Dacă ați dezinstalat DiskPilot, salvați-vă lucrul și reporniți Mac-ul. Apoi actualizați lista discurilor.";
 "ntfs.mount.path_busy" = "Calea de montare NTFS este deja în uz; nimic nu a fost suprascris.";
 "ntfs.mount.preflight_blocked" = "Accesul de scriere NTFS a fost blocat de verificarea de siguranță. %@";
 "ntfs.mount.prepare_failed" = "Nu s-a putut pregăti dosarul de montare NTFS.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Doar în această sesiune";
 "ui.ntfs.manual" = "Manual";
 "ui.ntfs.unmount" = "Demontați volumul";
+"maintenance.legacy.title" = "O conexiune DiskPilot blochează acest volum";
+"maintenance.legacy.detail" = "Există un conflict între conexiuni. Nu s-au confirmat erori NTFS.";
+"maintenance.legacy.rec" = "Închideți fișierele deschise și ejectați discul în siguranță din DiskPilot. Dacă ați dezinstalat DiskPilot, salvați-vă lucrul și reporniți Mac-ul. Apoi actualizați lista discurilor.";

@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nPemacu perisian NTFS masih berjalan; pelekapan semula dijeda.";
 "ntfs.mount.invalid_target" = "NTFS: pemacu berubah atau tidak layak untuk akses tulis.";
 "ntfs.mount.no_token" = "Tidak dapat mengesahkan pengecam lekapan NTFS yang selamat.";
-"ntfs.legacy.conflict" = "DiskPilot masih mempunyai sambungan ke volum ini. Keluarkan cakera dengan selamat dalam DiskPilot dan muat semula senarai MountBridge.";
+"ntfs.legacy.conflict" = "DiskPilot masih mempunyai sambungan ke volum ini. Tutup fail yang terbuka dan keluarkan cakera dengan selamat melalui DiskPilot. Jika DiskPilot telah dialih keluar, simpan kerja anda dan mulakan semula Mac. Kemudian segarkan semula senarai pemacu.";
 "ntfs.mount.path_busy" = "Laluan pelekapan NTFS sudah digunakan; tiada apa-apa ditulis ganti.";
 "ntfs.mount.preflight_blocked" = "Akses tulis NTFS disekat oleh semakan keselamatan. %@";
 "ntfs.mount.prepare_failed" = "Tidak dapat menyediakan folder lekapan NTFS.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Sesi ini sahaja";
 "ui.ntfs.manual" = "Manual";
 "ui.ntfs.unmount" = "Nyahlekapkan volum";
+"maintenance.legacy.title" = "Sambungan DiskPilot menyekat volum ini";
+"maintenance.legacy.detail" = "Terdapat konflik sambungan. Tiada ralat NTFS yang disahkan.";
+"maintenance.legacy.rec" = "Tutup fail yang terbuka dan keluarkan cakera dengan selamat melalui DiskPilot. Jika DiskPilot telah dialih keluar, simpan kerja anda dan mulakan semula Mac. Kemudian segarkan semula senarai pemacu.";

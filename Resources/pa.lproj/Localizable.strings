@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS ਡਰਾਈਵਰ ਅਜੇ ਵੀ ਚੱਲ ਰਿਹਾ ਹੈ; ਮੁੜ ਮਾਊਂਟ ਰੋਕਿਆ ਗਿਆ।";
 "ntfs.mount.invalid_target" = "NTFS: ਡਰਾਈਵ ਬਦਲ ਗਈ ਹੈ ਜਾਂ ਲਿਖਣ ਪਹੁੰਚ ਦੇ ਯੋਗ ਨਹੀਂ ਹੈ।";
 "ntfs.mount.no_token" = "ਸੁਰੱਖਿਅਤ NTFS ਮਾਊਂਟ ਪਛਾਣਕਰਤਾ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋ ਸਕੀ।";
-"ntfs.legacy.conflict" = "ਇਸ ਵਾਲਿਊਮ ਲਈ DiskPilot ਦਾ ਕਨੈਕਸ਼ਨ ਅਜੇ ਵੀ ਹੈ। DiskPilot ਵਿੱਚ ਡਿਸਕ ਨੂੰ ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਬਾਹਰ ਕੱਢੋ ਅਤੇ MountBridge ਦੀ ਸੂਚੀ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ।";
+"ntfs.legacy.conflict" = "ਇਸ ਵਾਲਿਊਮ ਲਈ DiskPilot ਦਾ ਕਨੈਕਸ਼ਨ ਅਜੇ ਵੀ ਹੈ। ਖੁੱਲ੍ਹੀਆਂ ਫ਼ਾਈਲਾਂ ਬੰਦ ਕਰੋ ਅਤੇ DiskPilot ਵਿੱਚ ਡਰਾਈਵ ਨੂੰ ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਬਾਹਰ ਕੱਢੋ। ਜੇ ਤੁਸੀਂ DiskPilot ਹਟਾ ਦਿੱਤਾ ਹੈ, ਤਾਂ ਆਪਣਾ ਕੰਮ ਸੇਵ ਕਰੋ ਅਤੇ Mac ਰੀਸਟਾਰਟ ਕਰੋ। ਫਿਰ ਡਰਾਈਵਾਂ ਦੀ ਸੂਚੀ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ।";
 "ntfs.mount.path_busy" = "NTFS ਮਾਊਂਟ ਮਾਰਗ ਪਹਿਲਾਂ ਹੀ ਵਰਤੋਂ ਵਿੱਚ ਹੈ; ਕੁਝ ਵੀ ਓਵਰਰਾਈਟ ਨਹੀਂ ਕੀਤਾ ਗਿਆ।";
 "ntfs.mount.preflight_blocked" = "ਸੁਰੱਖਿਆ ਜਾਂਚ ਨੇ NTFS ਲਿਖਣ ਪਹੁੰਚ ਨੂੰ ਰੋਕਿਆ। %@";
 "ntfs.mount.prepare_failed" = "NTFS ਮਾਊਂਟ ਫ਼ੋਲਡਰ ਤਿਆਰ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "ਸਿਰਫ਼ ਇਸ ਸੈਸ਼ਨ ਲਈ";
 "ui.ntfs.manual" = "ਹੱਥੀਂ";
 "ui.ntfs.unmount" = "ਵੌਲਯੂਮ ਅਨਮਾਊਂਟ ਕਰੋ";
+"maintenance.legacy.title" = "DiskPilot ਦਾ ਕਨੈਕਸ਼ਨ ਇਸ ਵੌਲਯੂਮ ਦੀ ਵਰਤੋਂ ਵਿੱਚ ਰੁਕਾਵਟ ਪਾ ਰਿਹਾ ਹੈ";
+"maintenance.legacy.detail" = "ਕਨੈਕਸ਼ਨਾਂ ਵਿਚਕਾਰ ਟਕਰਾਅ ਹੈ। NTFS ਵਿੱਚ ਕਿਸੇ ਗੜਬੜ ਦੀ ਪੁਸ਼ਟੀ ਨਹੀਂ ਹੋਈ।";
+"maintenance.legacy.rec" = "ਖੁੱਲ੍ਹੀਆਂ ਫ਼ਾਈਲਾਂ ਬੰਦ ਕਰੋ ਅਤੇ DiskPilot ਵਿੱਚ ਡਰਾਈਵ ਨੂੰ ਸੁਰੱਖਿਅਤ ਢੰਗ ਨਾਲ ਬਾਹਰ ਕੱਢੋ। ਜੇ ਤੁਸੀਂ DiskPilot ਹਟਾ ਦਿੱਤਾ ਹੈ, ਤਾਂ ਆਪਣਾ ਕੰਮ ਸੇਵ ਕਰੋ ਅਤੇ Mac ਰੀਸਟਾਰਟ ਕਰੋ। ਫਿਰ ਡਰਾਈਵਾਂ ਦੀ ਸੂਚੀ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ।";

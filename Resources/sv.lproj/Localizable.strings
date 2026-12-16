@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS-drivrutinen körs fortfarande; återmontering pausad.";
 "ntfs.mount.invalid_target" = "NTFS: enheten ändrades eller uppfyller inte kraven för skrivåtkomst.";
 "ntfs.mount.no_token" = "Kunde inte verifiera en säker identifierare för NTFS-montering.";
-"ntfs.legacy.conflict" = "DiskPilot har fortfarande en anslutning till den här volymen. Mata ut disken säkert i DiskPilot och uppdatera listan i MountBridge.";
+"ntfs.legacy.conflict" = "DiskPilot har fortfarande en anslutning till den här volymen. Stäng öppna filer och mata ut disken säkert i DiskPilot. Om du har tagit bort DiskPilot sparar du ditt arbete och startar om datorn. Uppdatera sedan listan över enheter.";
 "ntfs.mount.path_busy" = "NTFS-monteringssökvägen används redan; ingenting skrevs över.";
 "ntfs.mount.preflight_blocked" = "NTFS-skrivåtkomst blockerades av säkerhetskontrollen. %@";
 "ntfs.mount.prepare_failed" = "Kunde inte förbereda mappen för NTFS-montering.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Endast i den här sessionen";
 "ui.ntfs.manual" = "Manuellt";
 "ui.ntfs.unmount" = "Avmontera volym";
+"maintenance.legacy.title" = "En DiskPilot-anslutning blockerar den här volymen";
+"maintenance.legacy.detail" = "Det finns en konflikt mellan anslutningarna. Inga NTFS-fel har bekräftats.";
+"maintenance.legacy.rec" = "Stäng öppna filer och mata ut disken säkert i DiskPilot. Om du har tagit bort DiskPilot sparar du ditt arbete och startar om datorn. Uppdatera sedan listan över enheter.";

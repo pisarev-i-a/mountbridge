@@ -92,6 +92,59 @@ import Foundation
 
         let processes = blockingProcesses("p42\ncFinder\nf1\nn/private/secret.txt\np42\ncFinder\np123\ncrsync\npbad\ncbad\n")
         check(processes == ["Finder (PID 42)", "rsync (PID 123)"], "blockers are deduplicated without file names")
+        do {
+            var legacy = Volume(["DeviceIdentifier": "disk12s1", "FilesystemType": "ntfs",
+                                 "Internal": false, "VolumeUUID": "TEST-UUID", "DiskPilotExport": true],
+                                whole: "disk12")
+            let path = "/Volumes/DiskPilot-TEST-UUID"
+            let record = MountedFilesystem(path: path, source: "127.0.0.1:/DiskPilot-TEST-UUID",
+                                           kind: "nfs", writable: true, fsid0: 41, fsid1: 9)
+            func folders(_ output: String?) -> [String] {
+                legacyWorkingDirectoryBlockers(legacy, mounts: { [record] }, listing: { output })
+            }
+            let listing = """
+            p1234
+            cPython
+            fcwd
+            n\(path)/private/user.txt
+            p42
+            cFinder
+            n\(path)
+            p1234
+            cPython
+            n\(path)/another
+            p999
+            cOther
+            n\(path)-clone/test
+            p8080
+            cEditor
+            f10
+            n\(path)/open-file
+            """
+            check(folders(listing) == ["Finder (42)", "Python (1234)"],
+                  "legacy CWD blockers require an exact root or descendant, deduplicate PIDs and omit paths")
+            check(folders("p1\ncX\nn\(path)/../private\np2\nn\(path)\npbad\ncBad\nn\(path)").isEmpty,
+                  "malformed process records and parent traversal cannot become blockers")
+            check(folders("p4\nc/Users/secrets/Test\nn\(path)\np5\ncUnsafe\tname\nn\(path)").isEmpty,
+                  "CWD diagnostics reject path-like and control-bearing process names")
+            check(folders(nil).isEmpty, "no blocker claim when the process list is unavailable")
+            let foreign = MountedFilesystem(path: path, source: "server:/DiskPilot-TEST-UUID", kind: "nfs", writable: true)
+            for records in [[], [foreign], [record, foreign]] {
+                check(legacyWorkingDirectoryBlockers(legacy, mounts: { records },
+                    listing: { fatalError("no scan without an unambiguous local export") }).isEmpty,
+                    "missing, foreign and stacked exports skip the scan")
+            }
+            var changed = false
+            var replacement = record
+            replacement.fsid0 += 1
+            check(legacyWorkingDirectoryBlockers(legacy, mounts: { [changed ? replacement : record] },
+                listing: { changed = true; return listing }).isEmpty,
+                "a replacement filesystem invalidates a CWD snapshot")
+            legacy.diskPilotExport = false
+            check(legacyWorkingDirectoryBlockers(legacy, mounts: { fatalError("no inspection") },
+                listing: { fatalError("no scan") }).isEmpty, "no CWD inspection for an ordinary drive")
+        }
+
         let volume = Volume(["DeviceIdentifier": "disk12s1", "FilesystemType": "ntfs"], whole: "disk12")
         check(mountArguments(volume, readOnly: false) == ["mount", "readOnly", "disk12s1"], "NTFS requests always use readOnly")
         check(!busyResult(CommandResult(code: 1, text: "permission denied")), "permission errors not classified as busy")

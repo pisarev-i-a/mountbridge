@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nSterownik NTFS nadal działa; ponowne montowanie zostało wstrzymane.";
 "ntfs.mount.invalid_target" = "NTFS: dysk zmienił się lub nie kwalifikuje się do dostępu do zapisu.";
 "ntfs.mount.no_token" = "Nie udało się zweryfikować bezpiecznego identyfikatora montowania NTFS.";
-"ntfs.legacy.conflict" = "DiskPilot wciąż ma połączenie z tym woluminem. Bezpiecznie wysuń dysk w DiskPilot i odśwież listę w MountBridge.";
+"ntfs.legacy.conflict" = "DiskPilot wciąż ma połączenie z tym woluminem. Zamknij otwarte pliki i bezpiecznie wysuń dysk w aplikacji DiskPilot. Jeśli aplikacja została usunięta, zachowaj swoją pracę i uruchom Maca ponownie. Następnie odśwież listę dysków.";
 "ntfs.mount.path_busy" = "Ścieżka montowania NTFS jest już używana; żadne dane nie zostały nadpisane.";
 "ntfs.mount.preflight_blocked" = "Dostęp do zapisu NTFS został zablokowany przez kontrolę bezpieczeństwa. %@";
 "ntfs.mount.prepare_failed" = "Nie udało się przygotować folderu montowania NTFS.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Tylko w tej sesji";
 "ui.ntfs.manual" = "Ręcznie";
 "ui.ntfs.unmount" = "Odmontuj wolumin";
+"maintenance.legacy.title" = "Połączenie z DiskPilot blokuje ten wolumin";
+"maintenance.legacy.detail" = "Wystąpił konflikt połączeń. Nie potwierdzono żadnych błędów NTFS.";
+"maintenance.legacy.rec" = "Zamknij otwarte pliki i bezpiecznie wysuń dysk w aplikacji DiskPilot. Jeśli aplikacja została usunięta, zachowaj swoją pracę i uruchom Maca ponownie. Następnie odśwież listę dysków.";

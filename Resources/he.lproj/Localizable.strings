@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nמנהל ההתקן של NTFS עדיין פועל; הטעינה מחדש הושהתה.";
 "ntfs.mount.invalid_target" = "NTFS: הכונן השתנה או שאינו זכאי לגישת כתיבה.";
 "ntfs.mount.no_token" = "לא ניתן היה לאמת מזהה טעינת NTFS בטוח.";
-"ntfs.legacy.conflict" = "עדיין קיים חיבור של DiskPilot לאמצעי אחסון זה. יש להוציא את הכונן בבטחה דרך DiskPilot ולרענן את הרשימה ב־MountBridge.";
+"ntfs.legacy.conflict" = "עדיין קיים חיבור של DiskPilot לאמצעי אחסון זה. סגור קבצים פתוחים והוצא את הכונן בבטחה דרך DiskPilot. אם הסרת את DiskPilot, שמור את עבודתך והפעל מחדש את ה־Mac. לאחר מכן רענן את רשימת הכוננים.";
 "ntfs.mount.path_busy" = "נתיב הטעינה של NTFS כבר בשימוש; דבר לא נדרס.";
 "ntfs.mount.preflight_blocked" = "גישת הכתיבה ל-NTFS נחסמה על ידי בדיקת הבטיחות. %@";
 "ntfs.mount.prepare_failed" = "לא ניתן היה להכין את תיקיית הטעינה של NTFS.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "בהפעלה זו בלבד";
 "ui.ntfs.manual" = "ידני";
 "ui.ntfs.unmount" = "ביטול טעינת אמצעי האחסון";
+"maintenance.legacy.title" = "חיבור של DiskPilot חוסם את אמצעי האחסון הזה";
+"maintenance.legacy.detail" = "יש התנגשות בין חיבורים. לא אושרו שגיאות ב־NTFS.";
+"maintenance.legacy.rec" = "סגור קבצים פתוחים והוצא את הכונן בבטחה דרך DiskPilot. אם הסרת את DiskPilot, שמור את עבודתך והפעל מחדש את ה־Mac. לאחר מכן רענן את רשימת הכוננים.";

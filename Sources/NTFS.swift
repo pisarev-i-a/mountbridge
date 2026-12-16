@@ -1202,7 +1202,7 @@ func registerLocalNTFS(
 /// identity instead; it changes when a device is removed/reinserted. Never use
 /// just a label or BSD name, which can be reused by an unrelated device.
 var diskPilotConflictMessage: String {
-    L("ntfs.legacy.conflict", "DiskPilot still has an NTFS connection for this volume. Close open files, safely eject it in DiskPilot, then refresh MountBridge.")
+    L("ntfs.legacy.conflict", "DiskPilot still has an NTFS connection for this volume. Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.")
 }
 
 func hasDiskPilotExport(_ volume: Volume, mounted: [MountedFilesystem]) -> Bool {

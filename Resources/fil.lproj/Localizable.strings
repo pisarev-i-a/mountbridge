@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nTumatakbo pa rin ang NTFS driver; naka-pause ang muling pag-mount.";
 "ntfs.mount.invalid_target" = "NTFS: nagbago ang drive o hindi karapat-dapat sa write access.";
 "ntfs.mount.no_token" = "Hindi ma-verify ang ligtas na identifier ng NTFS mount.";
-"ntfs.legacy.conflict" = "May koneksyon pa ang DiskPilot sa volume na ito. Ligtas na i-eject ang disk sa DiskPilot at i-refresh ang listahan sa MountBridge.";
+"ntfs.legacy.conflict" = "May koneksyon pa ang DiskPilot sa volume na ito. Isara ang mga nakabukas na file at ligtas na i-eject ang disk sa DiskPilot. Kung naalis na ang DiskPilot, i-save ang trabaho mo at i-restart ang iyong Mac. Pagkatapos, i-refresh ang listahan ng mga drive.";
 "ntfs.mount.path_busy" = "Ginagamit na ang NTFS mount path; walang na-overwrite.";
 "ntfs.mount.preflight_blocked" = "Hinarang ng pagsusuri ng kaligtasan ang NTFS write access. %@";
 "ntfs.mount.prepare_failed" = "Hindi maihanda ang folder ng NTFS mount.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Sa session na ito lang";
 "ui.ntfs.manual" = "Manu-mano";
 "ui.ntfs.unmount" = "I-unmount ang volume";
+"maintenance.legacy.title" = "Hinaharangan ng koneksyon ng DiskPilot ang volume na ito";
+"maintenance.legacy.detail" = "May salungatan sa mga koneksyon. Walang nakumpirmang error sa NTFS.";
+"maintenance.legacy.rec" = "Isara ang mga nakabukas na file at ligtas na i-eject ang disk sa DiskPilot. Kung naalis na ang DiskPilot, i-save ang trabaho mo at i-restart ang iyong Mac. Pagkatapos, i-refresh ang listahan ng mga drive.";

@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nThe NTFS driver is still running; remount paused.";
 "ntfs.mount.invalid_target" = "NTFS: the drive changed or is not eligible for write access.";
 "ntfs.mount.no_token" = "Could not verify a safe NTFS mount identifier.";
-"ntfs.legacy.conflict" = "DiskPilot still has an NTFS connection for this volume. Close open files, safely eject it in DiskPilot, then refresh MountBridge.";
+"ntfs.legacy.conflict" = "DiskPilot still has an NTFS connection for this volume. Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.";
 "ntfs.mount.path_busy" = "The previous NTFS connection is still in use. Close its files and windows, refresh the drive list, then try again.";
 "ntfs.mount.preflight_blocked" = "NTFS write access was blocked by the safety check. %@";
 "ntfs.mount.prepare_failed" = "Could not prepare the NTFS mount folder.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "This session only";
 "ui.ntfs.manual" = "Manual";
 "ui.ntfs.unmount" = "Unmount volume";
+"maintenance.legacy.title" = "DiskPilot connection is blocking this volume";
+"maintenance.legacy.detail" = "This is a connection conflict. No NTFS errors have been confirmed.";
+"maintenance.legacy.rec" = "Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.";

@@ -29,12 +29,70 @@ import Darwin
         )
         check(repairSupported(volume), "exFAT filesystem repair supported")
         var other = volume; other.fs = "ntfs"; check(!repairSupported(other), "NTFS never sent to native repair")
-        check(overview(other, info: [:]).kind == .unsupported, "NTFS gets Windows repair guidance")
+        let ordinary = overview(other, info: [:])
+        check(ordinary.kind == .overview && ordinary.title.contains(other.accessLabel) &&
+              !ordinary.title.contains("Windows") && !ordinary.repairAllowed,
+              "an NTFS summary describes access without diagnosing corruption or enabling repair")
         let ntfsWithIssue = overview(other, info: [:], issue: "Windows hibernation flag detected")
         check(
-            ntfsWithIssue.kind == .unsupported && ntfsWithIssue.detail.contains("Windows hibernation flag detected"),
+            ntfsWithIssue.kind == .overview && ntfsWithIssue.detail.contains("Windows hibernation flag detected"),
             "NTFS overview preserves latest issue detail"
         )
+        do {
+            var legacy = other
+            legacy.mount = "/Volumes/Native"
+            legacy.accessKnown = true
+            legacy.readOnly = true
+            legacy.diskPilotExport = true
+            let report = overview(legacy, info: ["SMARTStatus": "Failed"], issue: "Device not configured")
+            check(report.kind == .blocked && report.identity == legacy.identity && !report.repairAllowed,
+                  "a stale DiskPilot export blocks maintenance even when the native mount is readable")
+            check(report.title.contains("DiskPilot") && report.detail.contains("No NTFS errors") &&
+                  !report.detail.contains("Device not configured") && !report.detail.contains("S.M.A.R.T.") &&
+                  report.recommendation.contains("DiskPilot") && !report.recommendation.contains("chkdsk"),
+                  "connection guidance takes priority over cached hardware findings and Windows repair")
+            for text in ["I/O error", "The volume was found corrupt", "OK"] {
+                let outcome = maintenanceOutcome(legacy, result: CommandResult(code: text == "OK" ? 0 : 1, text: text))
+                check(outcome.kind == .blocked && outcome.title == report.title,
+                      "a stale command result cannot override the connection conflict: " + text)
+            }
+            legacy.fs = "exfat"
+            check(!repairSupported(legacy), "a filesystem hint cannot authorize repair over a legacy export")
+            legacy.fs = ""
+            check(overview(legacy, info: [:]).title == report.title, "a conflict takes priority over generic diagnosis")
+            var guarded = MaintenanceEnvironment(
+                validate: { _ in fatalError("known conflict must not inspect the disk") },
+                info: { _ in fatalError("unexpected hardware probe") },
+                volumeInfo: { _ in fatalError("unexpected filesystem probe") },
+                command: { _, _, _ in fatalError("unexpected command") },
+                makeLog: { _ in fatalError("unexpected operation log") }
+            )
+            for repair in [false, true] {
+                let stopped = maintainVolume(legacy, repair: repair, environment: guarded) { _ in }
+                check(stopped.kind == .blocked && stopped.title == report.title, "known conflict blocks all probes")
+            }
+            guarded.validate = { _ in legacy }
+            let discovered = maintainVolume(volume, repair: false, environment: guarded) { _ in }
+            check(discovered.kind == .blocked && discovered.title == report.title,
+                  "a conflict detected on revalidation blocks probes before filesystem enrichment")
+            var unknown = legacy
+            unknown.diskPilotExport = false
+            var lookedUp = false
+            guarded.validate = { _ in lookedUp ? legacy : unknown }
+            guarded.volumeInfo = { _ in lookedUp = true; return ["FilesystemType": "exfat"] }
+            let acquired = maintainVolume(unknown, repair: false, environment: guarded) { _ in }
+            check(acquired.kind == .blocked && acquired.title == report.title,
+                  "a conflict first observed after filesystem discovery stops the hardware probe")
+            var bridge = other
+            bridge.mount = "/Volumes/MountBridge-" + bridge.uuid
+            bridge.accessKnown = true
+            let activeLabel = L("maintenance.ntfs.bridge", "MountBridge NTFS write access active")
+            check(!overview(bridge, info: [:]).detail.contains(activeLabel),
+                  "a read-only bridge never advertises write access")
+            bridge.readOnly = false
+            check(overview(bridge, info: [:]).detail.contains(activeLabel),
+                  "a verified writable bridge can advertise its access mode")
+        }
         other = volume; other.internalDisk = true; check(!repairSupported(other), "internal disks excluded")
         other = volume; other.locked = true; check(!repairSupported(other), "locked disks excluded")
         check(overview(volume, info: ["SMARTStatus": "Failing"]).kind == .hardwareRisk, "SMART failure routes to data rescue")
@@ -102,6 +160,26 @@ import Darwin
         var wrong = damage; wrong.identity = "replacement"
         _ = maintainVolume(volume, repair: true, approval: wrong, acknowledged: true, environment: env) { _ in }
         check(commands.isEmpty, "approval is bound to exact volume identity")
+
+        do {
+            var conflicting = volume
+            conflicting.diskPilotExport = true
+            var scenario = env
+            var reads = 0
+            scenario.validate = { _ in
+                reads += 1
+                return reads == 1 ? volume : conflicting
+            }
+            let stopped = maintainVolume(volume, repair: true, approval: damage, acknowledged: true, environment: scenario) { _ in }
+            check(stopped.kind == .blocked && stopped.title.contains("DiskPilot") && commands.isEmpty,
+                  "a conflict discovered after hardware lookup blocks even a freshly approved repair")
+            scenario.validate = { _ in commands.isEmpty ? volume : conflicting }
+            let interrupted = maintainVolume(volume, repair: true, approval: damage, acknowledged: true, environment: scenario) { _ in }
+            check(interrupted.kind == .blocked && !interrupted.repairAllowed && interrupted.logPath != nil
+                  && commands == [["repairVolume", volume.id]],
+                  "acquisition during repair prevents follow-up commands and preserves the operation log")
+            commands = []
+        }
 
         let repaired = maintainVolume(volume, repair: true, approval: damage, acknowledged: true, environment: env) { _ in }
         check(repaired.kind == .repaired && commands == [["repairVolume", "disk12s1"], ["verifyVolume", "disk12s1"]], "repair requires separate successful post-repair verification")

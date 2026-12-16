@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nEl controlador NTFS sigue en ejecución; remontaje en pausa.";
 "ntfs.mount.invalid_target" = "NTFS: el disco cambió o no es apto para acceso de escritura.";
 "ntfs.mount.no_token" = "No se pudo verificar un identificador seguro de montaje NTFS.";
-"ntfs.legacy.conflict" = "DiskPilot aún tiene una conexión con este volumen. Expulsa el disco de forma segura en DiskPilot y actualiza la lista en MountBridge.";
+"ntfs.legacy.conflict" = "DiskPilot aún tiene una conexión con este volumen. Cierra los archivos abiertos y expulsa el disco de forma segura en DiskPilot. Si has desinstalado DiskPilot, guarda tu trabajo y reinicia el Mac. Después, actualiza la lista de discos.";
 "ntfs.mount.path_busy" = "La ruta de montaje NTFS ya está en uso; no se sobrescribió nada.";
 "ntfs.mount.preflight_blocked" = "La comprobación de seguridad bloqueó el acceso de escritura NTFS. %@";
 "ntfs.mount.prepare_failed" = "No se pudo preparar la carpeta de montaje NTFS.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Solo en esta sesión";
 "ui.ntfs.manual" = "Manual";
 "ui.ntfs.unmount" = "Desmontar volumen";
+"maintenance.legacy.title" = "Una conexión de DiskPilot bloquea este volumen";
+"maintenance.legacy.detail" = "Hay un conflicto de conexiones. No se han confirmado errores de NTFS.";
+"maintenance.legacy.rec" = "Cierra los archivos abiertos y expulsa el disco de forma segura en DiskPilot. Si has desinstalado DiskPilot, guarda tu trabajo y reinicia el Mac. Después, actualiza la lista de discos.";

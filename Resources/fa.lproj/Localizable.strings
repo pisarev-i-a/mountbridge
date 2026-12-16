@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nدرایور NTFS هنوز در حال اجرا است؛ اتصال مجدد متوقف شد.";
 "ntfs.mount.invalid_target" = "NTFS: درایو تغییر کرده یا واجد شرایط دسترسی نوشتن نیست.";
 "ntfs.mount.no_token" = "تأیید شناسه ایمن اتصال NTFS ممکن نشد.";
-"ntfs.legacy.conflict" = "این دیسک هنوز در DiskPilot اتصال دارد. دیسک را در DiskPilot به‌طور ایمن خارج کنید و فهرست MountBridge را تازه‌سازی کنید.";
+"ntfs.legacy.conflict" = "این دیسک هنوز در DiskPilot اتصال دارد. فایل‌های باز را ببندید و دیسک را در DiskPilot به‌طور ایمن خارج کنید. اگر DiskPilot را حذف کرده‌اید، کارتان را ذخیره و Mac را راه‌اندازی مجدد کنید. سپس فهرست درایوها را بازآوری کنید.";
 "ntfs.mount.path_busy" = "مسیر اتصال NTFS از پیش در حال استفاده است؛ چیزی بازنویسی نشد.";
 "ntfs.mount.preflight_blocked" = "دسترسی نوشتن NTFS توسط بررسی ایمنی مسدود شد. %@";
 "ntfs.mount.prepare_failed" = "آماده‌سازی پوشه اتصال NTFS ممکن نشد.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "فقط در این نشست";
 "ui.ntfs.manual" = "دستی";
 "ui.ntfs.unmount" = "جدا کردن حجم";
+"maintenance.legacy.title" = "اتصال DiskPilot مانع استفاده از این حجم است";
+"maintenance.legacy.detail" = "اتصال‌ها با هم تداخل دارند. هیچ خطایی در NTFS تأیید نشده است.";
+"maintenance.legacy.rec" = "فایل‌های باز را ببندید و دیسک را در DiskPilot به‌طور ایمن خارج کنید. اگر DiskPilot را حذف کرده‌اید، کارتان را ذخیره و Mac را راه‌اندازی مجدد کنید. سپس فهرست درایوها را بازآوری کنید.";

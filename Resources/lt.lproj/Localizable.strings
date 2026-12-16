@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS tvarkyklė vis dar veikia; pakartotinis prijungimas pristabdytas.";
 "ntfs.mount.invalid_target" = "NTFS: diskas pasikeitė arba netinka rašymo prieigai.";
 "ntfs.mount.no_token" = "Nepavyko patvirtinti saugaus NTFS prijungimo identifikatoriaus.";
-"ntfs.legacy.conflict" = "Šiam tomui vis dar yra „DiskPilot“ ryšys. Saugiai išimkite diską per „DiskPilot“ ir atnaujinkite „MountBridge“ sąrašą.";
+"ntfs.legacy.conflict" = "Šiam tomui vis dar yra „DiskPilot“ ryšys. Uždarykite atvertus failus ir saugiai išimkite diską naudodami „DiskPilot“. Jei pašalinote „DiskPilot“, įrašykite darbą ir paleiskite „Mac“ iš naujo. Tada atnaujinkite diskų sąrašą.";
 "ntfs.mount.path_busy" = "NTFS prijungimo kelias jau naudojamas; niekas nebuvo perrašyta.";
 "ntfs.mount.preflight_blocked" = "NTFS rašymo prieigą užblokavo saugumo patikra. %@";
 "ntfs.mount.prepare_failed" = "Nepavyko paruošti NTFS prijungimo aplanko.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Tik šio seanso metu";
 "ui.ntfs.manual" = "Rankiniu būdu";
 "ui.ntfs.unmount" = "Atjungti tomą";
+"maintenance.legacy.title" = "„DiskPilot“ ryšys trukdo naudoti šį tomą";
+"maintenance.legacy.detail" = "Ryšiai nesuderinami. NTFS klaidų nepatvirtinta.";
+"maintenance.legacy.rec" = "Uždarykite atvertus failus ir saugiai išimkite diską naudodami „DiskPilot“. Jei pašalinote „DiskPilot“, įrašykite darbą ir paleiskite „Mac“ iš naujo. Tada atnaujinkite diskų sąrašą.";

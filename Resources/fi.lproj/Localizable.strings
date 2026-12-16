@@ -344,7 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS-ajuri on edelleen käynnissä; uudelleenliitos keskeytetty.";
 "ntfs.mount.invalid_target" = "NTFS: levy muuttui tai ei sovellu kirjoitusoikeudelle.";
 "ntfs.mount.no_token" = "Turvallista NTFS-liitostunnistetta ei voitu varmistaa.";
-"ntfs.legacy.conflict" = "DiskPilotilla on yhä yhteys tähän taltioon. Poista levy turvallisesti DiskPilotissa ja päivitä MountBridgen luettelo.";
+"ntfs.legacy.conflict" = "DiskPilotilla on yhä yhteys tähän taltioon. Sulje avoimet tiedostot ja poista levy turvallisesti DiskPilotissa. Jos olet poistanut DiskPilotin, tallenna työsi ja käynnistä Mac uudelleen. Päivitä sitten levyluettelo.";
 "ntfs.mount.path_busy" = "NTFS-liitospolku on jo käytössä; mitään ei ylikirjoitettu.";
 "ntfs.mount.preflight_blocked" = "Turvatarkistus esti NTFS-kirjoitusoikeuden. %@";
 "ntfs.mount.prepare_failed" = "NTFS-liitoskansion valmistelu epäonnistui.";
@@ -676,3 +676,6 @@
 "ui.ntfs.this_session" = "Vain tässä istunnossa";
 "ui.ntfs.manual" = "Manuaalisesti";
 "ui.ntfs.unmount" = "Irrota taltio";
+"maintenance.legacy.title" = "DiskPilot-yhteys estää tämän taltion käytön";
+"maintenance.legacy.detail" = "Yhteydet ovat ristiriidassa. NTFS-virheitä ei ole vahvistettu.";
+"maintenance.legacy.rec" = "Sulje avoimet tiedostot ja poista levy turvallisesti DiskPilotissa. Jos olet poistanut DiskPilotin, tallenna työsi ja käynnistä Mac uudelleen. Päivitä sitten levyluettelo.";

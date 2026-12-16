@@ -4,7 +4,9 @@ All notable changes to **MountBridge** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-16
+
+Pre-release · Build 11 · macOS 14 or later · Apple Silicon and Intel
 
 ### Added
 - Add per-volume NTFS automount preferences, read-only handoff and single-volume unmount. Remember restrictions by UUID and isolate UUID-less devices by attachment.
@@ -13,8 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Exercise the macOS NFS client on disposable images and check RPC authorization, replay, metadata operations, volume capacity, busy removal and remount integrity.
 
 ### Changed
+- Display Drive Diagnostics on NTFS and offer Check & Repair only where macOS supports filesystem repair.
+- Use the volume label in Finder while retaining the private socket and unique mount identity. Reuse NTFS-3G allocation counters during capacity checks to avoid repeated bitmap scans on large drives.
 - Offer setup on first launch and make automatic mounting opt-in on new installations. Preserve prior settings during upgrades.
-- Update the NTFS helper to protocol 8. Install it through the setup wizard after safely ejecting volumes managed by older versions. The built-in server uses Safe cache mode.
+- Update the NTFS helper to protocol 9. Install it through the setup wizard after safely ejecting volumes managed by older versions. The built-in server uses Safe cache mode.
 
 ### Fixed
 - Preserve both file versions after interrupted renames. Reject stale commit handles and reserved Windows device names.

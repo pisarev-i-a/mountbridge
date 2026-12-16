@@ -6,16 +6,15 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a bug!
-        - **Security issues?** Please **do not** open a public issue. Report confidentially via [GitHub Private Vulnerability Reporting](../../security/advisories/new) (see `SECURITY.md`).
-        - **Privacy reminder:** MountBridge includes a one-click **Logs & Diagnostics** export (or run `/Applications/MountBridge.app/Contents/MacOS/MountBridge --diagnostics`) that sanitizes file paths and personal details.
+        **Security concern?** Use [private vulnerability reporting](https://github.com/pisarev-i-a/mountbridge/security/advisories/new) and read [SECURITY.md](https://github.com/pisarev-i-a/mountbridge/blob/main/SECURITY.md).
+        **Public reports** should omit personal information. Remove file paths, volume names, identifiers and secrets from text, logs and images before sharing.
 
   - type: input
     id: mountbridge_version
     attributes:
       label: MountBridge Version & Build
-      description: Found in MountBridge Settings or `About MountBridge` (e.g., `1.0.0 (1)`).
-      placeholder: "1.0.0 (1)"
+      description: Found in MountBridge Settings or `About MountBridge` (e.g., `1.1.0 (10)`).
+      placeholder: "1.1.0 (10)"
     validations:
       required: true
 
@@ -48,8 +47,9 @@ body:
       label: Active NTFS Backend
       description: Which NTFS backend were you using when the issue occurred?
       options:
-        - Native Apple FSKit Extension (MountBridgeNTFS.appex)
-        - External FUSE-T (Homebrew / system install)
+        - MountBridge NFS (built-in local NFSv3 and NTFS-3G, 1.1.0 or later)
+        - Apple FSKit extension (MountBridgeNTFS.appex)
+        - FUSE-T compatibility build
         - Built-in macOS Read-Only NTFS
         - Non-NTFS Drive (APFS / ExFAT / HFS+ / FAT32)
         - Not sure / Setup issue
@@ -62,11 +62,22 @@ body:
       label: NTFS Write Cache Mode
       options:
         - Safe (Default — Strict Durability)
-        - Fast (Opt-in Write-Back Cache)
+        - Fast (private FUSE-T compatibility builds only)
         - Disabled (MOUNTBRIDGE_NO_CACHE=1)
         - Not applicable
     validations:
       required: false
+
+  - type: dropdown
+    id: volume_access
+    attributes:
+      label: NTFS automount preference
+      description: Choose the setting on the volume card. Mention whether global automount was enabled in your description.
+      options:
+        - Read & Write
+        - Read-Only
+        - Manual
+        - Unknown or unavailable
 
   - type: textarea
     id: description
@@ -81,7 +92,7 @@ body:
     id: steps
     attributes:
       label: Steps to Reproduce
-      description: Provide concise steps to reproduce the behavior.
+      description: Describe what you observed, including any wake, reconnect or previous NTFS driver. Do not retry a failing write on important data.
       placeholder: |
         1. Connect external drive...
         2. Click '...'
@@ -100,10 +111,10 @@ body:
   - type: textarea
     id: diagnostics
     attributes:
-      label: Sanitized Diagnostics Output
+      label: Relevant diagnostics (optional)
       description: |
-        Click **Logs & Diagnostics** in MountBridge (or run `MountBridge --diagnostics`) and paste the sanitized output below.
-        Please double-check that no private filenames or serial numbers remain.
+        Use **Copy Diagnostics** or run `/Applications/MountBridge.app/Contents/MacOS/MountBridge --diagnostics`.
+        Review the report locally and include only the relevant lines after removing sensitive details.
       render: text
     validations:
       required: false

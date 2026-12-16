@@ -1,24 +1,24 @@
 # Security Policy
 
-## Supported Versions
+## Reporting scope
 
-| Version | Status |
-| ------- | ------ |
-| `2.0.x` | Supported (active open-source release line) |
-| `< 2.0` | Unsupported (legacy private builds) |
+Please report issues in either public release line. Include the exact version, build number and NTFS backend.
+
+| Version | Scope |
+| ------- | ----- |
+| 1.1.x | Includes the local MountBridge NFS service introduced in 1.1.0 (build 11). |
+| 1.0.x | Earlier release without the built-in NFSv3 server. |
 
 ## Reporting a Vulnerability
 
 Please **do not** open a public GitHub issue for security vulnerabilities, especially issues involving privilege escalation, TOCTOU disk targeting, symlink handling, or NTFS parser memory corruption.
 
-Instead, report vulnerabilities confidentially via **GitHub Private Vulnerability Reporting** (*Security → Advisories → Report a vulnerability* in this repository).
+Use [GitHub private vulnerability reporting](https://github.com/pisarev-i-a/mountbridge/security/advisories/new) under **Security → Advisories**. Review all attachments and remove credentials, file paths, volume names and device identifiers. A small synthetic fixture is preferable to a real disk image.
 
 Please include:
-- A clear description of the issue and affected component (`format-disk.sh`, `install-ntfs.sh`, `ntfs-preflight`, `ntfs-undo`, `mbcache.c`, FSKit module, or Swift app/helper).
+- A clear description of the issue and affected component (`mb-nfs`, `mb-guard`, `mb-installer`, `format-disk.sh`, `install-ntfs.sh`, `ntfs-preflight`, `ntfs-undo`, `mbcache.c`, FSKit module, or Swift app/helper).
 - Reproduction steps using a **disposable disk image** (never a real disk).
 - macOS version and architecture (`arm64` / `x86_64`).
-
-We aim to acknowledge reports within **72 hours** and provide a status update or remediation plan within **7 days**.
 
 ---
 
@@ -28,7 +28,9 @@ MountBridge operates on external block devices and optionally installs a privile
 
 ### 1. Local NTFS service
 
-The default 1.1.0 build runs a privileged `mb-nfs` process per attachment. Its Unix socket lives under a private, randomly named directory in `/private/var/run`. Image tests run unprivileged with a separate temporary directory. No TCP or UDP listener, MOUNT service, or portmapper registration is needed. RPC AUTH_SYS alone is not a trust boundary. Access depends on socket directory permissions, the kernel mount, session-specific handles, the console UID and the helper's existing authorization checks.
+The default 1.1.0 build uses NTFS-3G through a local NFSv3 server and runs a privileged `mb-nfs` process per managed attachment. The service requires administrator approval to install. Full Disk Access may be requested separately by macOS. Automatic mounting is off on new installations. Upgrades preserve existing preferences.
+
+The server’s Unix socket lives under a private, randomly named directory in `/private/var/run`. Image tests run unprivileged with a separate temporary directory. No TCP or UDP listener, MOUNT service, or portmapper registration is needed. RPC AUTH_SYS alone is not a trust boundary. Access depends on socket directory permissions, the kernel mount, session-specific handles, the console UID and the helper's existing authorization checks.
 
 Treat removable media and file names as untrusted. Keep the read-only probe before writable open, sequence-number validation, per-device lock, bounded XDR parsing and stable-write barriers intact. The server shares the C engine with FSKit but does not inherit its sandbox. Report unexpected writes, access across users, crash recovery failures or memory errors privately.
 
@@ -43,11 +45,11 @@ Treat removable media and file names as untrusted. Keep the read-only probe befo
 | **Supply chain & licensing** | Requires third-party binary FUSE-T (`go-nfsv4`, non-commercial binary license), **not bundled** in MountBridge OSS releases. | Pure open-source GPLv3+ code built from source with Apple CLT. Requires Apple Developer ID + Apple FSKit entitlement provisioning for production deployment (ad-hoc builds are compile/test artifacts only). |
 | **Minimum macOS** | macOS 14.0+ | macOS 15.4+ / macOS 26+ |
 
-**Recommendation**: On macOS 15.4+ / 26+, prefer the sandboxed **FSKit** backend once deployed with valid signing/entitlements. Use the **FUSE-T** backend only on single-user trusted Macs where loopback NFS exposure to other local processes is acceptable within your threat model.
+The standard GPL build uses the local NFSv3 backend on macOS 14 and later. The alternative paths in this table have separate deployment requirements. See the [NTFS setup guide](docs/ntfs-setup.md).
 
 ### 2. Privileged Formatting (`Resources/format-disk.sh` & Built-in Helper Formatter)
 
-- **Threats**: TOCTOU BSD device-name swap (`diskN` reassigned between confirmation dialog and `eraseDisk` / `mkntfs`), accidental targeting of internal/startup disks, argument injection via volume label (`-` prefix) or relative names (`.` / `..`), `PATH`/`PYTHONPATH` hijacking, or execution of tampered helper binaries.
+- **Threats**: TOCTOU BSD device-name swap (`diskN` reassigned between confirmation dialog and `eraseDisk` / `mkntfs`), accidental targeting of internal/startup disks, argument injection via volume label (`-` prefix) or relative names (`.` / `..`), `PATH` hijacking, or execution of tampered helper binaries.
 - **Mitigations**:
   - When `MountBridgeHelper` is Developer ID signed, privileged NTFS formatting runs directly inside the root helper's built-in Swift formatter (never invoking `format-disk.sh`).
   - The standalone `format-disk.sh` fallback uses a fixed system `PATH`, UTF-8 locale, and `umask 022`. It checks a private copy of the signed native `mb-installer` utility against the SHA-256 digest pinned by the build. Neither setup nor formatting requires Python or Apple Command Line Tools on the destination Mac.

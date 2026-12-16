@@ -24,6 +24,7 @@
  *   run_program() and nap() for prompt SIGTERM shutdown. */
 
 #include <CoreFoundation/CoreFoundation.h>
+#include "../LocalNFS/MountLabel.h"
 #include <DiskArbitration/DiskArbitration.h>
 #include <IOKit/IOKitLib.h>
 #include <IOKit/storage/IOMedia.h>
@@ -337,8 +338,8 @@ static int json_field(const char *body, const char *name, char *out, size_t size
 static fsid_t own_fsid;
 static int pinned_mount;
 
-/* Darwin names a local NFS mount <socket>:/component. Do not let an
- * unrelated NFS export on the same directory qualify for stale cleanup. */
+/* The old source ended at the mount basename. New exports append one
+ * validated label. Never use the label as the volume identity. */
 static int local_source(const char *source, const char *path) {
     char expected[MNAMELEN + 16];
     snprintf(expected, sizeof expected, "127.0.0.1:/%s", base_name(path));
@@ -348,7 +349,10 @@ static int local_source(const char *source, const char *path) {
     const char *id = source + strlen(prefix);
     if (strspn(id, "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") != 12) return 0;
     snprintf(expected, sizeof expected, "/nfs>:/%s", base_name(path));
-    return !strcmp(id + 12, expected);
+    size_t n = strlen(expected);
+    if (strncmp(id + 12, expected, n)) return 0;
+    const char *suffix = id + 12 + n;
+    return !*suffix || (*suffix == '/' && valid_display_label(suffix + 1));
 }
 
 static int read_mount(const char *path, fsid_t *id) {

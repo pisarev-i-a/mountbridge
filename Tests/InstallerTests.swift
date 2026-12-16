@@ -7,6 +7,20 @@ import Foundation
         let path = "/Volumes/MountBridge-example"
         let local = "</private/var/run/mbnfs.abc123abc123/nfs>:/MountBridge-example"
         precondition(setupOwnsMount(path: path, kind: "nfs", source: local))
+        let finder = "</private/var/run/mbnfs.Abc123ABC123/nfs>:/MountBridge-example/"
+        precondition(setupOwnsMount(path: path, kind: "nfs", source: finder + "Моя музыка"))
+        precondition(setupOwnsMount(path: path, kind: "nfs", source: finder + String(repeating: "💾", count: 24)))
+        for label in ["", ".", "..", " x", "x ", "a/b", "a\\b", "<", ">", ":", "\n", "\u{7f}", String(repeating: "é", count: 49)] {
+            precondition(!setupOwnsMount(path: path, kind: "nfs", source: finder + label))
+        }
+        for bad in ["remote:/MountBridge-example/", "127.0.0.1:/MountBridge-example/",
+                    finder.replacingOccurrences(of: "/private/var/run/", with: "/private/tmp/"),
+                    finder.replacingOccurrences(of: "mbnfs.", with: "test-mbnfs."),
+                    finder.replacingOccurrences(of: "Abc", with: "a-b"),
+                    finder.replacingOccurrences(of: "Abc", with: "01"),
+                    finder.replacingOccurrences(of: "example", with: "other")] {
+            precondition(!setupOwnsMount(path: path, kind: "nfs", source: bad + "MUSIC"))
+        }
         precondition(setupOwnsMount(path: path, kind: "nfs", source: "127.0.0.1:/MountBridge-example"))
         precondition(setupOwnsMount(path: path, kind: "macfuse", source: "ntfs-3g"))
         precondition(!setupOwnsMount(path: path, kind: "nfs", source: "remote:/MountBridge-example"))

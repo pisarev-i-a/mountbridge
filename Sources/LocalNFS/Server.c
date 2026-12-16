@@ -14,13 +14,20 @@
 #include <stdlib.h>
 #include <poll.h>
 #include <locale.h>
+#include "MountLabel.h"
 #include <IOKit/IOKitLib.h>
 #include <IOKit/storage/IOMedia.h>
+
+typedef struct {
+    const char *component;
+    const char *label;
+    char from[MNAMELEN];
+} MountNames;
 
 #define BIT(x) (1U << (x))
 // Encode the public nfs.h XDR mount ABI. Pass the root handle directly to the
 // kernel. No export discovery, mount RPC or credentials in command arguments.
-static int mount_export(Export *e, const char *path, const char *endpoint, const char *from) {
+static int mount_export(Export *e, const char *path, const char *endpoint, const MountNames *names) {
     unsigned char args[4096];
     XDR x = {args, 0, sizeof args, false};
     uint32_t fields = BIT(NFS_MATTR_FLAGS) | BIT(NFS_MATTR_NFS_VERSION) | BIT(NFS_MATTR_LOCK_MODE) |
@@ -49,18 +56,20 @@ static int mount_export(Export *e, const char *path, const char *endpoint, const
     put32(&x, NFS_LOCK_MODE_LOCAL);
     string(&x, "ticotsord");
     handle(&x, e, e->root);
-    // One local server with an empty universal address and one path component.
+    // Finder reads the server and export components as display metadata.
+    // The address stays empty and LOCAL_NFS_PORT carries the Unix socket.
     put32(&x, 1);
     put32(&x, 1);
-    string(&x, "localhost");
+    string(&x, "MountBridge");
     put32(&x, 1);
     string(&x, "");
     put32(&x, 0);
-    put32(&x, 1);
-    string(&x, strrchr(path, '/') + 1);
+    put32(&x, 2);
+    string(&x, names->component);
+    string(&x, names->label);
     put32(&x, 0);
     put32(&x, vfs);
-    string(&x, from);
+    string(&x, names->from);
     string(&x, endpoint);
     if (x.bad) {
         errno = EOVERFLOW;
@@ -144,17 +153,21 @@ static int mounted(const char *path, const char *from) {
     return present;
 }
 static int serve(Export *e, const char *path, int fd, const char *addr) {
-    char from[MNAMELEN];
-    if (snprintf(from, sizeof from, "<%s>:/%s", addr, strrchr(path, '/') + 1) >= (int)sizeof from) {
-        return 1;
-    }
+    // Darwin synthesizes "<socket>:" for AF_LOCAL even with MNTFROM.
+    // Preserve this exact identity for the server and the guard. Finder
+    // uses the last export component for the user-facing volume name.
+    MountNames names = {.component = strrchr(path, '/') + 1, .label = mb_ntfs_label(e->vol)};
+    if (!names.label || !valid_display_label(names.label)) names.label = "NTFS";
+    int len = snprintf(names.from, sizeof names.from, "<%s>:/%s/%s",
+                       addr, names.component, names.label);
+    if (len < 0 || (size_t)len >= sizeof names.from) return 1;
     pid_t child = fork();
     if (child < 0) {
         return 1;
     }
     if (!child) {
         close(fd);
-        if (mount_export(e, path, addr, from)) {
+        if (mount_export(e, path, addr, &names)) {
             perror("MountBridge mount(nfs)");
             _exit(1);
         }
@@ -200,7 +213,7 @@ static int serve(Export *e, const char *path, int fd, const char *addr) {
                 sock[1].fd = client;
             }
         }
-        if (active && (ready == 0 || sock[1].fd < 0) && mounted(path, from) == 0) {
+        if (active && (ready == 0 || sock[1].fd < 0) && mounted(path, names.from) == 0) {
             result = 0;
             break;
         }

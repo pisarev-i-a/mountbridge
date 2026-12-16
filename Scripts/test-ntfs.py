@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,17 @@ def check(value,description):
     assert value,description
     results.append(description)
     print('PASS: '+description,flush=True)
+
+def mounted_source(mount):
+    # Read the kernel mount table. Test only the entry for this temporary image.
+    table = subprocess.check_output(['/sbin/mount'], timeout=10)
+    marker = b' on ' + os.fsencode(mount) + b' (nfs'
+    sources = [line.partition(marker)[0] for line in table.splitlines() if marker in line]
+    assert len(sources) == 1, 'Expected exactly one NFS mount for the test image'
+    expected = rb'</private/tmp/mbnfs\.[a-zA-Z0-9]{12}/nfs>:/' + re.escape(os.fsencode(mount.name)) + b'/MountBridgeTest'
+    assert re.fullmatch(expected, sources[0]), f'Unexpected local NFS source {sources[0]!r}'
+    return sources[0]
+
 
 def verify_protocol(folder, image):
     tools = ROOT / '.build/ntfs-tools'
@@ -183,6 +195,7 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') a
     try:
         attach()
         check(os.path.ismount(mount),'NTFS volume really mounted')
+        local_source = mounted_source(mount) if args.backend == 'nfs' and (payload/'bin/mb-nfs').exists() else None
         data=os.urandom(4*1024*1024+37)
         target=mount/'MountBridge.bin'
         with target.open('wb') as f:f.write(data);f.flush();os.fsync(f.fileno())
@@ -201,6 +214,9 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') a
         result=subprocess.run([probe,str(image)],capture_output=True,text=True,timeout=15)
         check(result.returncode==0,'clean NTFS metadata after ordinary unmount')
         attach(True)
+        if local_source is not None:
+            check(mounted_source(mount) != local_source,
+                  'local NFS mount preserves the volume label and renews the session token on remount')
         check(hashlib.sha256(renamed.read_bytes()).hexdigest()==digest,'data survives read-only remount')
         refused=False
         try:

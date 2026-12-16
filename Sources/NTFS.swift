@@ -5,7 +5,8 @@ import CommonCrypto
 import Security
 import ServiceManagement
 
-let ntfsProtocolVersion = 8
+// Version 9 pairs the helper with the label-aware local NFS driver and guard.
+let ntfsProtocolVersion = 9
 
 enum NTFSCacheMode: String, CaseIterable, Codable, Identifiable {
     case safe
@@ -1040,11 +1041,24 @@ func localNTFSRecord(_ record: MountedFilesystem, path: String) -> Bool {
     // folder, and on a mount whose server died that question never returns.
     guard record.kind == "nfs", record.path == path, let name = path.split(separator: "/").last else { return false }
     if record.source == "127.0.0.1:/" + name { return true }
+    // Darwin publishes the root socket and exact export basename. The new
+    // Finder label, when present, is a single additional UTF-8 component.
     let prefix = "</private/var/run/mbnfs."
-    let suffix = "/nfs>:/" + name
-    guard record.source.hasPrefix(prefix), record.source.hasSuffix(suffix) else { return false }
-    let token = record.source.dropFirst(prefix.count).dropLast(suffix.count)
-    return token.count == 12 && token.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
+    guard record.source.hasPrefix(prefix) else { return false }
+    let endpoint = record.source.dropFirst(prefix.count)
+    let token = endpoint.prefix(12)
+    guard token.count == 12, token.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return false }
+    let export = endpoint.dropFirst(12).utf8
+    let expected = ("/nfs>:/" + name).utf8
+    guard export.starts(with: expected) else { return false }
+    let suffix = export.dropFirst(expected.count)
+    if suffix.isEmpty { return true } // Original socket export without a label.
+    guard suffix.first == 47, name.hasPrefix("MountBridge-"), name.count > "MountBridge-".count,
+          path.utf8.elementsEqual(("/Volumes/" + name).utf8) else { return false }
+    let label = suffix.dropFirst()
+    return (1...96).contains(label.count) && label.first != 32 && label.last != 32
+        && !label.elementsEqual(".".utf8) && !label.elementsEqual("..".utf8)
+        && label.allSatisfy { $0 >= 32 && $0 != 127 && !"/:<>\\".utf8.contains($0) }
 }
 
 func writeAtomically(data: Data, to destinationPath: String, mode: mode_t) -> Bool {

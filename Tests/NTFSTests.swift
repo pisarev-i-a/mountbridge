@@ -149,10 +149,10 @@ import Security
         check(options.contains("norecover") && !options.contains("remove_hiberfile") && !options.contains("force"), "no automatic recovery or hibernation removal")
         check(ntfsLocalMountOptions(uid: 501, readOnly: true).hasSuffix(",ro"), "explicit read-only option")
 
-        // Helper protocol v8 action routing & validation
-        check(ntfsProtocolVersion == 8, "helper protocol distinguishes built-in NFS support")
+        // Helper protocol v9 action routing & validation
+        check(ntfsProtocolVersion == 9, "helper upgrade includes the label-aware driver and guard")
         let statusReply = handle(Request(action: "status", device: "", identity: ""), 501)
-        check(statusReply.protocolVersion == ntfsProtocolVersion && statusReply.backendKind != nil, "helper status reports protocol v8 and backendKind")
+        check(statusReply.protocolVersion == ntfsProtocolVersion && statusReply.backendKind != nil, "helper status reports protocol v9 and backendKind")
         let unsupportedReply = handle(Request(action: "destroyEverything", device: "disk12s1", identity: valid.identity), 501)
         check(!unsupportedReply.ok && unsupportedReply.code == ReplyCode.unsupported, "unknown helper action refused with structured unsupported code")
 
@@ -989,6 +989,35 @@ import Security
         let unixSource = "</private/var/run/mbnfs.AbC123456789/nfs>:/MountBridge-session-123-disk12s1"
         check(localNTFSRecord(MountedFilesystem(path: path, source: unixSource, kind: "nfs", writable: true), path: path),
               "Darwin local socket source matches the exact export")
+        do {
+            let prefix = unixSource + "/"
+            func accepts(_ source: String, kind: String = "nfs") -> Bool {
+                let record = MountedFilesystem(path: path, source: source, kind: kind, writable: true)
+                return localNTFSRecord(record, path: path)
+            }
+            for label in ["A", "Моя музыка", "雪", String(repeating: "💾", count: 24)] {
+                check(accepts(prefix + label), "Finder export accepts labels up to 96 UTF-8 bytes")
+            }
+            let invalid = ["", ".", "..", " A", "A ", "A/B", "A:", "<A", "A>", "A\\B",
+                           "A\0B", "A\nB", "A\u{1f}B", "A\u{7f}B", String(repeating: "é", count: 48) + "x"]
+            for label in invalid {
+                check(!accepts(prefix + label), "Finder export rejects unsafe or oversized labels")
+            }
+            let source = prefix + "MUSIC"
+            for bad in [source.replacingOccurrences(of: "mbnfs.", with: "test-mbnfs."),
+                        source.replacingOccurrences(of: "AbC", with: "Aa"),
+                        source.replacingOccurrences(of: "AbC", with: "AbCD"),
+                        source.replacingOccurrences(of: "AbC", with: "A_C"),
+                        source.replacingOccurrences(of: "AbC", with: "éC"),
+                        source.replacingOccurrences(of: "disk12s1", with: "disk13s1"),
+                        source.replacingOccurrences(of: "/private/var/run/", with: "/private/tmp/"),
+                        source.replacingOccurrences(of: "/nfs>:", with: "/other>:"),
+                        "remote:/MountBridge-session-123-disk12s1/MUSIC",
+                        "127.0.0.1:/MountBridge-session-123-disk12s1/MUSIC"] {
+                check(!accepts(bad), "Finder display name cannot substitute for the root endpoint or exact export")
+            }
+            check(!accepts(source, kind: "smbfs"), "only NFS can advertise the local Finder export")
+        }
         for bad in [unixSource + "x", unixSource.replacingOccurrences(of: "var/run", with: "tmp"),
                     unixSource.replacingOccurrences(of: "AbC", with: "../")] {
             check(!localNTFSRecord(MountedFilesystem(path: path, source: bad, kind: "nfs", writable: true), path: path),
@@ -1289,9 +1318,9 @@ import Security
 
         do {
             let endpoint = "</private/var/run/mbnfs.a1b2c3d4e5f6/nfs>:/MountBridge-CLONED-UUID-1"
-            func confirmed(_ v: Volume?, running: Bool = true, readOnly: Bool = false, local: Bool = true) -> Bool {
+            func confirmed(_ v: Volume?, running: Bool = true, readOnly: Bool = false, source: String? = nil) -> Bool {
                 let path = cloneAReceipt.path
-                let record = MountedFilesystem(path: path, source: local ? endpoint : cloneAReceipt.source,
+                let record = MountedFilesystem(path: path, source: source ?? endpoint,
                                                kind: "nfs", writable: true)
                 return confirmsLocalNTFSStart(cloneA, path: path, record: record, readOnly: readOnly,
                                               backend: NTFSBackendKind.localNFS, live: v, running: running)
@@ -1300,7 +1329,12 @@ import Security
             check(!confirmed(cloneA, running: false), "an exited driver cannot claim a successful mount")
             check(!confirmed(nil) && !confirmed(cloneB), "unplug and clone swaps stop startup confirmation")
             check(!confirmed(cloneA, readOnly: true), "a writable mount cannot confirm a read-only request")
-            check(!confirmed(cloneA, local: false), "a legacy loopback export cannot confirm a Unix server launch")
+            check(!confirmed(cloneA, source: cloneAReceipt.source), "a legacy loopback export cannot confirm a Unix server launch")
+            let finder = endpoint + "/MUSIC"
+            check(confirmed(cloneA, source: finder), "Finder export confirms the same live attachment")
+            check(!confirmed(cloneB, source: finder) && !confirmed(cloneA, running: false, source: finder),
+                  "the label cannot authorize a different attachment or a stopped guard")
+            check(!confirmed(cloneA, source: finder + "/extra"), "the endpoint prefix alone cannot confirm a mount")
         }
 
         let oldMount = MountedFilesystem(path: cloneAReceipt.path, source: cloneAReceipt.source, kind: "nfs", writable: true)

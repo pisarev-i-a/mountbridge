@@ -171,6 +171,10 @@ import Foundation
         release.drain = { _ in Reply(ok: true, message: "delayed") }
         check(releaseNTFSVolume(external, restoreReadOnly: false, ops: release).uncertain == true, "persistent mount table entry prevents false success")
         let actual = MountedFilesystem(path: external.mount, source: "</private/var/run/mbnfs.ABCD12345678/nfs>:/MountBridge-abc", kind: "nfs", writable: true)
+        let finder = MountedFilesystem(path: external.mount, source: actual.source + "/音楽", kind: "nfs", writable: true)
+        let testExport = MountedFilesystem(path: external.mount, source: "</private/tmp/mbnfs.ABCD12345678/nfs>:/MountBridge-abc/音楽", kind: "nfs", writable: true)
+        check(ntfsSetupBlockers([finder]) == [external.mount] && ntfsSetupBlockers([testExport]).isEmpty,
+              "only the root Finder export blocks service replacement")
         let installer = MountedFilesystem(path: external.mount, source: "/dev/disk22", kind: "apfs", writable: false)
         let unrelated = MountedFilesystem(path: external.mount, source: "nas:/MountBridge-abc", kind: "nfs", writable: true)
         let legacy = MountedFilesystem(path: "/Volumes/DiskPilot-abc", source: "127.0.0.1:/DiskPilot-abc", kind: "nfs", writable: true)

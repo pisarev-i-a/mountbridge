@@ -258,6 +258,11 @@ func diskDescription(_ id: String, mounted: [MountedFilesystem]? = nil) -> [Stri
     }
 
     let rawVolume = Volume(result, whole: id)
+    // Report a conflict even if the old export is stale. Never inherit its
+    // path, permissions, or capacity from a UUID match alone.
+    if hasDiskPilotExport(rawVolume, mounted: snapshot) {
+        result["DiskPilotExport"] = true
+    }
     if rawVolume.size > 0, mediaSession != 0,
        let receipt = localNTFSReceipt(id),
        receipt.identity == rawVolume.identity,
@@ -295,6 +300,9 @@ struct Volume: Identifiable, Codable, Equatable {
     var totalCapacity: Int64? = nil
     var availableSpace: Int64? = nil
     var unpartitionedPlaceholder: Bool = false
+    var diskPilotExport: Bool? = nil
+    var hasLegacyExport: Bool { diskPilotExport == true }
+    var canMount: Bool { supported && !locked && !hasLegacyExport }
 
     var ntfs: Bool {
         ["ntfs", "mbntfs"].contains(fs.lowercased()) || (fs.lowercased().contains("macfuse") && mount.hasPrefix("/Volumes/MountBridge-"))
@@ -359,6 +367,9 @@ struct Volume: Identifiable, Codable, Equatable {
     }
 
     var accessLabel: String {
+        if hasLegacyExport {
+            return mounted && accessKnown && readOnly ? "DiskPilot · " + L("access.read_only", "Read-Only") : "DiskPilot"
+        }
         if locked { return L("access.locked", "Locked") }
         if !mounted { return L("access.unmounted", "Not Mounted") }
         if !accessKnown { return L("access.checking", "Checking Access") }
@@ -377,6 +388,7 @@ struct Volume: Identifiable, Codable, Equatable {
         uuid = volUUID.isEmpty ? (d["DiskUUID"] as? String ?? "") : volUUID
         size = (d["TotalSize"] as? NSNumber)?.int64Value ?? (d["DiskSize"] as? NSNumber)?.int64Value ?? 0
         readOnly = !(d["WritableVolume"] as? Bool ?? false)
+        diskPilotExport = d["DiskPilotExport"] as? Bool
         locked = d["Locked"] as? Bool ?? false
         accessKnown = d["MountAccessKnown"] as? Bool ?? false
         internalDisk = d["Internal"] as? Bool ?? true
@@ -453,6 +465,20 @@ func apfsLockedStates(from apfsPlist: [String: Any]?) -> [String: Bool] {
     return states
 }
 
+/// Both discovery paths see a mix of GPT type GUIDs and diskutil names.
+/// Metadata partitions must not become automatic NTFS targets, even when
+/// macOS reports an ordinary filesystem on a recovery partition.
+func isMetadataPartition(_ content: String) -> Bool {
+    let kind = content.uppercased()
+    return kind.contains("RECOVERY") || kind.contains("RESERVED") || [
+        "EFI", "EFI SYSTEM PARTITION", "C12A7328-F81F-11D2-BA4B-00A0C93EC93B",
+        "E3C9E316-0B5C-4DB8-817D-F92DF00215AE", "DE94BBA4-06D1-4D40-A16A-BFD50179D6AC",
+        "APPLE_PARTITION_MAP", "APPLE_DRIVER", "APPLE_DRIVER43", "APPLE_DRIVER_ATA",
+        "APPLE_BOOT", "426F6F74-0000-11AA-AA11-00306543ECAC", "BIOS_BOOT",
+        "21686148-6449-6E6F-744E-656564454649"
+    ].contains(kind)
+}
+
 struct Inventory: Codable {
     var volumes: [Volume]
     var wholes: [String]
@@ -503,7 +529,7 @@ struct Inventory: Codable {
             for part in parts {
                 guard let id = part["DeviceIdentifier"] as? String, validDevice(id) else { continue }
                 let content = part["Content"] as? String ?? ""
-                if content == "EFI" || content.contains("Recovery") || content.contains("Reserved") {
+                if isMetadataPartition(content) {
                     continue
                 }
                 if content == "Apple_APFS" {
@@ -712,7 +738,11 @@ func registryInventory(
         "53746F72-6167-11AA-AA11-00306543ECAC",
     ]
 
-    for root in media where root.whole && validDevice(root.id) {
+    // A recycled device name can be visible twice during hotplug. Defer
+    // ambiguous trees instead of merging siblings or emitting duplicate IDs.
+    let occurrences = Dictionary(grouping: media, by: \.id)
+    for root in media where root.whole && validWholeDisk(root.id) {
+        guard occurrences[root.id]?.count == 1 else { partial = true; continue }
         guard let whole = describe(root.id),
               whole["Internal"] as? Bool == false,
               whole["VirtualOrPhysical"] as? String == "Physical" else {
@@ -720,6 +750,10 @@ func registryInventory(
         }
 
         let parts = media.filter { !$0.whole && $0.id.hasPrefix(root.id + "s") }
+        guard parts.allSatisfy({ validDevice($0.id) && occurrences[$0.id]?.count == 1 }) else {
+            partial = true
+            continue
+        }
         let items = parts.isEmpty ? [root] : parts
         guard !([root] + parts).contains(where: { complex.contains($0.content) }) else {
             partial = true
@@ -738,7 +772,9 @@ func registryInventory(
         // No APFS filesystem or unknown synthetic relationship may enter through
         // a stale partition hint. An absent description postpones the whole disk.
         let descriptions = items.map { describe($0.id) }
-        guard descriptions.allSatisfy({ $0 != nil }) else {
+        guard zip(items, descriptions).allSatisfy({ medium, info in
+            info?["DeviceIdentifier"] as? String == medium.id
+        }) else {
             partial = true
             continue
         }
@@ -758,9 +794,7 @@ func registryInventory(
 
         for (part, info) in zip(items, descriptions) {
             var dict = info!
-            if ["EFI", "C12A7328-F81F-11D2-BA4B-00A0C93EC93B", "E3C9E316-0B5C-4DB8-817D-F92DF00215AE"].contains(part.content)
-                || part.content.contains("Recovery")
-                || part.content.contains("Reserved") {
+            if isMetadataPartition(part.content) {
                 continue
             }
             let partFS = dict["FilesystemType"] as? String ?? ""

@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS 드라이버가 아직 실행 중이므로 다시 마운트가 일시 중단되었습니다.";
 "ntfs.mount.invalid_target" = "NTFS: 드라이브가 변경되었거나 쓰기 접근 대상이 아닙니다.";
 "ntfs.mount.no_token" = "안전한 NTFS 마운트 식별자를 확인할 수 없습니다.";
+"ntfs.legacy.conflict" = "이 볼륨에 대한 DiskPilot 연결이 남아 있습니다. 열려 있는 파일을 닫고 DiskPilot에서 드라이브를 안전하게 추출하세요. DiskPilot을 삭제했다면 작업을 저장하고 Mac을 재시동하세요. 그런 다음 드라이브 목록을 새로 고치세요.";
 "ntfs.mount.path_busy" = "NTFS 마운트 경로가 이미 사용 중입니다. 덮어쓴 항목은 없습니다.";
 "ntfs.mount.preflight_blocked" = "안전 검사에 의해 NTFS 쓰기 접근이 차단되었습니다. %@";
 "ntfs.mount.prepare_failed" = "NTFS 마운트 폴더를 준비할 수 없습니다.";
@@ -355,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\n드라이브가 읽기 전용으로 마운트되었습니다. 파일을 Mac으로 복사할 수 있습니다.";
 "ntfs.mount.ro_helper_ok" = "%@\n헬퍼 드라이버를 통해 NTFS가 읽기 전용으로 마운트되었습니다.";
 "ntfs.mount.ro_unconfirmed" = "%@\n읽기 전용 모드가 확인되지 않아 다시 마운트가 일시 중지되었습니다.";
-"ntfs.permission.denied" = "macOS가 MountBridge NTFS의 드라이브 접근을 거부했습니다. 시스템 설정 → 개인정보 보호 및 보안 → 전체 디스크 접근 권한에서 MountBridge NTFS를 활성화하십시오. 권한이 부여되면 MountBridge이 자동으로 다시 시도합니다.";
+"ntfs.permission.denied" = "macOS가 MountBridge NTFS의 드라이브 접근을 거부했습니다. 시스템 설정 → 개인정보 보호 및 보안 → 전체 디스크 접근 권한에서 MountBridge NTFS를 활성화하십시오. 그런 다음 MountBridge에서 드라이브 목록을 새로 고치고 ‘쓰기 활성화’를 선택하십시오.";
 "ntfs.preflight.busy" = "볼륨이 현재 사용 중이거나 검증할 수 없는 상태입니다. 드라이브를 사용 중인 앱을 닫고 다시 시도하십시오.";
 "ntfs.preflight.dirty" = "Windows가 이 NTFS 볼륨에 검사를 표시했습니다. 드라이브를 Windows에 연결하고 chkdsk를 실행한 후 안전하게 추출하십시오.";
 "ntfs.preflight.fast_startup" = "Windows 빠른 시작 기능으로 인해 이 볼륨의 쓰기가 잠겨 있습니다. Windows를 재시작하거나 빠른 시작을 비활성화한 후 완전히 종료하십시오.";
@@ -415,7 +416,7 @@
 "onboarding.step3.inst1" = "1. \"서비스 보기\"를 클릭하여 Finder에서 MountBridge NTFS.app을 찾습니다.";
 "onboarding.step3.inst2" = "2. \"전체 디스크 접근 권한 열기\"를 클릭하여 개인정보 보호 및 보안 설정을 엽니다.";
 "onboarding.step3.inst3" = "3. MountBridge NTFS.app 아이콘을 목록으로 드래그하고 스위치를 켭니다.";
-"onboarding.step3.live_granted" = "NTFS 서비스 준비 완료 — 전체 디스크 접근 권한 활성";
+"onboarding.step3.live_granted" = "NTFS 쓰기 드라이버가 준비되었습니다. 각 볼륨의 접근 권한을 개별적으로 확인합니다.";
 "onboarding.step3.live_not_running" = "전체 디스크 접근 권한을 확인하려면 2단계에서 백그라운드 서비스를 시작하거나 설치하십시오.";
 "onboarding.step3.live_service_ready" = "백그라운드 서비스가 활성화되었습니다. macOS가 외장 드라이브에 직접 접근할 수 있도록 아래에서 전체 디스크 접근 권한을 부여하십시오.";
 "onboarding.step3.live_waiting" = "전체 디스크 접근 권한 대기 중… 상태가 자동으로 업데이트됩니다.";
@@ -629,7 +630,7 @@
 "ui.notif.eject_ok.title" = "안전하게 분리 가능";
 "ui.notif.format_fail.title" = "포맷 실패";
 "ui.notif.format_ok.title" = "드라이브 포맷 완료";
-"ui.ntfs_sheet.fda_hint" = "시스템 설정 → 개인정보 보호 및 보안 → 전체 디스크 접근 권한을 열고 MountBridge NTFS를 목록으로 드래그하여 활성화하십시오. MountBridge이 자동으로 다시 시도합니다.";
+"ui.ntfs_sheet.fda_hint" = "시스템 설정 → 개인정보 보호 및 보안 → 전체 디스크 접근 권한을 열고 MountBridge NTFS를 목록으로 드래그하여 활성화하십시오. 그런 다음 MountBridge에서 드라이브 목록을 새로 고치고 ‘쓰기 활성화’를 선택하십시오.";
 "ui.ntfs_sheet.overview" = "드라이브가 안전성 검사를 통과하고 \"읽기 및 쓰기\"가 표시되면 쓰기 접근이 자동으로 활성화됩니다. 쓰기를 활성화하기 전에 MountBridge은 파일을 수정하지 않고 볼륨 상태를 검증합니다.";
 "ui.ntfs_sheet.safety" = "MountBridge은 볼륨 무결성, 보류 중인 Windows 저널 및 최대 절전 상태를 확인합니다. 중단된 Windows 세션은 롤백 지원과 함께 복구되며, 최대 절전 상태이거나 chkdsk 플래그가 설정된 드라이브는 읽기 전용으로 유지됩니다.";
 "ui.ntfs_sheet.subtitle" = "Windows NTFS 드라이브의 안전한 읽기, 쓰기 및 포맷";
@@ -671,3 +672,12 @@
 "volume.format_unrecognized" = "인식할 수 없는 포맷";
 "volume.linux_driver_needed" = "Linux · 드라이버 필요";
 "volume.no_data_partitions" = "데이터 파티션 없음";
+"ui.ntfs.auto_mode" = "NTFS 자동 마운트";
+"ui.ntfs.this_session" = "이 세션에서만";
+"ui.ntfs.manual" = "수동";
+"ui.ntfs.unmount" = "볼륨 마운트 해제";
+"maintenance.legacy.title" = "DiskPilot 연결로 인해 이 볼륨을 사용할 수 없습니다";
+"maintenance.legacy.detail" = "연결이 충돌하고 있습니다. 확인된 NTFS 오류는 없습니다.";
+"maintenance.legacy.rec" = "열려 있는 파일을 닫고 DiskPilot에서 드라이브를 안전하게 추출하세요. DiskPilot을 삭제했다면 작업을 저장하고 Mac을 재시동하세요. 그런 다음 드라이브 목록을 새로 고치세요.";
+"ui.button.drive_diagnostics" = "드라이브 진단…";
+"maintenance_ui.drive_diagnostics" = "드라이브 진단";

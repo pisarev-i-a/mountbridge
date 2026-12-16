@@ -27,7 +27,20 @@ struct HealthReport: Codable, Equatable {
 }
 
 func repairSupported(_ v: Volume) -> Bool {
-    !v.internalDisk && !v.locked && !v.ntfs && ["apfs", "hfs", "exfat", "msdos"].contains(v.fs.lowercased())
+    !v.hasLegacyExport && !v.internalDisk && !v.locked && !v.ntfs
+        && ["apfs", "hfs", "exfat", "msdos"].contains(v.fs.lowercased())
+}
+
+/// A stale export can fail even while the current native read-only mount
+/// works. Do not infer a filesystem or hardware diagnosis from that conflict.
+func diskPilotConflictReport(_ v: Volume) -> HealthReport {
+    HealthReport(
+        identity: v.identity,
+        kind: .blocked,
+        title: L("maintenance.legacy.title", "DiskPilot connection is blocking this volume"),
+        detail: L("maintenance.legacy.detail", "This is a connection conflict. No NTFS errors have been confirmed."),
+        recommendation: L("maintenance.legacy.rec", "Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.")
+    )
 }
 
 func hardwareFailing(_ info: [String: Any]) -> Bool {
@@ -49,6 +62,7 @@ func localizedSMARTStatus(_ raw: String?) -> String {
 }
 
 func overview(_ v: Volume, info: [String: Any], issue: String = "") -> HealthReport {
+    if v.hasLegacyExport { return diskPilotConflictReport(v) }
     let rawSmart = info["SMARTStatus"] as? String
     let smart = rawSmart ?? "Not Supported"
     let localizedSmart = localizedSMARTStatus(rawSmart)
@@ -89,11 +103,11 @@ func overview(_ v: Volume, info: [String: Any], issue: String = "") -> HealthRep
     }
 
     if v.ntfs {
-        var extra = [v.accessLabel]
+        var extra = [String]()
         if !v.schemeLabel.isEmpty {
             extra.append(L("maintenance.ntfs.scheme", "scheme %@", v.schemeLabel))
         }
-        if v.mounted && v.mount.hasPrefix("/Volumes/MountBridge-") {
+        if v.mounted && v.accessKnown && !v.readOnly && isValidNTFSMountPath(v.mount, for: v) {
             extra.append(L("maintenance.ntfs.bridge", "MountBridge NTFS write access active"))
         }
         extra.append(smartDetail)
@@ -101,8 +115,8 @@ func overview(_ v: Volume, info: [String: Any], issue: String = "") -> HealthRep
             + (issue.isEmpty ? "" : L("maintenance.overview.last_event", "\nLatest event: %@", issue))
         return HealthReport(
             identity: v.identity,
-            kind: .unsupported,
-            title: L("maintenance.ntfs.title", "NTFS: check and repair filesystem on Windows"),
+            kind: .overview,
+            title: "NTFS · " + v.accessLabel,
             detail: detail,
             recommendation: L("maintenance.ntfs.rec", "MountBridge automatically replays pending Windows journals (with an undo journal) and clears empty damaged journals. If chkdsk is required, hibernation is active, or structural errors exist, back up readable files and run chkdsk on Windows.")
         )
@@ -245,6 +259,7 @@ struct MaintenanceEnvironment {
 }
 
 func maintenanceOutcome(_ v: Volume, result: CommandResult, repaired: Bool = false) -> HealthReport {
+    if v.hasLegacyExport { return diskPilotConflictReport(v) }
     let text = result.text.lowercased()
     if result.timedOut {
         return HealthReport(
@@ -340,12 +355,26 @@ func maintainVolume(
         )
     }
 
-    guard let validated = env.validate(v) else {
+    func attachment() -> Volume? {
+        guard let live = env.validate(v), live.identity == v.identity, live.whole == v.whole else { return nil }
+        return live
+    }
+    if v.hasLegacyExport { return diskPilotConflictReport(v) }
+    guard let validated = attachment() else {
         return blocked(L("maintenance.blocked.ineligible", "Drive changed, is locked, or does not support this check."))
     }
-    let current = validated.fs.isEmpty && !validated.unpartitionedPlaceholder
-        ? enrichFilesystemType(validated, volumeInfo: env.volumeInfo(validated))
-        : validated
+    if validated.hasLegacyExport { return diskPilotConflictReport(validated) }
+    let current: Volume
+    if validated.fs.isEmpty && !validated.unpartitionedPlaceholder {
+        let details = env.volumeInfo(validated)
+        guard let refreshed = attachment() else {
+            return blocked(L("maintenance.blocked.ineligible", "Drive changed, is locked, or does not support this check."))
+        }
+        if refreshed.hasLegacyExport { return diskPilotConflictReport(refreshed) }
+        current = enrichFilesystemType(refreshed, volumeInfo: details)
+    } else {
+        current = validated
+    }
     guard repairSupported(current) else {
         return blocked(L("maintenance.blocked.ineligible", "Drive changed, is locked, or does not support this check."))
     }
@@ -354,7 +383,18 @@ func maintainVolume(
             return blocked(L("maintenance.blocked.approval", "Repair requires a fresh verification result and explicit acknowledgement of data loss risk."))
         }
     }
-    guard let info = env.info(current) else {
+    let hardware = env.info(current)
+    // diskutil info can take seconds. Never use a previous diagnosis or
+    // approval if another driver acquired this attachment while waiting.
+    guard let checked = attachment() else {
+        return blocked(L("maintenance.blocked.changed_or_log", "Drive changed or log file could not be created."))
+    }
+    if checked.hasLegacyExport { return diskPilotConflictReport(checked) }
+    guard !checked.internalDisk, !checked.locked,
+          (checked.fs.isEmpty && validated.fs.isEmpty) || checked.fs.lowercased() == current.fs.lowercased() else {
+        return blocked(L("maintenance.blocked.ineligible", "Drive changed, is locked, or does not support this check."))
+    }
+    guard let info = hardware else {
         return blocked(L("maintenance.blocked.no_info", "Could not inspect hardware status."))
     }
     if hardwareFailing(info) {
@@ -363,7 +403,7 @@ func maintainVolume(
     if repair && info["WritableMedia"] as? Bool != true {
         return blocked(L("maintenance.blocked.read_only", "Media is write-protected or writable status was not confirmed. Repair was not started."))
     }
-    guard env.validate(v) != nil, let log = env.makeLog(repair ? "repair" : "verify") else {
+    guard let log = env.makeLog(repair ? "repair" : "verify") else {
         return blocked(L("maintenance.blocked.changed_or_log", "Drive changed or log file could not be created."))
     }
 
@@ -373,7 +413,8 @@ func maintainVolume(
             : L("maintenance.progress.verifying", "macOS is verifying the filesystem. File access may pause briefly.")
     )
     let result = env.command([repair ? "repairVolume" : "verifyVolume", current.id], log, progress)
-    var report = maintenanceOutcome(v, result: result)
+    let after = attachment()
+    var report = maintenanceOutcome(after ?? v, result: result)
     report.logPath = log.path
     if (info["WritableMedia"] as? Bool) == false {
         report.mediaReadOnly = true
@@ -382,7 +423,7 @@ func maintainVolume(
     guard result.code == 0, !result.timedOut, report.kind == .verified else {
         return report
     }
-    guard env.validate(v) != nil else {
+    guard after != nil else {
         report.kind = .uncertain
         report.title = L("maintenance.changed_after.title", "Drive changed after operation")
         report.recommendation = L("maintenance.changed_after.rec", "Safe state is not confirmed. Refresh the disk list.")
@@ -397,10 +438,11 @@ func maintainVolume(
         }
         progress(L("maintenance.progress.reverify", "Repair finished. Running an independent re-verification…"))
         let verification = env.command(["verifyVolume", current.id], verificationLog, progress)
-        report = maintenanceOutcome(v, result: verification, repaired: true)
+        let final = attachment()
+        report = maintenanceOutcome(final ?? v, result: verification, repaired: true)
         report.logPath = verificationLog.path
         report.repairLogPath = log.path
-        if env.validate(v) == nil {
+        if final == nil {
             report.kind = .uncertain
             report.title = L("maintenance.after_repair_changed.title", "Device changed; result not confirmed")
         }

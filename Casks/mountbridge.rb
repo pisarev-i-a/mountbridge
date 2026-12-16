@@ -45,30 +45,15 @@ cask "mountbridge" do
       ]
 
   caveats <<~EOS
-    First launch (ad-hoc build on macOS 15+):
-      Verify the downloaded DMG against SHA256SUMS.txt from the GitHub release before
-      clearing quarantine:
-        shasum -a 256 -c SHA256SUMS.txt
-      Then, if macOS Gatekeeper blocks the first launch, open System Settings →
-      Privacy & Security → Open Anyway, or run:
-        xattr -dr com.apple.quarantine /Applications/MountBridge.app
+    This cask installs the stable MountBridge 1.0.0 release. It supports
+    macOS read-only NTFS access and does not include the local NFSv3 server.
 
-    Works immediately out of the box:
-      Safe multi-partition ejection, sleep auto-eject & wake remount,
-      .DS_Store / ._* cleanup, external disk formatting (including NTFS),
-      filesystem verification/repair, cross-disk file rescue, and read-only NTFS.
+    MountBridge 1.1.0 adds built-in NTFS write support. For that version,
+    install the matching official release in /Applications and open Set Up NTFS.
+    Approve the helper installation and grant Full Disk Access if macOS asks.
 
-    NTFS write access:
-      • macOS 15.4+: Requires a Developer ID signed build with Apple's
-        com.apple.developer.fskit.fsmodule entitlement to activate the embedded
-        pure-GPLv3+ MountBridgeNTFS.appex extension in System Settings → General →
-        Login Items & Extensions → File System Extensions.
-      • macOS 14+ (private local build): Build from source with --bundle-local-fuset
-        and install FUSE-T separately (brew install --cask fuse-t; third-party
-        non-commercial license).
-
-    If you install the privileged NTFS helper service, grant Full Disk Access to
-    "/Library/PrivilegedHelperTools/local.mountbridge/MountBridge NTFS.app" in:
-      System Settings → Privacy & Security → Full Disk Access
+    Safely eject managed volumes before updating or removing MountBridge.
+    After a fresh install of 1.1.0, use Enable Write on the volume card or
+    configure automatic mounting in Settings.
   EOS
 end

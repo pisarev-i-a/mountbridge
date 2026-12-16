@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS-drivrutinen körs fortfarande; återmontering pausad.";
 "ntfs.mount.invalid_target" = "NTFS: enheten ändrades eller uppfyller inte kraven för skrivåtkomst.";
 "ntfs.mount.no_token" = "Kunde inte verifiera en säker identifierare för NTFS-montering.";
+"ntfs.legacy.conflict" = "DiskPilot har fortfarande en anslutning till den här volymen. Stäng öppna filer och mata ut disken säkert i DiskPilot. Om du har tagit bort DiskPilot sparar du ditt arbete och startar om datorn. Uppdatera sedan listan över enheter.";
 "ntfs.mount.path_busy" = "NTFS-monteringssökvägen används redan; ingenting skrevs över.";
 "ntfs.mount.preflight_blocked" = "NTFS-skrivåtkomst blockerades av säkerhetskontrollen. %@";
 "ntfs.mount.prepare_failed" = "Kunde inte förbereda mappen för NTFS-montering.";
@@ -355,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nEnheten monterades endast för läsning; du kan kopiera filer till din Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS monterades endast för läsning via hjälpdrivrutinen.";
 "ntfs.mount.ro_unconfirmed" = "%@\nLäsläget kunde inte bekräftas; återmontering pausad.";
-"ntfs.permission.denied" = "macOS nekade MountBridge NTFS åtkomst till enheten. Aktivera Full skivåtkomst för MountBridge NTFS i Systeminställningar → Integritet och säkerhet → Full skivåtkomst. MountBridge försöker automatiskt igen när behörigheten har beviljats.";
+"ntfs.permission.denied" = "macOS nekade MountBridge NTFS åtkomst till enheten. Aktivera Full skivåtkomst för MountBridge NTFS i Systeminställningar → Integritet och säkerhet → Full skivåtkomst. Uppdatera sedan listan över enheter i MountBridge och välj ”Aktivera skrivning”.";
 "ntfs.preflight.busy" = "Volymen används för närvarande eller är otillgänglig för verifiering. Stäng appar som använder enheten och försök igen.";
 "ntfs.preflight.dirty" = "Windows har markerat den här NTFS-volymen för kontroll. Anslut enheten till Windows, kör chkdsk och mata ut den säkert.";
 "ntfs.preflight.fast_startup" = "Snabbstart i Windows lämnade den här volymen skrivlåst. Starta om Windows eller avaktivera Snabbstart och stäng sedan av datorn helt.";
@@ -415,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Klicka på ”Visa tjänst” för att hitta MountBridge NTFS.app i Finder.";
 "onboarding.step3.inst2" = "2. Klicka på ”Öppna Full skivåtkomst” för att öppna inställningarna för Integritet och säkerhet.";
 "onboarding.step3.inst3" = "3. Dra symbolen MountBridge NTFS.app till listan och slå på reglaget.";
-"onboarding.step3.live_granted" = "NTFS-tjänst redo — Full skivåtkomst aktiv";
+"onboarding.step3.live_granted" = "Skrivdrivrutinen för NTFS är klar. Åtkomsten kontrolleras separat för varje volym.";
 "onboarding.step3.live_not_running" = "Starta eller installera bakgrundstjänsten i steg 2 för att verifiera Full skivåtkomst.";
 "onboarding.step3.live_service_ready" = "Bakgrundstjänsten är aktiv. Bevilja Full skivåtkomst nedan så att macOS tillåter direkt åtkomst till externa enheter.";
 "onboarding.step3.live_waiting" = "Väntar på Full skivåtkomst… Status uppdateras automatiskt.";
@@ -629,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Säkert att koppla ur";
 "ui.notif.format_fail.title" = "Formateringen misslyckades";
 "ui.notif.format_ok.title" = "Enheten har formaterats";
-"ui.ntfs_sheet.fda_hint" = "Öppna Systeminställningar → Integritet och säkerhet → Full skivåtkomst, dra MountBridge NTFS till listan och aktivera den. MountBridge försöker automatiskt igen.";
+"ui.ntfs_sheet.fda_hint" = "Öppna Systeminställningar → Integritet och säkerhet → Full skivåtkomst, dra MountBridge NTFS till listan och aktivera den. Uppdatera sedan listan över enheter i MountBridge och välj ”Aktivera skrivning”.";
 "ui.ntfs_sheet.overview" = "Skrivåtkomst aktiveras automatiskt så snart en enhet klarar säkerhetskontrollerna och visar ”Läsa och skriva”. Innan skrivning aktiveras verifierar MountBridge volymens hälsa utan att ändra dina filer.";
 "ui.ntfs_sheet.safety" = "MountBridge kontrollerar volymens integritet, väntande Windows-journaler och vilolägesstatus. Avbrutna Windows-sessioner återställs med stöd för ångring, medan enheter i viloläge eller flaggade för chkdsk förblir skrivskyddade.";
 "ui.ntfs_sheet.subtitle" = "Säker läsning, skrivning och formatering för Windows NTFS-enheter";
@@ -671,3 +672,12 @@
 "volume.format_unrecognized" = "Okänt format";
 "volume.linux_driver_needed" = "Linux · drivrutin krävs";
 "volume.no_data_partitions" = "Inga datapartitioner";
+"ui.ntfs.auto_mode" = "Automatisk montering av NTFS";
+"ui.ntfs.this_session" = "Endast i den här sessionen";
+"ui.ntfs.manual" = "Manuellt";
+"ui.ntfs.unmount" = "Avmontera volym";
+"maintenance.legacy.title" = "En DiskPilot-anslutning blockerar den här volymen";
+"maintenance.legacy.detail" = "Det finns en konflikt mellan anslutningarna. Inga NTFS-fel har bekräftats.";
+"maintenance.legacy.rec" = "Stäng öppna filer och mata ut disken säkert i DiskPilot. Om du har tagit bort DiskPilot sparar du ditt arbete och startar om datorn. Uppdatera sedan listan över enheter.";
+"ui.button.drive_diagnostics" = "Diskdiagnostik…";
+"maintenance_ui.drive_diagnostics" = "Diskdiagnostik";

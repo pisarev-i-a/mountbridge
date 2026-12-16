@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS-ajuri on edelleen käynnissä; uudelleenliitos keskeytetty.";
 "ntfs.mount.invalid_target" = "NTFS: levy muuttui tai ei sovellu kirjoitusoikeudelle.";
 "ntfs.mount.no_token" = "Turvallista NTFS-liitostunnistetta ei voitu varmistaa.";
+"ntfs.legacy.conflict" = "DiskPilotilla on yhä yhteys tähän taltioon. Sulje avoimet tiedostot ja poista levy turvallisesti DiskPilotissa. Jos olet poistanut DiskPilotin, tallenna työsi ja käynnistä Mac uudelleen. Päivitä sitten levyluettelo.";
 "ntfs.mount.path_busy" = "NTFS-liitospolku on jo käytössä; mitään ei ylikirjoitettu.";
 "ntfs.mount.preflight_blocked" = "Turvatarkistus esti NTFS-kirjoitusoikeuden. %@";
 "ntfs.mount.prepare_failed" = "NTFS-liitoskansion valmistelu epäonnistui.";
@@ -355,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nLevy liitettiin vain lukutilassa; voit kopioida tiedostoja Macillesi.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS liitettiin vain lukutilassa apuajurilla.";
 "ntfs.mount.ro_unconfirmed" = "%@\nVain luku -tilaa ei vahvistettu; uudelleenliitos keskeytetty.";
-"ntfs.permission.denied" = "macOS esti MountBridge NTFS:n pääsyn levylle. Ota käyttöön Levyn täysi käyttöoikeus MountBridge NTFS:lle kohdassa Järjestelmäasetukset → Tietosuoja ja suojaus → Levyn täysi käyttöoikeus. MountBridge yrittää automaattisesti uudelleen, kun oikeus on myönnetty.";
+"ntfs.permission.denied" = "macOS esti MountBridge NTFS:n pääsyn levylle. Ota käyttöön Levyn täysi käyttöoikeus MountBridge NTFS:lle kohdassa Järjestelmäasetukset → Tietosuoja ja suojaus → Levyn täysi käyttöoikeus. Päivitä sitten levyluettelo MountBridgessä ja valitse ”Salli kirjoitus”.";
 "ntfs.preflight.busy" = "Taltio on parhaillaan käytössä tai ei ole käytettävissä tarkistukseen. Sulje levyä käyttävät apit ja yritä uudelleen.";
 "ntfs.preflight.dirty" = "Windows on merkinnyt tämän NTFS-taltion tarkistettavaksi. Yhdistä levy Windowsiin, suorita chkdsk ja poista levy turvallisesti.";
 "ntfs.preflight.fast_startup" = "Windowsin Pikakäynnistys jätti tämän taltion kirjoituslukituksi. Käynnistä Windows uudelleen tai poista Pikakäynnistys käytöstä ja sammuta sitten tietokone kokonaan.";
@@ -415,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Osoita ”Näytä palvelu” löytääksesi MountBridge NTFS.app -kohteen Finderissa.";
 "onboarding.step3.inst2" = "2. Avaa Tietosuoja ja suojaus -asetukset osoittamalla ”Avaa Levyn täysi käyttöoikeus”.";
 "onboarding.step3.inst3" = "3. Vedä MountBridge NTFS.app -kuvake luetteloon ja laita sen kytkin päälle.";
-"onboarding.step3.live_granted" = "NTFS-palvelu valmis — Levyn täysi käyttöoikeus aktiivinen";
+"onboarding.step3.live_granted" = "NTFS-kirjoitusajuri on valmis. Käyttöoikeus tarkistetaan erikseen jokaiselle taltiolle.";
 "onboarding.step3.live_not_running" = "Käynnistä tai asenna taustapalvelu vaiheessa 2 vahvistaaksesi Levyn täyden käyttöoikeuden.";
 "onboarding.step3.live_service_ready" = "Taustapalvelu on aktiivinen. Myönnä Levyn täysi käyttöoikeus alla, jotta macOS sallii suoran pääsyn ulkoisille levyille.";
 "onboarding.step3.live_waiting" = "Odotetaan Levyn täyttä käyttöoikeutta… Tila päivittyy automaattisesti.";
@@ -629,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Turvallista irrottaa";
 "ui.notif.format_fail.title" = "Alustus epäonnistui";
 "ui.notif.format_ok.title" = "Levy alustettu";
-"ui.ntfs_sheet.fda_hint" = "Avaa Järjestelmäasetukset → Tietosuoja ja suojaus → Levyn täysi käyttöoikeus, vedä MountBridge NTFS luetteloon ja laita se päälle. MountBridge yrittää automaattisesti uudelleen.";
+"ui.ntfs_sheet.fda_hint" = "Avaa Järjestelmäasetukset → Tietosuoja ja suojaus → Levyn täysi käyttöoikeus, vedä MountBridge NTFS luetteloon ja laita se päälle. Päivitä sitten levyluettelo MountBridgessä ja valitse ”Salli kirjoitus”.";
 "ui.ntfs_sheet.overview" = "Kirjoitusoikeus otetaan automaattisesti käyttöön, kun levy läpäisee turvatarkistukset ja näyttää tilan ”Luku ja kirjoitus”. Ennen kirjoituksen sallimista MountBridge tarkistaa taltion kunnon muuttamatta tiedostojasi.";
 "ui.ntfs_sheet.safety" = "MountBridge tarkistaa taltion eheyden, odottavat Windows-lokit ja horrostilan. Keskeytyneet Windows-istunnot palautetaan kumoustuen avulla, kun taas horrostilassa olevat tai chkdsk-merkityt levyt pysyvät vain lukutilassa.";
 "ui.ntfs_sheet.subtitle" = "Windows NTFS -levyjen turvallinen luku, kirjoitus ja alustus";
@@ -671,3 +672,12 @@
 "volume.format_unrecognized" = "Tunnistamaton muoto";
 "volume.linux_driver_needed" = "Linux · ajuri vaaditaan";
 "volume.no_data_partitions" = "Ei dataosioita";
+"ui.ntfs.auto_mode" = "NTFS:n automaattinen liittäminen";
+"ui.ntfs.this_session" = "Vain tässä istunnossa";
+"ui.ntfs.manual" = "Manuaalisesti";
+"ui.ntfs.unmount" = "Irrota taltio";
+"maintenance.legacy.title" = "DiskPilot-yhteys estää tämän taltion käytön";
+"maintenance.legacy.detail" = "Yhteydet ovat ristiriidassa. NTFS-virheitä ei ole vahvistettu.";
+"maintenance.legacy.rec" = "Sulje avoimet tiedostot ja poista levy turvallisesti DiskPilotissa. Jos olet poistanut DiskPilotin, tallenna työsi ja käynnistä Mac uudelleen. Päivitä sitten levyluettelo.";
+"ui.button.drive_diagnostics" = "Levyn diagnostiikka…";
+"maintenance_ui.drive_diagnostics" = "Levyn diagnostiikka";

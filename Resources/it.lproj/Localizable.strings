@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nIl driver NTFS è ancora in esecuzione; riattivazione in pausa.";
 "ntfs.mount.invalid_target" = "NTFS: il disco è cambiato o non è idoneo all’accesso in scrittura.";
 "ntfs.mount.no_token" = "Impossibile verificare un identificatore sicuro di attivazione NTFS.";
+"ntfs.legacy.conflict" = "DiskPilot ha ancora una connessione a questo volume. Chiudi i file aperti ed espelli il disco in modo sicuro da DiskPilot. Se hai rimosso DiskPilot, salva il lavoro e riavvia il Mac. Poi aggiorna l’elenco dei dischi.";
 "ntfs.mount.path_busy" = "Il percorso di attivazione NTFS è già in uso; nulla è stato sovrascritto.";
 "ntfs.mount.preflight_blocked" = "L’accesso in scrittura NTFS è stato bloccato dal controllo di sicurezza. %@";
 "ntfs.mount.prepare_failed" = "Impossibile preparare la cartella di attivazione NTFS.";
@@ -355,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDisco attivato in sola lettura; puoi copiare file sul tuo Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS attivato in sola lettura tramite il driver helper.";
 "ntfs.mount.ro_unconfirmed" = "%@\nModalità sola lettura non confermata; riattivazione in pausa.";
-"ntfs.permission.denied" = "macOS ha negato a MountBridge NTFS l’accesso al disco. Abilita Accesso completo al disco per MountBridge NTFS in Impostazioni di Sistema → Privacy e sicurezza → Accesso completo al disco. MountBridge riproverà automaticamente appena concesso.";
+"ntfs.permission.denied" = "macOS ha negato a MountBridge NTFS l’accesso al disco. Abilita Accesso completo al disco per MountBridge NTFS in Impostazioni di Sistema → Privacy e sicurezza → Accesso completo al disco. Poi aggiorna l’elenco dei dischi in MountBridge e scegli “Abilita scrittura”.";
 "ntfs.preflight.busy" = "Il volume è attualmente in uso o non disponibile per la verifica. Chiudi le app che usano il disco e riprova.";
 "ntfs.preflight.dirty" = "Windows ha contrassegnato questo volume NTFS per il controllo. Collega il disco a Windows, esegui chkdsk ed espellilo in sicurezza.";
 "ntfs.preflight.fast_startup" = "Avvio rapido di Windows ha lasciato questo volume bloccato in scrittura. Riavvia Windows o disabilita Avvio rapido, quindi arresta completamente Windows.";
@@ -415,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Fai clic su \"Mostra servizio\" per individuare MountBridge NTFS.app nel Finder.";
 "onboarding.step3.inst2" = "2. Fai clic su \"Apri Accesso completo al disco\" per aprire le impostazioni Privacy e sicurezza.";
 "onboarding.step3.inst3" = "3. Trascina l’icona MountBridge NTFS.app nell’elenco e attiva il relativo interruttore.";
-"onboarding.step3.live_granted" = "Servizio NTFS pronto — Accesso completo al disco attivo";
+"onboarding.step3.live_granted" = "Il driver di scrittura NTFS è pronto. L’accesso viene verificato separatamente per ogni volume.";
 "onboarding.step3.live_not_running" = "Avvia o installa il Servizio in background al Passaggio 2 per verificare Accesso completo al disco.";
 "onboarding.step3.live_service_ready" = "Il servizio in background è attivo. Concedi Accesso completo al disco qui sotto affinché macOS consenta l’accesso diretto ai dischi esterni.";
 "onboarding.step3.live_waiting" = "In attesa di Accesso completo al disco… Lo stato si aggiorna automaticamente.";
@@ -629,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Sicuro scollegare";
 "ui.notif.format_fail.title" = "Formattazione non riuscita";
 "ui.notif.format_ok.title" = "Disco formattato";
-"ui.ntfs_sheet.fda_hint" = "Apri Impostazioni di Sistema → Privacy e sicurezza → Accesso completo al disco, trascina MountBridge NTFS nell’elenco e abilitalo. MountBridge riproverà automaticamente.";
+"ui.ntfs_sheet.fda_hint" = "Apri Impostazioni di Sistema → Privacy e sicurezza → Accesso completo al disco, trascina MountBridge NTFS nell’elenco e abilitalo. Poi aggiorna l’elenco dei dischi in MountBridge e scegli “Abilita scrittura”.";
 "ui.ntfs_sheet.overview" = "L’accesso in scrittura viene abilitato automaticamente appena il disco supera i controlli di sicurezza e mostra \"Lettura e scrittura\". Prima di abilitare la scrittura, MountBridge verifica l’integrità del volume senza modificare i tuoi file.";
 "ui.ntfs_sheet.safety" = "MountBridge controlla lo stato pulito del volume, i journal Windows in sospeso e lo stato di ibernazione. Le sessioni Windows interrotte vengono ripristinate con supporto di rollback, mentre i dischi ibernati o contrassegnati per chkdsk restano in sola lettura.";
 "ui.ntfs_sheet.subtitle" = "Lettura, scrittura e formattazione sicure per dischi Windows NTFS";
@@ -671,3 +672,12 @@
 "volume.format_unrecognized" = "Formato non riconosciuto";
 "volume.linux_driver_needed" = "Linux · driver richiesto";
 "volume.no_data_partitions" = "Nessuna partizione dati";
+"ui.ntfs.auto_mode" = "Attivazione automatica NTFS";
+"ui.ntfs.this_session" = "Solo per questa sessione";
+"ui.ntfs.manual" = "Manuale";
+"ui.ntfs.unmount" = "Disattiva volume";
+"maintenance.legacy.title" = "Una connessione di DiskPilot blocca questo volume";
+"maintenance.legacy.detail" = "C’è un conflitto tra connessioni. Non sono stati confermati errori NTFS.";
+"maintenance.legacy.rec" = "Chiudi i file aperti ed espelli il disco in modo sicuro da DiskPilot. Se hai rimosso DiskPilot, salva il lavoro e riavvia il Mac. Poi aggiorna l’elenco dei dischi.";
+"ui.button.drive_diagnostics" = "Diagnostica…";
+"maintenance_ui.drive_diagnostics" = "Diagnostica disco";

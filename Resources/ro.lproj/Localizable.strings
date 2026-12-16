@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nDriverul NTFS încă rulează; remontarea este în pauză.";
 "ntfs.mount.invalid_target" = "NTFS: discul s-a modificat sau nu este eligibil pentru acces de scriere.";
 "ntfs.mount.no_token" = "Nu s-a putut verifica un identificator sigur de montare NTFS.";
+"ntfs.legacy.conflict" = "DiskPilot are încă o conexiune la acest volum. Închideți fișierele deschise și ejectați discul în siguranță din DiskPilot. Dacă ați dezinstalat DiskPilot, salvați-vă lucrul și reporniți Mac-ul. Apoi actualizați lista discurilor.";
 "ntfs.mount.path_busy" = "Calea de montare NTFS este deja în uz; nimic nu a fost suprascris.";
 "ntfs.mount.preflight_blocked" = "Accesul de scriere NTFS a fost blocat de verificarea de siguranță. %@";
 "ntfs.mount.prepare_failed" = "Nu s-a putut pregăti dosarul de montare NTFS.";
@@ -355,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDiscul a fost montat doar pentru citire; puteți copia fișiere pe Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS a fost montat doar pentru citire prin driverul auxiliar.";
 "ntfs.mount.ro_unconfirmed" = "%@\nModul doar citire nu a fost confirmat; remontarea este în pauză.";
-"ntfs.permission.denied" = "macOS a refuzat accesul MountBridge NTFS la disc. Activați Acces complet pe disc pentru MountBridge NTFS în Configurări sistem → Intimitate și securitate → Acces complet pe disc. MountBridge va reîncerca automat odată acordat accesul.";
+"ntfs.permission.denied" = "macOS a refuzat accesul MountBridge NTFS la disc. Activați Acces complet pe disc pentru MountBridge NTFS în Configurări sistem → Intimitate și securitate → Acces complet pe disc. Apoi actualizați lista discurilor în MountBridge și selectați „Activați scrierea”.";
 "ntfs.preflight.busy" = "Volumul este utilizat în prezent sau nu este disponibil pentru verificare. Închideți aplicațiile care utilizează discul și încercați din nou.";
 "ntfs.preflight.dirty" = "Windows a marcat acest volum NTFS pentru verificare. Conectați discul la Windows, rulați chkdsk și ejectați-l în siguranță.";
 "ntfs.preflight.fast_startup" = "Funcția Pornire rapidă din Windows a lăsat acest volum blocat la scriere. Reporniți Windows sau dezactivați Pornire rapidă, apoi opriți complet sistemul.";
@@ -415,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Faceți clic pe „Afișați serviciul” pentru a localiza MountBridge NTFS.app în Finder.";
 "onboarding.step3.inst2" = "2. Faceți clic pe „Deschideți Acces complet pe disc” pentru a deschide configurările Intimitate și securitate.";
 "onboarding.step3.inst3" = "3. Trageți pictograma MountBridge NTFS.app în listă și activați comutatorul acesteia.";
-"onboarding.step3.live_granted" = "Serviciu NTFS pregătit — Acces complet pe disc activ";
+"onboarding.step3.live_granted" = "Driverul de scriere NTFS este pregătit. Accesul este verificat separat pentru fiecare volum.";
 "onboarding.step3.live_not_running" = "Porniți sau instalați Serviciul de fundal la Pasul 2 pentru a verifica Accesul complet pe disc.";
 "onboarding.step3.live_service_ready" = "Serviciul de fundal este activ. Acordați Acces complet pe disc mai jos pentru ca macOS să permită accesul direct la discurile externe.";
 "onboarding.step3.live_waiting" = "Se așteaptă Accesul complet pe disc… Starea se actualizează automat.";
@@ -629,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Deconectare în siguranță";
 "ui.notif.format_fail.title" = "Formatarea a eșuat";
 "ui.notif.format_ok.title" = "Disc formatat";
-"ui.ntfs_sheet.fda_hint" = "Deschideți Configurări sistem → Intimitate și securitate → Acces complet pe disc, trageți MountBridge NTFS în listă și activați-l. MountBridge va reîncerca automat.";
+"ui.ntfs_sheet.fda_hint" = "Deschideți Configurări sistem → Intimitate și securitate → Acces complet pe disc, trageți MountBridge NTFS în listă și activați-l. Apoi actualizați lista discurilor în MountBridge și selectați „Activați scrierea”.";
 "ui.ntfs_sheet.overview" = "Accesul de scriere se activează automat odată ce discul trece verificările de siguranță și afișează „Citire și scriere”. Înainte de a activa scrierea, MountBridge verifică integritatea volumului fără a modifica fișierele dvs.";
 "ui.ntfs_sheet.safety" = "MountBridge verifică integritatea volumului, jurnalele Windows în așteptare și starea de hibernare. Sesiunile Windows întrerupte sunt recuperate cu posibilitate de revenire, iar discurile hibernate sau marcate pentru chkdsk rămân doar pentru citire.";
 "ui.ntfs_sheet.subtitle" = "Citire, scriere și formatare în siguranță pentru discurile Windows NTFS";
@@ -671,3 +672,12 @@
 "volume.format_unrecognized" = "Format nerecunoscut";
 "volume.linux_driver_needed" = "Linux · necesită driver";
 "volume.no_data_partitions" = "Nicio partiție de date";
+"ui.ntfs.auto_mode" = "Montare automată NTFS";
+"ui.ntfs.this_session" = "Doar în această sesiune";
+"ui.ntfs.manual" = "Manual";
+"ui.ntfs.unmount" = "Demontați volumul";
+"maintenance.legacy.title" = "O conexiune DiskPilot blochează acest volum";
+"maintenance.legacy.detail" = "Există un conflict între conexiuni. Nu s-au confirmat erori NTFS.";
+"maintenance.legacy.rec" = "Închideți fișierele deschise și ejectați discul în siguranță din DiskPilot. Dacă ați dezinstalat DiskPilot, salvați-vă lucrul și reporniți Mac-ul. Apoi actualizați lista discurilor.";
+"ui.button.drive_diagnostics" = "Diagnosticare…";
+"maintenance_ui.drive_diagnostics" = "Diagnosticarea discului";

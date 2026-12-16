@@ -162,7 +162,14 @@ struct OnboardingView: View {
     }
 
     private var serviceReady: Bool {
-        model.ntfsConfigured || env.helperServiceStatus == .enabled
+        model.ntfsConfigured && !model.ntfsOutdated
+    }
+
+    private var hasConfirmedWriter: Bool {
+        fdaReady && model.volumes.contains { v in
+            v.ntfs && !v.hasLegacyExport && v.mounted && v.accessKnown && !v.readOnly
+                && (isValidNTFSMountPath(v.mount, for: v) || v.fs.lowercased() == "mbntfs")
+        }
     }
 
     private var fdaReady: Bool {
@@ -225,19 +232,17 @@ struct OnboardingView: View {
                 .padding(.vertical, 18)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .id(step)
 
             Divider()
 
             // Pinned Bottom Footer
             HStack(spacing: 10) {
-                Button(
-                    (engineReady && serviceReady && fdaReady)
-                        ? L("ui.button.close", "Close")
-                        : L("ui.onboarding.skip", "Set Up Later")
-                ) {
-                    dismiss()
+                if step < 2 || !serviceReady {
+                    Button(L("ui.onboarding.skip", "Set Up Later")) { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                        .disabled(installingService)
                 }
-                .keyboardShortcut(.cancelAction)
 
                 Spacer()
 
@@ -258,6 +263,7 @@ struct OnboardingView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(.teal)
                     .keyboardShortcut(.defaultAction)
+                    .disabled(installingService || (step == 1 && !serviceReady))
                 } else {
                     Button(L("onboarding.finish", "Finish")) {
                         dismiss()
@@ -265,12 +271,13 @@ struct OnboardingView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(.teal)
                     .keyboardShortcut(.defaultAction)
+                    .disabled(!serviceReady || installingService)
                 }
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
         }
-        .frame(minWidth: 540, idealWidth: 600, maxWidth: 660, minHeight: 380, idealHeight: 410, maxHeight: 580)
+        .frame(minWidth: 540, idealWidth: 600, maxWidth: 660, minHeight: 380, idealHeight: step == 2 ? 540 : 430, maxHeight: 580)
         .background(Color(nsColor: .windowBackgroundColor))
         .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)
         .task {
@@ -321,12 +328,14 @@ struct OnboardingView: View {
                     tab: 2,
                     title: step3Title,
                     symbol: "3.circle.fill",
-                    badgeComplete: fdaReady,
+                    badgeComplete: hasConfirmedWriter,
                     shortcutDigit: "3",
                     accessibilityLabel: L("onboarding.step_counter", "Step %d of 3", 3) + ": " + step3Title
                 ),
             ],
-            selection: $step
+            selection: Binding(get: { step }, set: { next in
+                if !installingService && (next != 2 || serviceReady) { step = next }
+            })
         )
     }
 
@@ -509,9 +518,10 @@ struct OnboardingView: View {
                 }
             }
 
-            let statusTint: Color = serviceReady ? .teal : (env.helperServiceStatus == .requiresApproval ? .orange : .secondary)
-            let statusIcon: String = serviceReady ? "checkmark.shield.fill" : (env.helperServiceStatus == .requiresApproval ? "exclamationmark.triangle.fill" : "gearshape.2")
-            let statusTitle: String = serviceReady
+            let updateNeeded = model.ntfsOutdated || (model.ntfsConfigured && model.ntfsUpdateAvailable)
+            let statusTint: Color = updateNeeded ? .orange : serviceReady ? .teal : (env.helperServiceStatus == .requiresApproval ? .orange : .secondary)
+            let statusIcon: String = updateNeeded ? "arrow.triangle.2.circlepath" : serviceReady ? "checkmark.shield.fill" : (env.helperServiceStatus == .requiresApproval ? "exclamationmark.triangle.fill" : "gearshape.2")
+            let statusTitle: String = updateNeeded ? L("onboarding.step2.update_btn", "Update NTFS Service…") : serviceReady
                 ? L("onboarding.step2.status_active", "Background Service Active")
                 : env.helperServiceStatus == .requiresApproval
                     ? L("onboarding.step2.status_approval", "Approval Needed in System Settings")
@@ -543,7 +553,7 @@ struct OnboardingView: View {
                             }
                         } else if !model.ntfsConfigured || model.ntfsUpdateAvailable {
                             let blockedByAppLocation = !env.isDeveloperIDSigned && !env.runningFromApplications
-                            Button(model.ntfsConfigured
+                            Button(updateNeeded
                                    ? L("onboarding.step2.update_btn", "Update NTFS Service…")
                                    : L("onboarding.step2.install_btn", "Install NTFS Service…")) {
                                 runLegacyServiceInstall()
@@ -551,10 +561,11 @@ struct OnboardingView: View {
                             .buttonStyle(.borderedProminent)
                             .tint(.teal)
                             .controlSize(.small)
-                            .disabled(model.globalBusy || installingService || blockedByAppLocation)
+                            .disabled(model.busy || installingService || blockedByAppLocation)
                         }
 
                         Button(L("onboarding.step1.recheck", "Re-check")) {
+                            installFeedbackError = nil
                             refreshEnvironment()
                             pollFDAStatus()
                         }
@@ -605,19 +616,32 @@ struct OnboardingView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            if serviceReady {
+                Toggle(L("ui.settings.automount", "Automatically mount new external drives"), isOn: $model.auto)
+                    .onChange(of: model.auto) { _, enabled in
+                        if enabled {
+                            model.mountQueue = AutoMountQueue()
+                            model.retryDeniedVolumes()
+                            model.schedule()
+                        }
+                    }
+                    .help(L("settings.general.automount_hint", "Automatically mounts external drives and enables NTFS read & write when connected."))
+                Text(L("settings.general.automount_hint", "Automatically mounts external drives and enables NTFS read & write when connected."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             // Live status indicator (avoids infinite spinner on clean GPL builds without a write driver)
             let fdaTint: Color = fdaReady ? .teal : (model.ntfsPermissionRequired ? .orange : (serviceReady ? .teal : .secondary))
             HStack(spacing: 10) {
                 if fdaReady {
-                    Image(systemName: "checkmark.circle.fill")
+                    Image(systemName: hasConfirmedWriter ? "checkmark.circle.fill" : "info.circle.fill")
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(.teal)
-                    Text(L("onboarding.step3.live_granted", "NTFS Service Ready (Full Disk Access Verified on Access)"))
+                    Text(L("onboarding.step3.live_granted", "NTFS driver ready. Access is checked for each volume."))
                         .font(.headline)
                         .foregroundStyle(.primary)
                 } else if model.ntfsPermissionRequired {
-                    ProgressView()
-                        .controlSize(.small)
                     Image(systemName: "lock.shield")
                         .font(.system(size: 16))
                         .foregroundStyle(.orange)
@@ -787,7 +811,9 @@ struct OnboardingView: View {
         registrationError = nil
         model.setupNTFS(quietUI: true) { reply in
             installingService = false
-            if !reply.ok && reply.protocolVersion != ntfsProtocolVersion {
+            if reply.protocolVersion == ntfsProtocolVersion {
+                step = 2
+            } else if !reply.ok {
                 installFeedbackError = reply.message
             }
             Task { @MainActor in
@@ -837,20 +863,7 @@ struct OnboardingView: View {
             env.helperServiceStatus = helperStatus
         }
         if status.uncertain != true {
-            let configured = status.protocolVersion == ntfsProtocolVersion
-            let permRequired = status.permissionRequired == true
-            if model.ntfsReady != status.ok {
-                model.ntfsReady = status.ok
-            }
-            if model.ntfsConfigured != configured {
-                model.ntfsConfigured = configured
-            }
-            if model.ntfsStatus != status.message {
-                model.ntfsStatus = status.message
-            }
-            if model.ntfsPermissionRequired != permRequired {
-                model.ntfsPermissionRequired = permRequired
-            }
+            model.applyServiceStatus(status)
             if let kind = status.backendKind, model.ntfsBackendKind != kind {
                 model.ntfsBackendKind = kind
             }

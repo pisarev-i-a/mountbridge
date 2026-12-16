@@ -166,6 +166,7 @@ func validFormatTarget(_ target: FormatTarget) -> String? {
     guard validWholeDisk(target.whole) else {
         return L("format.target.invalid_id", "Invalid physical disk identifier.")
     }
+    if target.siblings.contains(where: \.hasLegacyExport) { return diskPilotConflictMessage }
     if target.internalDisk {
         return L("format.target.internal", "Internal drives are protected from formatting.")
     }

@@ -24,6 +24,7 @@
  *   run_program() and nap() for prompt SIGTERM shutdown. */
 
 #include <CoreFoundation/CoreFoundation.h>
+#include "../LocalNFS/MountLabel.h"
 #include <DiskArbitration/DiskArbitration.h>
 #include <IOKit/IOKitLib.h>
 #include <IOKit/storage/IOMedia.h>
@@ -98,6 +99,8 @@ static size_t saved_receipt_len;
 static const char *scope = "/Volumes/MountBridge-";
 static int read_only;
 static int writeback_fast_mode;
+static int driver_exited;
+static int driver_status;
 static volatile sig_atomic_t stop_signal; /* latched: never cleared */
 
 static const char *test_env(const char *name) {
@@ -335,8 +338,8 @@ static int json_field(const char *body, const char *name, char *out, size_t size
 static fsid_t own_fsid;
 static int pinned_mount;
 
-/* Darwin names a local NFS mount <socket>:/component. Do not let an
- * unrelated NFS export on the same directory qualify for stale cleanup. */
+/* The old source ended at the mount basename. New exports append one
+ * validated label. Never use the label as the volume identity. */
 static int local_source(const char *source, const char *path) {
     char expected[MNAMELEN + 16];
     snprintf(expected, sizeof expected, "127.0.0.1:/%s", base_name(path));
@@ -346,7 +349,10 @@ static int local_source(const char *source, const char *path) {
     const char *id = source + strlen(prefix);
     if (strspn(id, "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ") != 12) return 0;
     snprintf(expected, sizeof expected, "/nfs>:/%s", base_name(path));
-    return !strcmp(id + 12, expected);
+    size_t n = strlen(expected);
+    if (strncmp(id + 12, expected, n)) return 0;
+    const char *suffix = id + 12 + n;
+    return !*suffix || (*suffix == '/' && valid_display_label(suffix + 1));
 }
 
 static int read_mount(const char *path, fsid_t *id) {
@@ -1222,6 +1228,13 @@ static void ensure_own_receipt(void) {
 static void cleanup_own_receipt(void) {
     if (dev_lock_fd < 0) return;
     if (mount_state(mountpoint) != 0) return;
+    /* mb-nfs reports final sync and NTFS close failures via its exit status.
+     * Retain the attachment-bound receipt on failure. A helper that restarted
+     * or returned a bounded drain timeout must still detect this outcome. */
+    if (!driver_exited || !WIFEXITED(driver_status) || WEXITSTATUS(driver_status) != 0) {
+        say("unclean driver exit; leaving the receipt for the helper");
+        return;
+    }
     char receipt[PATH_MAX];
     if (!receipt_path(receipt, sizeof receipt)) return;
     int fd = open(receipt, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
@@ -1441,8 +1454,6 @@ static void on_signal(int sig) {
     if (!stop_signal) stop_signal = sig;
 }
 
-static int driver_exited;
-static int driver_status;
 static int reap(pid_t driver) {
     if (driver_exited) return 1;
     pid_t r = waitpid(driver, &driver_status, WNOHANG);

@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS-driveren kjører fortsatt; remontering satt på pause.";
 "ntfs.mount.invalid_target" = "NTFS: disken ble endret eller er ikke kvalifisert for skrivetilgang.";
 "ntfs.mount.no_token" = "Kunne ikke verifisere en sikker NTFS-monteringsidentifikator.";
+"ntfs.legacy.conflict" = "DiskPilot har fortsatt en tilkobling til dette volumet. Lukk åpne filer og mat ut disken trygt i DiskPilot. Hvis du har fjernet DiskPilot, lagrer du arbeidet ditt og starter Macen på nytt. Oppdater deretter listen over disker.";
 "ntfs.mount.path_busy" = "NTFS-monteringsbanen er allerede i bruk; ingenting ble overskrevet.";
 "ntfs.mount.preflight_blocked" = "NTFS-skrivetilgang ble blokkert av sikkerhetskontrollen. %@";
 "ntfs.mount.prepare_failed" = "Kunne ikke klargjøre mappen for NTFS-montering.";
@@ -355,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDisken er montert kun for lesing; du kan kopiere filer til Macen.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS montert kun for lesing via hjelpedriveren.";
 "ntfs.mount.ro_unconfirmed" = "%@\nModusen kun lesing ble ikke bekreftet; gjenmontering satt på pause.";
-"ntfs.permission.denied" = "macOS avslo MountBridge NTFS tilgang til disken. Aktiver Full disktilgang for MountBridge NTFS i Systeminnstillinger → Personvern og sikkerhet → Full disktilgang. MountBridge prøver automatisk på nytt når tilgang er gitt.";
+"ntfs.permission.denied" = "macOS avslo MountBridge NTFS tilgang til disken. Aktiver Full disktilgang for MountBridge NTFS i Systeminnstillinger → Personvern og sikkerhet → Full disktilgang. Oppdater deretter listen over disker i MountBridge og velg «Aktiver skriving».";
 "ntfs.preflight.busy" = "Volumet er for øyeblikket i bruk eller utilgjengelig for verifisering. Lukk apper som bruker disken, og prøv på nytt.";
 "ntfs.preflight.dirty" = "Windows har merket dette NTFS-volumet for kontroll. Koble disken til Windows, kjør chkdsk, og mat den ut trygt.";
 "ntfs.preflight.fast_startup" = "Hurtig oppstart i Windows etterlot dette volumet skrivebeskyttet. Start Windows på nytt eller deaktiver Hurtig oppstart, og slå deretter av helt.";
@@ -415,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Klikk på «Vis tjeneste» for å finne MountBridge NTFS.app i Finder.";
 "onboarding.step3.inst2" = "2. Klikk på «Åpne Full disktilgang» for å åpne innstillingene for Personvern og sikkerhet.";
 "onboarding.step3.inst3" = "3. Dra symbolet MountBridge NTFS.app til listen og slå på bryteren.";
-"onboarding.step3.live_granted" = "NTFS-tjeneste klar — Full disktilgang aktiv";
+"onboarding.step3.live_granted" = "Skrivedriveren for NTFS er klar. Tilgangen kontrolleres separat for hvert volum.";
 "onboarding.step3.live_not_running" = "Start eller installer bakgrunnstjenesten i trinn 2 for å verifisere Full disktilgang.";
 "onboarding.step3.live_service_ready" = "Bakgrunnstjenesten er aktiv. Gi Full disktilgang nedenfor slik at macOS tillater direkte tilgang til eksterne disker.";
 "onboarding.step3.live_waiting" = "Venter på Full disktilgang… Status oppdateres automatisk.";
@@ -629,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Trygt å koble fra";
 "ui.notif.format_fail.title" = "Formatering mislyktes";
 "ui.notif.format_ok.title" = "Disk formatert";
-"ui.ntfs_sheet.fda_hint" = "Åpne Systeminnstillinger → Personvern og sikkerhet → Full disktilgang, dra MountBridge NTFS til listen og aktiver den. MountBridge prøver automatisk på nytt.";
+"ui.ntfs_sheet.fda_hint" = "Åpne Systeminnstillinger → Personvern og sikkerhet → Full disktilgang, dra MountBridge NTFS til listen og aktiver den. Oppdater deretter listen over disker i MountBridge og velg «Aktiver skriving».";
 "ui.ntfs_sheet.overview" = "Skrivetilgang aktiveres automatisk så snart en disk består sikkerhetskontrollene og viser «Lese og skrive». Før skriving aktiveres, kontrollerer MountBridge volumets helse uten å endre filene dine.";
 "ui.ntfs_sheet.safety" = "MountBridge kontrollerer volumets tilstand, ventende Windows-journaler og dvalestatus. Avbrutte Windows-økter gjenopprettes med støtte for tilbakerulling, mens disker i dvale eller merket for chkdsk forblir skrivebeskyttede.";
 "ui.ntfs_sheet.subtitle" = "Trygg lesing, skriving og formatering for Windows NTFS-disker";
@@ -671,3 +672,12 @@
 "volume.format_unrecognized" = "Ukjent format";
 "volume.linux_driver_needed" = "Linux · driver påkrevd";
 "volume.no_data_partitions" = "Ingen datapartisjoner";
+"ui.ntfs.auto_mode" = "Automatisk montering av NTFS";
+"ui.ntfs.this_session" = "Bare i denne økten";
+"ui.ntfs.manual" = "Manuelt";
+"ui.ntfs.unmount" = "Avmonter volum";
+"maintenance.legacy.title" = "En DiskPilot-tilkobling blokkerer dette volumet";
+"maintenance.legacy.detail" = "Det er en konflikt mellom tilkoblingene. Ingen NTFS-feil er bekreftet.";
+"maintenance.legacy.rec" = "Lukk åpne filer og mat ut disken trygt i DiskPilot. Hvis du har fjernet DiskPilot, lagrer du arbeidet ditt og starter Macen på nytt. Oppdater deretter listen over disker.";
+"ui.button.drive_diagnostics" = "Diskdiagnostikk…";
+"maintenance_ui.drive_diagnostics" = "Diskdiagnostikk";

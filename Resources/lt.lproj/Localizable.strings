@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS tvarkyklė vis dar veikia; pakartotinis prijungimas pristabdytas.";
 "ntfs.mount.invalid_target" = "NTFS: diskas pasikeitė arba netinka rašymo prieigai.";
 "ntfs.mount.no_token" = "Nepavyko patvirtinti saugaus NTFS prijungimo identifikatoriaus.";
+"ntfs.legacy.conflict" = "Šiam tomui vis dar yra „DiskPilot“ ryšys. Uždarykite atvertus failus ir saugiai išimkite diską naudodami „DiskPilot“. Jei pašalinote „DiskPilot“, įrašykite darbą ir paleiskite „Mac“ iš naujo. Tada atnaujinkite diskų sąrašą.";
 "ntfs.mount.path_busy" = "NTFS prijungimo kelias jau naudojamas; niekas nebuvo perrašyta.";
 "ntfs.mount.preflight_blocked" = "NTFS rašymo prieigą užblokavo saugumo patikra. %@";
 "ntfs.mount.prepare_failed" = "Nepavyko paruošti NTFS prijungimo aplanko.";
@@ -355,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDiskas prijungtas tik skaitymui; galite nukopijuoti failus į savo „Mac“.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS prijungtas tik skaitymui per pagalbinę tvarkyklę.";
 "ntfs.mount.ro_unconfirmed" = "%@\nTik skaitymo režimas nepatvirtintas; pakartotinis prijungimas pristabdytas.";
-"ntfs.permission.denied" = "„macOS“ uždraudė „MountBridge NTFS“ prieigą prie disko. Įjunkite Visą prieigą prie disko programai „MountBridge NTFS“ skiltyje Sistemos nustatymai → Privatumas ir saugumas → Visa prieiga prie disko. Suteikus prieigą „MountBridge“ automatiškai bandys dar kartą.";
+"ntfs.permission.denied" = "„macOS“ uždraudė „MountBridge NTFS“ prieigą prie disko. Įjunkite Visą prieigą prie disko programai „MountBridge NTFS“ skiltyje Sistemos nustatymai → Privatumas ir saugumas → Visa prieiga prie disko. Tada atnaujinkite diskų sąrašą programoje „MountBridge“ ir pasirinkite „Įjungti rašymą“.";
 "ntfs.preflight.busy" = "Tomas šiuo metu naudojamas arba nepasiekiamas patikrai. Uždarykite diską naudojančias programas ir bandykite dar kartą.";
 "ntfs.preflight.dirty" = "„Windows“ pažymėjo šį NTFS tomą patikrai. Prijunkite diską prie „Windows“, paleiskite chkdsk ir saugiai jį išstumkite.";
 "ntfs.preflight.fast_startup" = "„Windows“ spartusis paleidimas paliko šį tomą užrakintą rašymui. Iš naujo paleiskite „Windows“ arba išjunkite spartųjį paleidimą, tada visiškai išjunkite kompiuterį.";
@@ -415,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Spustelėkite „Rodyti tarnybą“, kad rastumėte „MountBridge NTFS.app“ per „Finder“.";
 "onboarding.step3.inst2" = "2. Spustelėkite „Atidaryti Visą prieigą prie disko“, kad atidarytumėte Privatumo ir saugumo nustatymus.";
 "onboarding.step3.inst3" = "3. Nuvilkite „MountBridge NTFS.app“ piktogramą į sąrašą ir įjunkite jos jungiklį.";
-"onboarding.step3.live_granted" = "NTFS tarnyba paruošta — Visa prieiga prie disko aktyvi";
+"onboarding.step3.live_granted" = "NTFS rašymo tvarkyklė paruošta. Prieiga tikrinama kiekvienam tomui atskirai.";
 "onboarding.step3.live_not_running" = "Paleiskite arba įdiekite Foninę tarnybą 2 žingsnyje, kad patikrintumėte Visą prieigą prie disko.";
 "onboarding.step3.live_service_ready" = "Foninė tarnyba aktyvi. Žemiau suteikite Visą prieigą prie disko, kad „macOS“ leistų tiesioginę prieigą prie išorinių diskų.";
 "onboarding.step3.live_waiting" = "Laukiama Visos prieigos prie disko… Būsena atnaujinama automatiškai.";
@@ -629,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Saugu atjungti";
 "ui.notif.format_fail.title" = "Formatavimas nepavyko";
 "ui.notif.format_ok.title" = "Diskas suformatuotas";
-"ui.ntfs_sheet.fda_hint" = "Atidarykite Sistemos nustatymai → Privatumas ir saugumas → Visa prieiga prie disko, nuvilkite „MountBridge NTFS“ į sąrašą ir įjunkite. „MountBridge“ automatiškai bandys dar kartą.";
+"ui.ntfs_sheet.fda_hint" = "Atidarykite Sistemos nustatymai → Privatumas ir saugumas → Visa prieiga prie disko, nuvilkite „MountBridge NTFS“ į sąrašą ir įjunkite. Tada atnaujinkite diskų sąrašą programoje „MountBridge“ ir pasirinkite „Įjungti rašymą“.";
 "ui.ntfs_sheet.overview" = "Rašymo prieiga įjungiama automatiškai, kai diskas praeina saugos patikras ir rodo „Skaitymas ir rašymas“. Prieš įjungdama rašymą, „MountBridge“ patikrina tomo būklę nekeisdama jūsų failų.";
 "ui.ntfs_sheet.safety" = "„MountBridge“ tikrina tomo švarumą, nebaigtus „Windows“ žurnalus ir užmigdymo būseną. Nutrūkusios „Windows“ sesijos atkuriamos su atšaukimo palaikymu, o užmigdyti ar chkdsk pažymėti diskai lieka tik skaitymo režimu.";
 "ui.ntfs_sheet.subtitle" = "Saugus „Windows“ NTFS diskų skaitymas, rašymas ir formatavimas";
@@ -671,3 +672,12 @@
 "volume.format_unrecognized" = "Neatpažintas formatas";
 "volume.linux_driver_needed" = "Linux · reikalinga tvarkyklė";
 "volume.no_data_partitions" = "Nėra duomenų skirsnių";
+"ui.ntfs.auto_mode" = "Automatinis NTFS prijungimas";
+"ui.ntfs.this_session" = "Tik šio seanso metu";
+"ui.ntfs.manual" = "Rankiniu būdu";
+"ui.ntfs.unmount" = "Atjungti tomą";
+"maintenance.legacy.title" = "„DiskPilot“ ryšys trukdo naudoti šį tomą";
+"maintenance.legacy.detail" = "Ryšiai nesuderinami. NTFS klaidų nepatvirtinta.";
+"maintenance.legacy.rec" = "Uždarykite atvertus failus ir saugiai išimkite diską naudodami „DiskPilot“. Jei pašalinote „DiskPilot“, įrašykite darbą ir paleiskite „Mac“ iš naujo. Tada atnaujinkite diskų sąrašą.";
+"ui.button.drive_diagnostics" = "Disko diagnostika…";
+"maintenance_ui.drive_diagnostics" = "Disko diagnostika";

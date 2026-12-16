@@ -2,7 +2,39 @@
 import AppKit
 import SwiftUI
 
+/// Keep the action, menu and sheet consistent with the operations available
+/// on this volume, including filesystems identified by the quick check.
+struct MaintenancePresentation {
+    let volume: Volume?
+    var supportsRepair: Bool { volume.map(repairSupported) == true }
+    var button: String {
+        supportsRepair ? L("ui.button.maintenance", "Check & Repair…")
+            : L("ui.button.drive_diagnostics", "Drive Diagnostics…")
+    }
+    var title: String {
+        supportsRepair ? L("maintenance_ui.title", "Check & Repair")
+            : L("maintenance_ui.drive_diagnostics", "Drive Diagnostics")
+    }
+    var symbol: String { supportsRepair ? "cross.case" : "waveform.path.ecg" }
+    var help: String {
+        if volume?.hasLegacyExport == true {
+            return L("maintenance.legacy.detail", "This is a connection conflict. No NTFS errors have been confirmed.")
+        }
+        return supportsRepair
+            ? L("ui.help.maintenance", "Check health, repair filesystem, or rescue readable files")
+            : L("maintenance_ui.action_quick_check_desc", "Inspects mount status, filesystem, access mode, and S.M.A.R.T. health without modifying data.")
+    }
+}
+
 extension Model {
+    func maintenancePresentation(_ volume: Volume?) -> MaintenancePresentation {
+        var resolved = volume
+        if let v = volume, v.fs.isEmpty, let fs = resolvedVolumeFS[v.identity] {
+            resolved?.fs = fs
+        }
+        return MaintenancePresentation(volume: resolved)
+    }
+
     func isMaintenanceRunning(for whole: String) -> Bool {
         maintenanceActiveWholes.contains(whole)
     }
@@ -25,6 +57,14 @@ extension Model {
         let whole = volume.whole
         guard !quitting, !isDiskBusy(whole) else {
             report(L("ui.msg.operation_in_progress", "Wait for the current operation on this drive to finish."), error: true)
+            return
+        }
+        guard let latest = volumes.first(where: { $0.identity == volume.identity }) else {
+            report(L("maintenance_ui.volume_gone", "This drive connection is no longer available. Close this window and select the drive again."), error: true)
+            return
+        }
+        guard !latest.hasLegacyExport, !volume.hasLegacyExport else {
+            report(diskPilotConflictMessage, error: true)
             return
         }
         busyWholes.insert(whole)
@@ -64,9 +104,12 @@ extension Model {
         let previous = healthReports[volume.identity]
         maintenanceWork(volume, title: L("maintenance_ui.progress_info", "Inspecting available drive health info…"), mutatingDisk: false) { progress in
             let report: HealthReport
-            if let previous, previous.kind == .hardwareRisk {
+            let current = validatedVolume(volume)
+            if let current, current.hasLegacyExport {
+                report = diskPilotConflictReport(current)
+            } else if let previous, previous.kind == .hardwareRisk {
                 report = previous
-            } else if let current = validatedVolume(volume), let info = plist(["info", "-plist", current.whole], timeout: 10) {
+            } else if let current, let info = plist(["info", "-plist", current.whole], timeout: 10) {
                 let enriched: Volume
                 if current.fs.isEmpty && !current.unpartitionedPlaceholder {
                     enriched = enrichFilesystemType(current, volumeInfo: plist(["info", "-plist", current.id], timeout: 10))
@@ -88,11 +131,19 @@ extension Model {
                 )
             }
             progress(report.title)
-            DispatchQueue.main.async { self.healthReports[volume.identity] = report }
+            let snapshot = current
+            DispatchQueue.main.async {
+                guard let latest = self.volumes.first(where: { $0.identity == volume.identity }) else { return }
+                if let snapshot, latest.hasLegacyExport != snapshot.hasLegacyExport ||
+                    (snapshot.ntfs && latest.accessLabel != snapshot.accessLabel) { return }
+                self.healthReports[volume.identity] = report
+            }
         }
     }
 
     func checkFilesystem(_ volume: Volume, repair: Bool, acknowledged: Bool) {
+        guard let current = volumes.first(where: { $0.identity == volume.identity }),
+              maintenancePresentation(current).supportsRepair, repairSupported(volume) else { return }
         let approval = healthReports[volume.identity]
         let title = repair
             ? L("maintenance_ui.progress_prep_repair", "Preparing filesystem repair…")
@@ -121,6 +172,10 @@ extension Model {
     func chooseRescue(_ volume: Volume) {
         guard !isDiskBusy(volume.whole), let current = volumes.first(where: { $0.identity == volume.identity && $0.mounted }) else {
             report(L("maintenance_ui.rescue_mount_first", "Mount the volume for reading first."), error: true)
+            return
+        }
+        guard !current.hasLegacyExport, !volume.hasLegacyExport else {
+            report(diskPilotConflictMessage, error: true)
             return
         }
         let picker = NSOpenPanel()
@@ -191,6 +246,8 @@ struct MaintenanceView: View {
     @State private var cachedReport: HealthReport? = nil
     @State private var cachedRescue: RescueResult? = nil
     @State private var stoppingRescue = false
+    @State private var blockers: [String] = []
+    @State private var blockerScan = 0
 
     init(model: Model, volume: Volume, initialAction: String? = nil) {
         self.model = model
@@ -201,18 +258,57 @@ struct MaintenanceView: View {
     }
 
     private var current: Volume? { model.volumes.first { $0.identity == volume.identity } }
-    private var active: Volume {
-        var resolved = current ?? volume
-        if resolved.fs.isEmpty, let discovered = model.resolvedVolumeFS[volume.identity], !discovered.isEmpty {
-            resolved.fs = discovered
-        }
-        return resolved
-    }
+    private var presentation: MaintenancePresentation { model.maintenancePresentation(current ?? volume) }
+    private var active: Volume { presentation.volume ?? volume }
     private var report: HealthReport? { model.healthReports[volume.identity] ?? cachedReport }
     private var rescue: RescueResult? { model.rescueResults[volume.identity] ?? cachedRescue }
     private var diskBusy: Bool { model.isDiskBusy(volume.whole) }
     private var maintenanceActive: Bool { model.isMaintenanceRunning(for: volume.whole) }
-    private var available: Bool { current != nil && !diskBusy }
+    private var conflict: Bool { current?.hasLegacyExport == true && !maintenanceActive }
+    private var available: Bool { current?.hasLegacyExport == false && !diskBusy }
+
+    private var conflictPanel: some View {
+        let snapshot = active
+        let diagnosis = diskPilotConflictReport(snapshot)
+        return VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                Label(diagnosis.title, systemImage: "externaldrive.badge.exclamationmark")
+                    .font(.headline)
+                Text(diagnosis.detail)
+                if !blockers.isEmpty {
+                    Divider()
+                    Text(L("eject.blockers.using", "In use by: %@.", blockers.joined(separator: ", ")))
+                        .font(.callout)
+                        .textSelection(.enabled)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(MountBridgeCardBorder(cornerRadius: 12, tint: .orange))
+            Text(diagnosis.recommendation)
+            HStack {
+                Button {
+                    blockerScan += 1
+                    model.refresh(userInitiated: true)
+                } label: {
+                    Label(L("ui.menu.refresh_list", "Refresh Drives"), systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(model.refreshing || diskBusy)
+                if model.refreshing { ProgressView().controlSize(.small) }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(20)
+        .task(id: blockerScan) {
+            let names = await Task.detached(priority: .utility) {
+                legacyWorkingDirectoryBlockers(snapshot)
+            }.value
+            guard !Task.isCancelled, conflict else { return }
+            blockers = names
+        }
+    }
 
     @ViewBuilder
     private var verifyWorkflowButton: some View {
@@ -253,12 +349,12 @@ struct MaintenanceView: View {
         VStack(alignment: .leading, spacing: 0) {
             // Pinned Header
             HStack(spacing: 12) {
-                Image(systemName: "cross.case.fill")
+                Image(systemName: presentation.supportsRepair ? "cross.case.fill" : presentation.symbol)
                     .font(.system(size: 24))
                     .foregroundStyle(.teal)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L("maintenance_ui.title", "Check & Repair"))
+                    Text(presentation.title)
                         .font(.title2.bold())
                     let activeFSLabel = (active.fs.uppercased() == "EXFAT" || active.label.uppercased() == "EXFAT") ? "exFAT" : active.label
                     Text("\(active.name) · \(activeFSLabel) · \(active.id)")
@@ -273,6 +369,78 @@ struct MaintenanceView: View {
 
             Divider()
 
+            maintenanceContent
+
+            Divider()
+
+            // Pinned Bottom Footer
+            HStack {
+                if !conflict {
+                    Button(L("ui.button.disk_utility", "Disk Utility")) {
+                        model.utility()
+                    }
+                    .disabled(maintenanceActive)
+                }
+                Spacer()
+                Button(L("ui.button.close", "Close")) {
+                    dismiss()
+                }
+                .disabled(maintenanceActive)
+                .keyboardShortcut(.cancelAction)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+        .frame(minWidth: 520, idealWidth: 580, maxWidth: 680, minHeight: conflict ? 320 : 460, idealHeight: conflict ? 380 : 600, maxHeight: 780)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)
+        .interactiveDismissDisabled(maintenanceActive)
+        .onAppear {
+            if let existingReport = model.healthReports[volume.identity] {
+                cachedReport = existingReport
+            }
+            if let existingRescue = model.rescueResults[volume.identity] {
+                cachedRescue = existingRescue
+            }
+            if report == nil && available {
+                model.quickHealth(active)
+            }
+        }
+        .onChange(of: current?.hasLegacyExport) { _, flag in
+            guard let flag else { return }
+            action = nil
+            acknowledged = false
+            blockers = []
+            cachedReport = model.healthReports[volume.identity]
+            if !flag && available && cachedReport == nil { model.quickHealth(active) }
+        }
+        .onChange(of: current?.accessLabel) { was, now in
+            guard active.ntfs, was != nil, now != nil, available, model.healthReports[volume.identity] == nil else { return }
+            cachedReport = nil
+            model.quickHealth(active)
+        }
+        .onChange(of: model.healthReports[volume.identity]) { _, newReport in
+            if let newReport {
+                cachedReport = newReport
+            }
+        }
+        .onChange(of: model.rescueResults[volume.identity]) { _, newRescue in
+            if let newRescue {
+                cachedRescue = newRescue
+            }
+        }
+        .onChange(of: maintenanceActive) { _, isActive in
+            if !isActive {
+                stoppingRescue = false
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var maintenanceContent: some View {
+        if conflict {
+            ScrollView { conflictPanel }
+        } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     // Rescue Result Banner — pinned at TOP for immediate visibility!
@@ -327,9 +495,11 @@ struct MaintenanceView: View {
                                 .font(.callout)
                                 .textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text(report.recommendation)
-                                .font(.callout.weight(.medium))
-                                .fixedSize(horizontal: false, vertical: true)
+                            if !active.ntfs || report.kind != .overview {
+                                Text(report.recommendation)
+                                    .font(.callout.weight(.medium))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                             Text(L("maintenance_ui.checked_at", "Checked: %@", report.date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: Locale(identifier: L10n.resolvedLanguageCode)))))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -418,7 +588,7 @@ struct MaintenanceView: View {
                                             .foregroundStyle(.secondary)
                                     }
                                 }
-                            } else {
+                            } else if presentation.supportsRepair {
                                 Text(L("maintenance_ui.running_hint", "Verification or repair may take several minutes. Do not unplug the drive until macOS finishes."))
                                     .foregroundStyle(.secondary)
                             }
@@ -427,7 +597,7 @@ struct MaintenanceView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.teal.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .overlay(MountBridgeCardBorder(cornerRadius: 12, tint: .teal))
-                    } else if let action {
+                    } else if let action, available, presentation.supportsRepair, report?.kind != .hardwareRisk {
                         TimelineView(.periodic(from: .now, by: 5)) { context in
                             let repairCurrentlyAllowed = report?.isRepairAllowed(at: context.date) == true
                             VStack(alignment: .leading, spacing: 12) {
@@ -525,73 +695,47 @@ struct MaintenanceView: View {
 
                             Divider()
 
-                            HStack(spacing: 8) {
+                            if current?.mounted == true {
                                 Button {
                                     model.chooseRescue(active)
                                 } label: {
                                     Label(L("maintenance_ui.action_rescue", "Save Readable Files…"), systemImage: "doc.on.doc")
                                 }
-                                .disabled(!available || current?.mounted != true)
-
-                                if let current, !current.mounted, active.supported, !current.locked {
-                                    Button(L("maintenance_ui.action_mount_ro", "Mount Read-Only")) {
-                                        model.mount(active, readOnly: true)
-                                    }
-                                    .disabled(!available)
+                                .disabled(!available)
+                                Text(L("maintenance_ui.action_rescue_desc", "Copy important files safely to your Mac or another physical drive. Creates a new folder and logs any unreadable items."))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            } else if current != nil && active.canMount {
+                                Button(L("maintenance_ui.action_mount_ro", "Mount Read-Only")) {
+                                    model.mount(active, readOnly: true)
                                 }
+                                .disabled(!available)
                             }
-                            Text(L("maintenance_ui.action_rescue_desc", "Copy important files safely to your Mac or another physical drive. Creates a new folder and logs any unreadable items."))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
 
-                            Divider()
-
-                            TimelineView(.periodic(from: .now, by: 5)) { context in
-                                let repairAllowed = report?.isRepairAllowed(at: context.date) == true
-                                VStack(alignment: .leading, spacing: 7) {
-                                    ViewThatFits(in: .horizontal) {
-                                        HStack(spacing: 8) {
-                                            verifyWorkflowButton
-                                                .fixedSize(horizontal: true, vertical: false)
-                                            repairWorkflowButton(repairAllowed: repairAllowed)
-                                                .fixedSize(horizontal: true, vertical: false)
-                                            Spacer(minLength: 0)
-                                        }
-                                        VStack(alignment: .leading, spacing: 8) {
-                                            verifyWorkflowButton
-                                            repairWorkflowButton(repairAllowed: repairAllowed)
-                                        }
-                                    }
-                                    Text(L("maintenance_ui.action_repair_desc", "Repair unlocks after verification finds errors, and automatically re-verifies afterward. NTFS and Linux drives should be repaired on Windows or Linux."))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-
-                                    if report?.mediaReadOnly == true {
-                                        HStack(alignment: .top, spacing: 7) {
-                                            Image(systemName: "lock.fill")
-                                                .foregroundStyle(.orange)
-                                                .padding(.top, 1)
-                                                .accessibilityHidden(true)
-                                            Text(L("maintenance.blocked.read_only", "Media is write-protected or writable status was not confirmed. Repair was not started."))
-                                                .font(.callout)
-                                                .foregroundStyle(.primary)
-                                                .fixedSize(horizontal: false, vertical: true)
-                                        }
-                                    } else if report?.kind == .needsRepair && !repairAllowed {
-                                        HStack(alignment: .top, spacing: 7) {
-                                            Image(systemName: "exclamationmark.triangle.fill")
-                                                .foregroundStyle(.orange)
-                                                .padding(.top, 1)
-                                                .accessibilityHidden(true)
-                                            Text(L10n.tr("maintenance_ui.stale_verify", fallback: "Verification result expired. Run filesystem verification again before repairing."))
-                                                .font(.callout)
-                                                .foregroundStyle(.primary)
-                                                .fixedSize(horizontal: false, vertical: true)
-                                        }
+                            if active.ntfs {
+                                if model.ntfsReady, available, active.canMount, report?.kind == .overview,
+                                   (active.mounted && active.readOnly && active.accessKnown ||
+                                    !active.mounted && model.ntfsPreferences.mode(active) != .readOnly) {
+                                    Button {
+                                        model.mount(active, readOnly: false)
+                                    } label: {
+                                        Label(L("ui.button.enable_write", "Enable Write"), systemImage: "pencil.circle")
                                     }
                                 }
+                                if let report, report.kind == .overview {
+                                    Divider()
+                                    DisclosureGroup(L("maintenance.ntfs.title", "NTFS: check and repair filesystem on Windows")) {
+                                        Text(report.recommendation)
+                                            .foregroundStyle(.secondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                            .padding(.top, 6)
+                                    }
+                                    .font(.callout)
+                                }
+                            } else if repairSupported(active) {
+                                Divider()
+                                filesystemActions
                             }
                         }
                         .padding(13)
@@ -627,53 +771,54 @@ struct MaintenanceView: View {
                 .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+        }
+    }
 
-            Divider()
+    private var filesystemActions: some View {
+        TimelineView(.periodic(from: .now, by: 5)) { context in
+            let repairAllowed = report?.isRepairAllowed(at: context.date) == true
+            VStack(alignment: .leading, spacing: 7) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        verifyWorkflowButton
+                            .fixedSize(horizontal: true, vertical: false)
+                        repairWorkflowButton(repairAllowed: repairAllowed)
+                            .fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        verifyWorkflowButton
+                        repairWorkflowButton(repairAllowed: repairAllowed)
+                    }
+                }
+                Text(L("maintenance_ui.action_repair_desc", "Repair unlocks after verification finds errors, and automatically re-verifies afterward. NTFS and Linux drives should be repaired on Windows or Linux."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            // Pinned Bottom Footer
-            HStack {
-                Button(L("ui.button.disk_utility", "Disk Utility")) {
-                    model.utility()
+                if report?.mediaReadOnly == true {
+                    HStack(alignment: .top, spacing: 7) {
+                        Image(systemName: "lock.fill")
+                            .foregroundStyle(.orange)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        Text(L("maintenance.blocked.read_only", "Media is write-protected or writable status was not confirmed. Repair was not started."))
+                            .font(.callout)
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else if report?.kind == .needsRepair && !repairAllowed {
+                    HStack(alignment: .top, spacing: 7) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        Text(L10n.tr("maintenance_ui.stale_verify", fallback: "Verification result expired. Run filesystem verification again before repairing."))
+                            .font(.callout)
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .disabled(maintenanceActive)
-                Spacer()
-                Button(L("ui.button.close", "Close")) {
-                    dismiss()
-                }
-                .disabled(maintenanceActive)
-                .keyboardShortcut(.cancelAction)
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-        }
-        .frame(minWidth: 520, idealWidth: 580, maxWidth: 680, minHeight: 620, idealHeight: 680, maxHeight: 780)
-        .background(Color(nsColor: .windowBackgroundColor))
-        .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)
-        .interactiveDismissDisabled(maintenanceActive)
-        .onAppear {
-            if let existingReport = model.healthReports[volume.identity] {
-                cachedReport = existingReport
-            }
-            if let existingRescue = model.rescueResults[volume.identity] {
-                cachedRescue = existingRescue
-            }
-            if report == nil && available {
-                model.quickHealth(active)
-            }
-        }
-        .onChange(of: model.healthReports[volume.identity]) { _, newReport in
-            if let newReport {
-                cachedReport = newReport
-            }
-        }
-        .onChange(of: model.rescueResults[volume.identity]) { _, newRescue in
-            if let newRescue {
-                cachedRescue = newRescue
-            }
-        }
-        .onChange(of: maintenanceActive) { _, isActive in
-            if !isActive {
-                stoppingRescue = false
             }
         }
     }

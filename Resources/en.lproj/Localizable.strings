@@ -153,7 +153,7 @@
 "help.guide.eject.title" = "Safe Ejection";
 "help.guide.ntfs.body" = "Before enabling writes, MountBridge checks the volume without modifying data. If Windows did not finish writing, MountBridge tests recovery first and saves a rollback backup before applying changes. Volumes with Windows Hibernation, Fast Startup, or pending Windows checks remain safely Read-Only.";
 "help.guide.ntfs.title" = "NTFS Safety & Windows Journal Protection";
-"help.guide.rescue.body" = "Use Check & Repair on any drive to inspect S.M.A.R.T. status and run macOS verification or repair on APFS, HFS+, exFAT, or FAT volumes. Save Readable Files copies intact files only to your Mac or another physical drive — never back onto the failing drive.";
+"help.guide.rescue.body" = "Choose Drive Diagnostics for NTFS. Check & Repair is available for APFS, HFS+, exFAT and FAT. Save Readable Files copies accessible data to your Mac or another physical drive.";
 "help.guide.rescue.title" = "Verify, Repair & Cross-Disk File Rescue";
 "help.guide.sleep.body" = "In Settings → Ejection & Sleep, you can enable automatic ejection when your Mac sleeps (with remounting on wake) and automatic cleanup of macOS metadata files (.DS_Store, ._*) right before ejecting, keeping drives tidy for Windows PCs and TVs.";
 "help.guide.sleep.title" = "Sleep Auto-Eject & Windows/TV Cleanup";
@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nThe NTFS driver is still running; remount paused.";
 "ntfs.mount.invalid_target" = "NTFS: the drive changed or is not eligible for write access.";
 "ntfs.mount.no_token" = "Could not verify a safe NTFS mount identifier.";
+"ntfs.legacy.conflict" = "DiskPilot still has an NTFS connection for this volume. Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.";
 "ntfs.mount.path_busy" = "The previous NTFS connection is still in use. Close its files and windows, refresh the drive list, then try again.";
 "ntfs.mount.preflight_blocked" = "NTFS write access was blocked by the safety check. %@";
 "ntfs.mount.prepare_failed" = "Could not prepare the NTFS mount folder.";
@@ -355,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nDrive mounted read-only; you can copy files to your Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nNTFS mounted read-only via the helper driver.";
 "ntfs.mount.ro_unconfirmed" = "%@\nRead-only mode was not confirmed; remount paused.";
-"ntfs.permission.denied" = "macOS denied MountBridge NTFS access to the drive. Enable Full Disk Access for MountBridge NTFS in System Settings → Privacy & Security → Full Disk Access. MountBridge will retry automatically once granted.";
+"ntfs.permission.denied" = "macOS denied MountBridge NTFS access to the drive. Enable Full Disk Access for MountBridge NTFS in System Settings → Privacy & Security → Full Disk Access. Then refresh the drive list in MountBridge and choose “Enable Write”.";
 "ntfs.preflight.busy" = "The volume is currently in use or unavailable for verification. Close apps using the drive and try again.";
 "ntfs.preflight.dirty" = "Windows marked this NTFS volume for checking. Connect the drive to Windows, run chkdsk, and eject it safely.";
 "ntfs.preflight.fast_startup" = "Windows Fast Startup left this volume locked for writing. Restart Windows or disable Fast Startup, then shut down completely.";
@@ -415,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Click “Reveal Service” to locate MountBridge NTFS.app in Finder.";
 "onboarding.step3.inst2" = "2. Click “Open Full Disk Access” to open Privacy & Security settings.";
 "onboarding.step3.inst3" = "3. Drag the MountBridge NTFS.app icon into the list and enable its switch.";
-"onboarding.step3.live_granted" = "NTFS Service Ready — Full Disk Access Active";
+"onboarding.step3.live_granted" = "The NTFS write driver is ready. Access is checked separately for each volume.";
 "onboarding.step3.live_not_running" = "Start or install the Background Service in Step 2 to verify Full Disk Access.";
 "onboarding.step3.live_service_ready" = "The background service is active. Grant Full Disk Access below so macOS allows direct access to external drives.";
 "onboarding.step3.live_waiting" = "Waiting for Full Disk Access… Status updates automatically.";
@@ -629,7 +630,7 @@
 "ui.notif.eject_ok.title" = "Safe to Unplug";
 "ui.notif.format_fail.title" = "Formatting Failed";
 "ui.notif.format_ok.title" = "Drive Formatted";
-"ui.ntfs_sheet.fda_hint" = "Open System Settings → Privacy & Security → Full Disk Access, drag MountBridge NTFS into the list, and enable it. MountBridge will retry automatically.";
+"ui.ntfs_sheet.fda_hint" = "Open System Settings → Privacy & Security → Full Disk Access, drag MountBridge NTFS into the list, and enable it. Then refresh the drive list in MountBridge and choose “Enable Write”.";
 "ui.ntfs_sheet.overview" = "Write access is enabled automatically once a drive passes safety checks and displays “Read & Write”. Before enabling writes, MountBridge verifies volume health without modifying your files.";
 "ui.ntfs_sheet.safety" = "MountBridge checks volume cleanliness, pending Windows journals, and hibernation state. Interrupted Windows sessions are recovered with rollback support, while hibernated or chkdsk-flagged drives stay read-only.";
 "ui.ntfs_sheet.subtitle" = "Safe reading, writing, and formatting for Windows NTFS drives";
@@ -671,3 +672,12 @@
 "volume.format_unrecognized" = "Unrecognized format";
 "volume.linux_driver_needed" = "Linux · driver required";
 "volume.no_data_partitions" = "No data partitions";
+"ui.ntfs.auto_mode" = "NTFS automount";
+"ui.ntfs.this_session" = "This session only";
+"ui.ntfs.manual" = "Manual";
+"ui.ntfs.unmount" = "Unmount volume";
+"maintenance.legacy.title" = "DiskPilot connection is blocking this volume";
+"maintenance.legacy.detail" = "This is a connection conflict. No NTFS errors have been confirmed.";
+"maintenance.legacy.rec" = "Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.";
+"ui.button.drive_diagnostics" = "Drive Diagnostics…";
+"maintenance_ui.drive_diagnostics" = "Drive Diagnostics";

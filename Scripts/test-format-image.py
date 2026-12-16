@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Integration test for Resources/format-disk.sh on disposable virtual hdiutil images ONLY.
 Never opens or formats any physical user disk."""
+import hashlib
 import pathlib
 import plistlib
 import re
@@ -76,7 +77,7 @@ def exercise_scheme(scheme, label):
                 env=env,
                 check=False,
             )
-            assert bad.returncode != 0, 'mismatched size must fail closed'
+            assert bad.returncode != 0 and 'size changed' in bad.stderr, bad.stderr
             print(f'PASS: {scheme} rejects mismatched expected size')
 
             # Negative control 2: mismatched mediaSession (TOCTOU disk swap) must fail closed without formatting.
@@ -85,7 +86,7 @@ def exercise_scheme(scheme, label):
                 env=env,
                 check=False,
             )
-            assert bad_sess.returncode != 0, 'mismatched mediaSession must fail closed'
+            assert bad_sess.returncode != 0 and 'session changed' in bad_sess.stderr, bad_sess.stderr
             print(f'PASS: {scheme} rejects mismatched mediaSession (TOCTOU swap guard)')
 
             # Positive end-to-end NTFS format on disposable image.
@@ -204,4 +205,17 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    with tempfile.TemporaryDirectory(prefix='mb-setup-check-') as staging:
+        stage = pathlib.Path(staging)
+        installer = stage / 'MacOS/mb-installer'
+        installer.parent.mkdir()
+        run_cmd(['/usr/bin/swiftc', '-parse-as-library', '-warnings-as-errors',
+                 str(ROOT / 'Sources/Installer/Installer.swift'), str(ROOT / 'Sources/Installer/FormatGuard.swift'),
+                 '-o', str(installer)])
+        run_cmd(['/usr/bin/codesign', '--force', '--sign', '-', str(installer)])
+        # Exercise the same private copy, digest pin, and strict signature checks as setup.
+        source = SCRIPT.read_text()
+        SCRIPT = stage / 'Resources/format-disk.sh'
+        SCRIPT.parent.mkdir()
+        SCRIPT.write_text(source.replace('@MB_INSTALLER_SHA256@', hashlib.sha256(installer.read_bytes()).hexdigest()))
+        main()

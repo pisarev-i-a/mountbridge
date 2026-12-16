@@ -25,13 +25,15 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Verify shell script syntax
         run: |
-          bash -n Resources/format-disk.sh Resources/install-ntfs.sh
-          if [ -f Sources/NTFSCache/ntfs-3g-nfs.sh ]; then
-            bash -n Sources/NTFSCache/ntfs-3g-nfs.sh
-          fi
+          set -euo pipefail
+          bash -n Resources/format-disk.sh
+          bash -n Resources/install-ntfs.sh
+          sh -n Sources/NTFSCache/ntfs-3g-nfs.sh
 
       - name: Verify Ruby syntax for Homebrew Cask
         run: /usr/bin/ruby -c Casks/mountbridge.rb
@@ -60,8 +62,11 @@ jobs:
           fi
 
           # Personal host paths / machine-specific strings must not appear in source, scripts, resources, tests, or docs.
-          matches=$(git grep -n -E '(/Users/user/|Documents/Codex|CUAService|zCommander|migration-KINGSTON|MountBridge-KINGSTON|KINGSTON-full\.pax\.tar|com\.openai\.codex|решение владельца|macdata26)' -- \
-            Sources Scripts Resources Tests AGENTS.md Package.swift Casks CONTRIBUTING.md SECURITY.md CHANGELOG.md README.md README.ru.md docs/ || true)
+          # Allow only the synthetic home directories used by the path validation tests.
+          matches=$(git grep -I -n -E '(/Users/[[:alnum:]_-]+/|/var/folders/|Documents/Codex|CUAService|zCommander|migration-[A-Z0-9]+|[[:alnum:]_-]+-full\.pax\.tar|com\.openai\.codex|macdata[0-9]+)' -- \
+            Sources Scripts Resources Tests AGENTS.md Package.swift Casks CONTRIBUTING.md SECURITY.md CHANGELOG.md README.md README.ru.md docs/ | \
+            grep -vE '^Tests/(Ejection|Maintenance|NTFS)Tests\.swift:[0-9]+:.*/Users/(secrets|test|attacker|dev)/' | \
+            cut -d: -f1 | sort -u || true)
           if [ -n "$matches" ]; then
             echo "ERROR: Personal or host-specific reference detected:"
             echo "$matches"
@@ -75,6 +80,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Environment summary
         run: |
@@ -85,7 +92,7 @@ jobs:
 
       - name: Resolve build architecture
         run: |
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          if [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             echo "ARCH=universal" >> "$GITHUB_ENV"
           else
             echo "ARCH=host" >> "$GITHUB_ENV"
@@ -111,8 +118,24 @@ jobs:
       - name: Verify incremental build-preflight.py
         run: python3 Scripts/build-preflight.py --arch "$ARCH" --min-macos 14.0
 
-      - name: Build MountBridge app and run Swift, C, cache & FSKit tests
+      - name: Build and test the app, installer, NTFS-3G, local NFSv3, cache and available FSKit module
         run: python3 Scripts/build.py --arch "$ARCH" --min-macos 14.0
+
+      - name: Check release payload and local NFSv3 test report
+        run: |
+          set -euo pipefail
+          app=.build/MountBridge.app
+          test -x "$app/Contents/MacOS/mb-installer"
+          test -x "$app/Contents/Resources/NTFSPayload/bin/mb-nfs"
+          codesign --verify --deep --strict --all-architectures "$app"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path(".build/ntfs-test-report.json").read_text())
+          if report.get("backend") != "nfs" or report.get("passed") is not True or not report.get("checks"):
+              raise SystemExit("Missing or unsuccessful local NFSv3 tests")
+          print(f"Passed {len(report['checks'])} local NFSv3 checks")
+          PY
 
       - name: Run disposable-image formatting, ejection, maintenance, and backup tests
         run: |

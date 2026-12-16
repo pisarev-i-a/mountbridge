@@ -194,8 +194,9 @@ func ntfsJournalNote(
 private func mountNTFSRound(_ volume: Volume, operations ops: NTFSHandoffOperations) -> Reply {
     func request(_ v: Volume) -> Reply {
         let reply = ops.request(v)
-        guard reply.notStarted == true else { return reply }
-        var fallback = ops.restore(v)
+        guard reply.notStarted == true, reply.uncertain != true,
+              let detached = current(), !detached.mounted else { return reply }
+        var fallback = ops.restore(detached)
         fallback.message = reply.message + "\n" + fallback.message
         fallback.ok = false
         fallback.code = ReplyCode.notStarted
@@ -206,7 +207,7 @@ private func mountNTFSRound(_ volume: Volume, operations ops: NTFSHandoffOperati
         guard let v = ops.validate(volume),
               v.identity == volume.identity,
               v.whole == volume.whole,
-              v.ntfs,
+              v.ntfs, !v.hasLegacyExport,
               !v.internalDisk,
               !v.locked,
               validDevice(v.id),
@@ -218,6 +219,9 @@ private func mountNTFSRound(_ volume: Volume, operations ops: NTFSHandoffOperati
         return v
     }
 
+    guard !volume.hasLegacyExport else {
+        return Reply(ok: false, message: diskPilotConflictMessage, code: ReplyCode.busy)
+    }
     let first = request(volume)
 
     // Wait for an active replay worker even when the volume started unmounted (not just after RO handoff).
@@ -236,7 +240,9 @@ private func mountNTFSRound(_ volume: Volume, operations ops: NTFSHandoffOperati
         return first
     }
 
-    guard let before = current(), before.mounted, before.accessKnown, before.readOnly else {
+    guard let before = current(), before.mounted, before.accessKnown, before.readOnly,
+          before.mount == volume.mount, before.mount.hasPrefix("/Volumes/"),
+          before.fs.lowercased() == "ntfs", !isValidNTFSMountPath(before.mount, for: before) else {
         return first
     }
 
@@ -275,4 +281,54 @@ private func mountNTFSRound(_ volume: Volume, operations ops: NTFSHandoffOperati
         uncertain: true,
         code: ReplyCode.uncertain
     )
+}
+
+/// The CLI accepts only a complete attachment from --inventory. Neither a
+/// recycled BSD name nor a second copy of the same volume is a valid target.
+func ntfsCommand(
+    _ args: [String],
+    inventory: () -> Inventory = { Inventory.read() },
+    status: () -> Reply = ntfsServiceStatus,
+    mount: (Volume) -> Reply = { mountNTFSWithHandoff($0) },
+    unmount: (Volume) -> Reply = { unmountLocalNTFSWithDrain($0) }
+) -> Reply {
+    guard args.count == 4, ["--ntfs-mount", "--ntfs-unmount"].contains(args[0]),
+          validDevice(args[1]), args[2] == "-" || UUID(uuidString: args[2]) != nil,
+          let session = UInt64(args[3]), session != 0, String(session) == args[3] else {
+        return Reply(ok: false, message: "Usage: --ntfs-mount|--ntfs-unmount ID UUID_OR_DASH MEDIA_SESSION (from --inventory)")
+    }
+    let snapshot = inventory()
+    let matches = snapshot.volumes.filter { v in
+        // A dash is an explicit request for a volume without a UUID.
+        // Never let it match a UUID-bearing volume or a different attachment.
+        if args[2] == "-" {
+            let knownMap = ["FDisk_partition_scheme", "GUID_partition_scheme", "Apple_partition_scheme"].contains(v.partitionScheme)
+            return v.uuid.isEmpty && (knownMap || v.id == v.whole)
+                && v.id == args[1] && v.mediaSession == args[3]
+                && ntfsMountToken(v) == "session-\(args[3])-\(args[1])"
+        }
+        return v.uuid.caseInsensitiveCompare(args[2]) == .orderedSame
+    }
+    guard snapshot.error == nil, matches.count == 1, let v = matches.first,
+          v.id == args[1], v.mediaSession == args[3], snapshot.wholes.contains(v.whole),
+          validDevice(v.whole), v.id == v.whole || v.id.hasPrefix(v.whole + "s"),
+          v.ntfs, v.canMount, !isMetadataPartition(v.content), !v.internalDisk, v.size > 0, !v.devicePath.isEmpty,
+          !v.mounted || v.mount.hasPrefix("/Volumes/") else {
+        return Reply(ok: false, message: "No unique eligible NTFS attachment. Refresh --inventory and check DiskPilot.")
+    }
+    if args[0] == "--ntfs-unmount" {
+        guard isValidNTFSMountPath(v.mount, for: v) else {
+            return Reply(ok: false, message: "This volume is not mounted by MountBridge.")
+        }
+        return unmount(v)
+    }
+    guard !v.mounted || (v.accessKnown && v.readOnly && !isValidNTFSMountPath(v.mount, for: v)) else {
+        return Reply(ok: false, message: "Volume already mounted or access mode unknown.")
+    }
+    let service = status()
+    guard service.ok else { return service }
+    guard service.backendKind == NTFSBackendKind.localNFS else {
+        return Reply(ok: false, message: "This command requires MountBridge NFS.")
+    }
+    return mount(v)
 }

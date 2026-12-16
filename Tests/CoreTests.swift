@@ -157,6 +157,41 @@ import Foundation
         var quick = registryInventory(media: registry, describe: { descriptions[$0] }, records: [])
         check(!quick.partial && quick.inventory.volumes.count == 1 && quick.inventory.wholes == ["disk12"], "cached physical registry discovers external MBR without StorageKit")
 
+        do {
+            var table = descriptions
+            table["disk12s2"] = ["DeviceIdentifier": "disk12s2", "Internal": false, "FilesystemType": "ntfs"]
+            table["disk12s3"] = ["DeviceIdentifier": "disk12s3", "Internal": false, "FilesystemType": "ntfs"]
+            for (scheme, label, hiddenContent) in [
+                ("GUID_partition_scheme", "GPT", "de94bba4-06d1-4d40-a16a-bfd50179d6ac"),
+                ("FDisk_partition_scheme", "MBR", "Windows_Recovery"),
+                ("Apple_partition_scheme", "APM", "Apple_partition_map")
+            ] {
+                let layout = [
+                    RegistryMedium(id: "disk12", whole: true, content: scheme),
+                    registry[1],
+                    RegistryMedium(id: "disk12s2", whole: false, content: "Microsoft Basic Data"),
+                    RegistryMedium(id: "disk12s3", whole: false, content: hiddenContent)
+                ]
+                let result = registryInventory(media: layout, describe: { table[$0] }, records: [])
+                let visible = result.inventory.volumes
+                check(!result.partial && visible.map(\.id) == ["disk12s1", "disk12s2"]
+                    && visible[0].schemeLabel == label && !visible[0].ntfs && visible[1].ntfs,
+                    "\(label) preserves mixed filesystems and excludes metadata partitions")
+            }
+            let raw = [RegistryMedium(id: "disk12", whole: true, content: "Windows_NTFS")]
+            table["disk12"]?["FilesystemType"] = "ntfs"
+            let wholeFS = registryInventory(media: raw, describe: { table[$0] }, records: [])
+            check(wholeFS.inventory.volumes.first?.ntfs == true && wholeFS.inventory.volumes.first?.id == "disk12",
+                  "NTFS filesystem directly on whole external media")
+            for duplicate in registry {
+                let collision = registryInventory(media: registry + [duplicate], describe: { table[$0] }, records: [])
+                check(collision.partial && collision.inventory.volumes.isEmpty, "duplicate BSD name postpones ambiguous attachment")
+            }
+            table["disk12s1"]?["DeviceIdentifier"] = "disk12s9"
+            let mismatch = registryInventory(media: registry, describe: { table[$0] }, records: [])
+            check(mismatch.partial && mismatch.inventory.volumes.isEmpty, "discovery rejects mismatched partition metadata")
+        }
+
         descriptions["disk12"]?["Internal"] = true
         check(registryInventory(media: registry, describe: { descriptions[$0] }, records: []).inventory.wholes.isEmpty, "registry excludes internal disks")
         descriptions["disk12"]?["Internal"] = false

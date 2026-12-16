@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -27,22 +28,39 @@ def check(value,description):
     results.append(description)
     print('PASS: '+description,flush=True)
 
+def mounted_source(mount):
+    # Read the kernel mount table. Test only the entry for this temporary image.
+    table = subprocess.check_output(['/sbin/mount'], timeout=10)
+    marker = b' on ' + os.fsencode(mount) + b' (nfs'
+    sources = [line.partition(marker)[0] for line in table.splitlines() if marker in line]
+    assert len(sources) == 1, 'Expected exactly one NFS mount for the test image'
+    expected = rb'</private/tmp/mbnfs\.[a-zA-Z0-9]{12}/nfs>:/' + re.escape(os.fsencode(mount.name)) + b'/MountBridgeTest'
+    assert re.fullmatch(expected, sources[0]), f'Unexpected local NFS source {sources[0]!r}'
+    return sources[0]
+
+
 def verify_protocol(folder, image):
     tools = ROOT / '.build/ntfs-tools'
     engine = ROOT / 'Sources/FSKitNTFS'
     server = ROOT / 'Sources/LocalNFS'
     inc = tools / 'include'
     binary = folder / 'wire-test'
-    subprocess.run(['/usr/bin/clang', '-O2', '-Wall', '-Wextra', '-Werror',
-                    '-D_FILE_OFFSET_BITS=64', '-DHAVE_CONFIG_H',
-                    '-I', inc, '-I', inc / 'ntfs-3g', '-I', engine, '-I', server,
-                    ROOT / 'Tests/LocalNFSProtocolTests.c', server / 'Protocol.c',
-                    engine / 'FSKitBlockIO.c', engine / 'NTFS3GVolumeEngine.c',
-                    tools / 'lib/libntfs-3g.a', '-framework', 'CoreFoundation', '-o', binary], check=True)
+    cc = ['/usr/bin/clang', '-O2', '-Wall', '-Wextra', '-Werror',
+          '-D_FILE_OFFSET_BITS=64', '-DHAVE_CONFIG_H',
+          '-I', inc, '-I', inc / 'ntfs-3g', '-I', engine, '-I', server]
+    libs = [engine / 'FSKitBlockIO.c', tools / 'lib/libntfs-3g.a', '-framework', 'CoreFoundation']
     sample = folder / 'wire.img'
-    shutil.copyfile(image, sample)
-    subprocess.run([binary, sample], check=True, timeout=30)
-    sample.unlink()
+    for label, sources in (
+        ('NFS credentials, stale handles, replay and error replies',
+         [ROOT / 'Tests/LocalNFSProtocolTests.c', server / 'Protocol.c', engine / 'NTFS3GVolumeEngine.c']),
+        ('rename rollback and recovery after nine injected failure scenarios',
+         [ROOT / 'Tests/NTFSRenameTests.c']),
+    ):
+        subprocess.run([*cc, *sources, *libs, '-o', binary], check=True)
+        shutil.copyfile(image, sample)
+        subprocess.run([binary, sample], check=True, timeout=30)
+        check(subprocess.run([probe, '--check-only', sample], capture_output=True, timeout=15).returncode == 0, label)
+        sample.unlink()
 
     for condition in ('dirty', 'hiber'):
         shutil.copyfile(image, sample)
@@ -96,11 +114,23 @@ def exercise_open_server(mount):
     os.symlink(names[1], link)
     check(link.is_symlink() and link.read_bytes() == dst.read_bytes(), 'relative symbolic link')
     link.unlink()
-    try:
-        (folder / 'NUL.txt').write_bytes(b'invalid')
-    except OSError:
-        pass
-    check(not (folder / 'NUL.txt').exists(), 'Windows device name refused')
+    aliases = ('NUL.txt', 'con .log', 'com¹.txt', 'LPT²', 'CoM³.bin')
+    for reserved in aliases:
+        try:
+            (folder / reserved).write_bytes(b'invalid')
+        except OSError:
+            pass
+        else:
+            raise AssertionError('Reserved Windows name unexpectedly writable: ' + reserved)
+    check(not normalized(os.listdir(folder)).intersection(aliases),
+          'Windows device aliases refused, including superscript digits')
+    draft = folder / 'COM10.txt'
+    draft.write_bytes(b'changed')
+    renamed = folder / 'com10.TXT'
+    draft.rename(renamed)
+    check(renamed.name in normalized(os.listdir(folder)) and renamed.read_bytes() == b'changed',
+          'case-only rename preserves content and exact directory spelling')
+    renamed.unlink()
     check(os.statvfs(mount).f_bavail > 0, 'volume reports available capacity')
     for name in names[1:]:
         (folder / name).unlink()
@@ -165,6 +195,7 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') a
     try:
         attach()
         check(os.path.ismount(mount),'NTFS volume really mounted')
+        local_source = mounted_source(mount) if args.backend == 'nfs' and (payload/'bin/mb-nfs').exists() else None
         data=os.urandom(4*1024*1024+37)
         target=mount/'MountBridge.bin'
         with target.open('wb') as f:f.write(data);f.flush();os.fsync(f.fileno())
@@ -183,6 +214,9 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') a
         result=subprocess.run([probe,str(image)],capture_output=True,text=True,timeout=15)
         check(result.returncode==0,'clean NTFS metadata after ordinary unmount')
         attach(True)
+        if local_source is not None:
+            check(mounted_source(mount) != local_source,
+                  'local NFS mount preserves the volume label and renews the session token on remount')
         check(hashlib.sha256(renamed.read_bytes()).hexdigest()==digest,'data survives read-only remount')
         refused=False
         try:

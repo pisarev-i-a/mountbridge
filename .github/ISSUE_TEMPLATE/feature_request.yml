@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Have an idea to make MountBridge safer, faster, or easier to use? Share the problem you are trying to solve below.
-        Note: MountBridge strictly avoids kernel extensions (kexts), force-unmounts, `SIGKILL` of user apps, and bypassing Windows hibernation / `chkdsk` safety gates.
+        Proposals should preserve safe ejection and the checks for dirty or hibernated volumes. Omit private paths and device identifiers.
 
   - type: dropdown
     id: area
@@ -15,7 +15,9 @@ body:
       label: Component / Area
       options:
         - Menu Bar & Desktop UI / Settings
-        - Native FSKit NTFS Module (Sources/FSKitNTFS)
+        - Built-in MountBridge NFS (NFSv3 and NTFS-3G)
+        - NTFS Setup, Service Updates & Per-Volume Access
+        - Apple FSKit NTFS Module (Sources/FSKitNTFS)
         - NTFS Preflight, Replay & Write Cache
         - Safe Ejection, Sleep Eject & Blocker Release
         - External Disk Formatter

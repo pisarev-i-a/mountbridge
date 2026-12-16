@@ -536,7 +536,11 @@ int mb_ntfs_statfs(mb_ntfs_volume_t *v, mb_ntfs_statfs_t *out) {
         return -ENXIO;
     }
     ntfs_volume *vol = v->vol;
-    if (ntfs_volume_get_free_space(vol) != 0) {
+    /* NTFS-3G maintains these counters on allocation and release while we
+     * own the volume. Re-reading the entire cluster and MFT bitmaps on each
+     * Finder FSSTAT would block the single RPC worker on large drives.
+     * Retry the initial scan if opening the volume could not complete it. */
+    if (!NVolFreeSpaceKnown(vol) && ntfs_volume_get_free_space(vol) != 0) {
         int rc = err_or_default(EIO);
         pthread_mutex_unlock(&v->lock);
         return rc;
@@ -2164,6 +2168,95 @@ static int check_no_directory_cycle(mb_ntfs_volume_t *v,
     return -ELOOP;
 }
 
+/*
+ * A failed ntfs_delete() can mean the name was removed and a later inode
+ * close failed. Never unlink the other copy based on its return value.
+ * Use the on-volume spelling and full MFT reference. A case-insensitive
+ * match here could mistake the newly linked name for the vanished source.
+ */
+static int rename_entry_locked(mb_ntfs_volume_t *v, uint64_t dir_mref,
+                               const char *name, uint64_t *ref) {
+    ntfschar *uname = NULL;
+    int len = ntfs_mbstoucs(name, &uname);
+    if (!uname || len <= 0 || len > NTFS_MAX_NAME_LEN) {
+        free(uname);
+        return -EIO;
+    }
+    ntfs_inode *dir = NULL;
+    int rc = mb_open_inode_verified(v, dir_mref, &dir);
+    if (!rc) {
+        NVolSetCaseSensitive(v->vol);
+        u64 found = ntfs_inode_lookup_by_name(dir, uname, len);
+        rc = found == (u64)-1 ? err_or_default(EIO) : 0;
+        if (ntfs_inode_close(dir)) rc = -EIO;
+        if (!rc) *ref = found;
+    }
+    free(uname);
+    return rc;
+}
+
+/*
+ * Undo only transitions whose actual outcome can be established. The old
+ * target stays under its .mb-ren- name if restoration or validation fails.
+ * -EIO stops the NFS server from accepting more writes on an uncertain volume.
+ */
+static int rollback_rename_locked(mb_ntfs_volume_t *v, int failure,
+                                 uint64_t src_dir, const mb_ntfs_lookup_result_t *src,
+                                 uint64_t dst_dir, const char *new_name,
+                                 const mb_ntfs_lookup_result_t *old, bool is_dir,
+                                 const char *parked) {
+    uint64_t ref;
+    if (rename_entry_locked(v, src_dir, src->real_name, &ref) || ref != src->mft_ref)
+        return -EIO;
+
+    int rc = rename_entry_locked(v, dst_dir, new_name, &ref);
+    if (!rc) {
+        if (ref == src->mft_ref) {
+            if (remove_locked(v, dst_dir, new_name, MB_NTFS_REMOVE_ANY, true))
+                return -EIO;
+        } else if (!old || ref != old->mft_ref) {
+            return -EIO;
+        }
+    } else if (rc != -ENOENT) {
+        return -EIO;
+    }
+
+    if (old) {
+        if (rename_entry_locked(v, dst_dir, parked, &ref) || ref != old->mft_ref)
+            return -EIO;
+        rc = rename_entry_locked(v, dst_dir, old->real_name, &ref);
+        if (rc == -ENOENT) {
+            if (link_locked(v, old->mft_ref, dst_dir, old->real_name, is_dir, true))
+                return -EIO;
+            rc = rename_entry_locked(v, dst_dir, old->real_name, &ref);
+        }
+        if (rc || ref != old->mft_ref || sync_volume_locked(v))
+            return -EIO;
+        if (remove_locked(v, dst_dir, parked, MB_NTFS_REMOVE_ANY, true))
+            return -EIO;
+    }
+    return sync_volume_locked(v) ? -EIO : failure;
+}
+
+/* Persist the new link before dropping the only previous name. */
+static int move_link_locked(mb_ntfs_volume_t *v,
+                            uint64_t src_dir, const mb_ntfs_lookup_result_t *src,
+                            uint64_t dst_dir, const char *new_name, bool is_dir,
+                            bool allow_case_collision,
+                            const mb_ntfs_lookup_result_t *old, const char *parked) {
+    int rc = link_locked(v, src->mft_ref, dst_dir, new_name, is_dir, allow_case_collision);
+    if (!rc) {
+        if (sync_volume_locked(v)) return -EIO;
+        rc = remove_locked(v, src_dir, src->real_name, MB_NTFS_REMOVE_ANY, true);
+    }
+    if (rc) {
+        return rollback_rename_locked(v, rc, src_dir, src, dst_dir, new_name, old, is_dir, parked);
+    }
+    if (old && remove_locked(v, dst_dir, parked, MB_NTFS_REMOVE_ANY, false))
+        return -EIO;
+    return 0;
+}
+
 int mb_ntfs_rename(mb_ntfs_volume_t *v,
                    uint64_t src_dir_mref,
                    const char *src_name,
@@ -2243,13 +2336,8 @@ int mb_ntfs_rename(mb_ntfs_volume_t *v,
                 (strcmp(src_res.real_name, dst_name) != 0);
             if (case_only_same_entry) {
                 /* Case-only rename in the same directory (e.g. foo.txt -> FOO.txt). */
-                rc = link_locked(v, src_res.mft_ref, dst_dir_mref, dst_name, src_is_dir, true);
-                if (rc == 0) {
-                    rc = remove_locked(v, src_dir_mref, src_res.real_name, MB_NTFS_REMOVE_ANY, true);
-                    if (rc != 0) {
-                        (void)remove_locked(v, dst_dir_mref, dst_name, MB_NTFS_REMOVE_ANY, true);
-                    }
-                }
+                rc = move_link_locked(v, src_dir_mref, &src_res, dst_dir_mref, dst_name,
+                                      src_is_dir, true, NULL, NULL);
             } else {
                 /* Identical path or hardlink to same inode: POSIX no-op. */
                 rc = 0;
@@ -2316,44 +2404,26 @@ int mb_ntfs_rename(mb_ntfs_volume_t *v,
             pthread_mutex_unlock(&v->lock);
             return rc;
         }
+        if (sync_volume_locked(v)) {
+            pthread_mutex_unlock(&v->lock);
+            return -EIO;
+        }
         rc = remove_locked(v, dst_dir_mref, dst_res.real_name, MB_NTFS_REMOVE_ANY, true);
         if (rc != 0) {
-            (void)remove_locked(v, dst_dir_mref, tmp_name, MB_NTFS_REMOVE_ANY, true);
-            pthread_mutex_unlock(&v->lock);
-            return rc;
+            rc = rollback_rename_locked(v, rc, src_dir_mref, &src_res, dst_dir_mref,
+                                        dst_name, &dst_res, dst_is_dir, tmp_name);
+        } else {
+            rc = move_link_locked(v, src_dir_mref, &src_res, dst_dir_mref, dst_name,
+                                  src_is_dir, true, &dst_res, tmp_name);
         }
-        rc = link_locked(v, src_res.mft_ref, dst_dir_mref, dst_name, src_is_dir, true);
-        if (rc != 0) {
-            /* Restore original target on failure. */
-            (void)link_locked(v, dst_res.mft_ref, dst_dir_mref, dst_res.real_name, dst_is_dir, true);
-            (void)remove_locked(v, dst_dir_mref, tmp_name, MB_NTFS_REMOVE_ANY, true);
-            pthread_mutex_unlock(&v->lock);
-            return rc;
-        }
-        rc = remove_locked(v, src_dir_mref, src_res.real_name, MB_NTFS_REMOVE_ANY, true);
-        if (rc != 0) {
-            /* Roll back new link and restore original target. */
-            (void)remove_locked(v, dst_dir_mref, dst_name, MB_NTFS_REMOVE_ANY, true);
-            (void)link_locked(v, dst_res.mft_ref, dst_dir_mref, dst_res.real_name, dst_is_dir, true);
-            (void)remove_locked(v, dst_dir_mref, tmp_name, MB_NTFS_REMOVE_ANY, true);
-            pthread_mutex_unlock(&v->lock);
-            return rc;
-        }
-        /* Drop temporary link to release replaced inode if no other links remain. */
-        (void)remove_locked(v, dst_dir_mref, tmp_name, MB_NTFS_REMOVE_ANY, false);
     } else {
         /* Case C: Destination does not exist. */
-        rc = link_locked(v, src_res.mft_ref, dst_dir_mref, dst_name, src_is_dir, false);
-        if (rc != 0) {
-            pthread_mutex_unlock(&v->lock);
-            return rc;
-        }
-        rc = remove_locked(v, src_dir_mref, src_res.real_name, MB_NTFS_REMOVE_ANY, true);
-        if (rc != 0) {
-            (void)remove_locked(v, dst_dir_mref, dst_name, MB_NTFS_REMOVE_ANY, true);
-            pthread_mutex_unlock(&v->lock);
-            return rc;
-        }
+        rc = move_link_locked(v, src_dir_mref, &src_res, dst_dir_mref, dst_name,
+                              src_is_dir, false, NULL, NULL);
+    }
+    if (rc != 0) {
+        pthread_mutex_unlock(&v->lock);
+        return rc;
     }
 
     if (out_final_name && out_final_name_size > 0) {

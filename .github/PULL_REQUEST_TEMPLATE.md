@@ -2,23 +2,24 @@
 
 <!-- Briefly describe what this pull request changes and why. -->
 
-Fixes #
+<!-- Link related issues, if any. -->
 
 ## Type of Change
 
 - [ ] Bug fix (non-breaking change that fixes an issue)
 - [ ] New feature (non-breaking change that adds functionality)
 - [ ] Security or data-integrity hardening
-- [ ] FSKit / NTFS engine change
+- [ ] Local NFSv3, NTFS-3G, FSKit or installer change
 - [ ] Build pipeline, CI, or documentation update
 
 ## Verification
 
 <!-- List the exact commands you ran on disposable images / unit tests and summarize results. Never test against physical user drives. -->
 
-- [ ] `bash -n Resources/format-disk.sh Resources/install-ntfs.sh Sources/NTFSCache/ntfs-3g-nfs.sh`
-- [ ] `python3 Scripts/build.py` (with unit, preflight, replay, cache, and FSKit test suites)
+- [ ] `bash -n Resources/format-disk.sh && bash -n Resources/install-ntfs.sh && sh -n Sources/NTFSCache/ntfs-3g-nfs.sh`
+- [ ] `python3 Scripts/build.py` (unit, installer, preflight, replay, cache, local NFS and applicable FSKit suites)
 - [ ] Relevant disposable-image integration tests (`test-format-image.py`, `test-image.py`, `test-maintenance-image.py`, `test-backup-archive.py`)
+- [ ] For UI changes, check offscreen views and localization keys and placeholders in all 50 languages.
 - [ ] Verified zero non-system dylibs (`otool -L`) and strict `codesign --verify --deep --strict`
 
 ## Safety, Hygiene & Licensing Checklist

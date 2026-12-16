@@ -59,9 +59,10 @@ import SwiftUI
             ? CommandLine.arguments[1]
             : FileManager.default.temporaryDirectory.appendingPathComponent("mountbridge-maint-ui").path
 
-        func render(_ suffix: String, _ action: String? = nil, appearance: NSAppearance.Name = .aqua) {
+        func render(_ suffix: String, _ action: String? = nil, appearance: NSAppearance.Name = .aqua,
+                    using model: Model, volume: Volume) {
             let appAppearance = NSAppearance(named: appearance)!
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 680), styleMask: [.titled], backing: .buffered, defer: false)
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: volume.hasLegacyExport ? 380 : 600), styleMask: [.titled], backing: .buffered, defer: false)
             window.appearance = appAppearance
             windows.append(window)
             let view = NSHostingView(rootView: MaintenanceView(model: model, volume: volume, initialAction: action))
@@ -76,9 +77,50 @@ import SwiftUI
             try! bitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: prefix + suffix + ".png"))
         }
 
-        render("-choices", nil, appearance: .aqua)
-        render("-choices-dark", nil, appearance: .darkAqua)
-        render("-repair", "repair", appearance: .aqua)
+        render("-choices", nil, appearance: .aqua, using: model, volume: volume)
+        render("-choices-dark", nil, appearance: .darkAqua, using: model, volume: volume)
+        render("-repair", "repair", appearance: .aqua, using: model, volume: volume)
+
+        let ntfs = Model()
+        var fixture = Volume([
+            "DeviceIdentifier": "disk999s2", "VolumeName": "Archive", "FilesystemType": "ntfs",
+            "Internal": false, "PartitionScheme": "GUID_partition_scheme",
+            "VolumeUUID": "22222222-3333-4444-5555-666666666666", "DiskPilotExport": true
+        ], whole: "disk999")
+        precondition(model.maintenancePresentation(volume).button == "Check & Repair…")
+        precondition(model.maintenancePresentation(volume).title == "Check & Repair")
+        precondition(ntfs.maintenancePresentation(fixture).button == "Drive Diagnostics…")
+        var unsupported = fixture
+        unsupported.diskPilotExport = false
+        unsupported.fs = "ext4"
+        precondition(!ntfs.maintenancePresentation(unsupported).supportsRepair)
+        precondition(ntfs.maintenancePresentation(unsupported).title == "Drive Diagnostics")
+        ntfs.applyVolumes([fixture])
+        ntfs.healthReports[fixture.identity] = diskPilotConflictReport(fixture)
+        precondition(!ntfs.hasEjectableDrives)
+        ntfs.ejectAll()
+        precondition(!ntfs.busy)
+        ntfs.ntfsReady = true
+        L10n.overrideLanguage = .ru
+        render("-conflict", using: ntfs, volume: fixture)
+        fixture.diskPilotExport = false
+        ntfs.applyVolumes([fixture])
+        precondition(ntfs.healthReports[fixture.identity] == nil && ntfs.hasEjectableDrives)
+        ntfs.healthReports[fixture.identity] = overview(fixture, info: [:])
+        let diagnostics = ntfs.maintenancePresentation(fixture)
+        precondition(diagnostics.button == "Диагностика…" && diagnostics.title == "Диагностика диска")
+        ntfs.checkFilesystem(fixture, repair: true, acknowledged: true)
+        precondition(!ntfs.busy && !ntfs.maintenanceRunning)
+        render("-ntfs", "repair", using: ntfs, volume: fixture)
+        fixture.mount = "/Volumes/Fixture"
+        fixture.readOnly = true
+        fixture.accessKnown = true
+        ntfs.applyVolumes([fixture])
+        precondition(ntfs.healthReports[fixture.identity] == nil)
+        ntfs.healthReports[fixture.identity] = overview(fixture, info: [:])
+        render("-ntfs-mounted", appearance: .darkAqua, using: ntfs, volume: fixture)
+        precondition(!ntfs.busy)
+        L10n.overrideLanguage = .en
 
         // Verify disconnected drive keeps cached rescue & health reports renderable cleanly
         let disconnectWindow = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 680), styleMask: [.titled], backing: .buffered, defer: false)

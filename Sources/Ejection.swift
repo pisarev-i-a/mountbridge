@@ -345,6 +345,100 @@ private extension Character {
     }
 }
 
+/// Only used off the main thread for an explicitly identified DiskPilot export.
+/// Neither the path nor a PID from lsof is passed to another command.
+func legacyWorkingDirectoryBlockers(_ volume: Volume) -> [String] {
+    legacyWorkingDirectoryBlockers(volume, mounts: mountedFilesystems, listing: listWorkingDirectories)
+}
+
+func legacyWorkingDirectoryBlockers(
+    _ volume: Volume,
+    mounts: () -> [MountedFilesystem],
+    listing: () -> String?
+) -> [String] {
+    guard volume.hasLegacyExport, volume.ntfs, let token = ntfsMountToken(volume) else { return [] }
+    let path = "/Volumes/DiskPilot-" + token
+    func export() -> MountedFilesystem? {
+        let matches = mounts().filter { $0.path == path }
+        guard matches.count == 1, let record = matches.first, localNTFSRecord(record, path: path) else { return nil }
+        return record
+    }
+    guard let before = export(), let output = listing(), let after = export(),
+          before.source == after.source, before.fsid0 == after.fsid0, before.fsid1 == after.fsid1 else { return [] }
+
+    // -d cwd already limits all records to working directories. Some lsof
+    // versions additionally emit an f field even without an explicit -Ff.
+    var pid: Int32?
+    var name: String?
+    var cwd = false
+    var names = [Int32: String]()
+    for line in output.split(separator: "\n") {
+        let value = line.dropFirst()
+        switch line.first {
+        case "p":
+            pid = Int32(value)
+            name = nil
+            cwd = true
+        case "c":
+            // Never disclose a path, argument list or control sequence as a name.
+            name = !value.isEmpty && value.utf8.count <= 100 && !value.contains("/") && !value.contains("\\")
+                && !value.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) })
+                ? String(value) : nil
+        case "f":
+            cwd = value == "cwd"
+        case "n":
+            guard cwd, let pid, pid > 0, let name,
+                  value == path || value.hasPrefix(path + "/"),
+                  !value.split(separator: "/").contains("..") else { continue }
+            names[pid] = name
+        default:
+            break
+        }
+    }
+    return names.map { "\($0.value) (\($0.key))" }.sorted().prefix(8).map { $0 }
+}
+
+/// runData uses a temporary file. CWD paths must stay in memory instead.
+/// Poll and drain the pipe while the child runs so a full pipe cannot deadlock.
+private func listWorkingDirectories() -> String? {
+    let child = Process()
+    let pipe = Pipe()
+    let done = DispatchSemaphore(value: 0)
+    child.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof", isDirectory: false)
+    child.arguments = ["-b", "-nP", "-a", "-d", "cwd", "-Fpcn"]
+    child.currentDirectoryURL = URL(fileURLWithPath: "/", isDirectory: true)
+    child.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "en_US.UTF-8"]
+    child.standardInput = FileHandle.nullDevice
+    child.standardError = FileHandle.nullDevice
+    child.standardOutput = pipe
+    child.terminationHandler = { _ in done.signal() }
+    let deadline = DispatchTime.now() + .seconds(2)
+    do { try child.run() } catch { return nil }
+    try? pipe.fileHandleForWriting.close()
+    defer {
+        try? pipe.fileHandleForReading.close()
+        if child.isRunning { child.terminate() } // only our own short-lived lsof
+    }
+    var descriptor = pollfd(fd: pipe.fileHandleForReading.fileDescriptor, events: Int16(POLLIN), revents: 0)
+    var bytes = Data()
+    var buffer = [UInt8](repeating: 0, count: 16_384)
+    while true {
+        let now = DispatchTime.now()
+        guard now < deadline else { return nil }
+        let ms = Int32((deadline.uptimeNanoseconds - now.uptimeNanoseconds) / 1_000_000)
+        let ready = poll(&descriptor, 1, max(1, ms))
+        if ready < 0 && errno == EINTR { continue }
+        guard ready > 0, descriptor.revents & Int16(POLLIN | POLLHUP) != 0 else { return nil }
+        let n = buffer.withUnsafeMutableBytes { Darwin.read(descriptor.fd, $0.baseAddress, $0.count) }
+        if n < 0 && errno == EINTR { continue }
+        guard n >= 0, bytes.count + n <= 2_097_152 else { return nil }
+        if n == 0 { break }
+        bytes.append(contentsOf: buffer.prefix(n))
+    }
+    guard done.wait(timeout: deadline) == .success, child.terminationStatus == 0 else { return nil }
+    return String(decoding: bytes, as: UTF8.self)
+}
+
 func blockerSummary(_ mounts: [String], _ failure: CommandResult) -> String {
     var processes = Set<String>()
     let validMounts = Array(Set(mounts.filter { $0.hasPrefix("/Volumes/") }).sorted().prefix(8))
@@ -380,6 +474,10 @@ struct EjectEnvironment {
     var preEjectCleanup: (([String]) -> Void)? = nil
     var preEjectCleanupWithProgress: (([String], (String) -> Void) -> Void)? = nil
 }
+
+// Negative codes are internal. Keep an uncertain helper close distinct from
+// a diskutil timeout, so the user sees the actual localized write-back warning.
+private let unconfirmedNTFSDrain: Int32 = -3
 
 struct EjectEngine {
     var maxWait: Double = 600
@@ -458,6 +556,9 @@ struct EjectEngine {
             ))
             let result = env.command(min(40, remaining))
 
+            if result.code == unconfirmedNTFSDrain {
+                return EjectResult(outcome: .uncertain, message: result.text)
+            }
             // A timeout is ambiguous even if the device subsequently disappears.
             if result.timedOut {
                 return EjectResult(outcome: .uncertain, message: explain(result))
@@ -545,16 +646,37 @@ func physicalFingerprint(_ description: [String: Any]) -> String {
         .joined(separator: "|")
 }
 
-func ejectSnapshot(_ volume: Volume) -> EjectSnapshot {
-    let inventory = Inventory.read(timeout: 15)
-    guard inventory.error == nil else { return .unavailable }
-    let mounted = mountedFilesystems()
+func ejectSnapshot(
+    _ volume: Volume,
+    requireSelection: Bool = true,
+    readInventory: () -> Inventory = { Inventory.read(timeout: 15) },
+    readMounts: () -> [MountedFilesystem] = mountedFilesystems,
+    describe: (String, [MountedFilesystem]) -> [String: Any]? = { diskDescription($0, mounted: $1) }
+) -> EjectSnapshot {
+    let inventory = readInventory()
+    guard inventory.error == nil, validWholeDisk(volume.whole) else { return .unavailable }
+    let mounted = readMounts()
+    guard !mounted.isEmpty else { return .unavailable }
     guard inventory.wholes.contains(volume.whole) else {
         // Exclusion (e.g. startup protection) is not proof of disappearance.
-        return diskDescription(volume.whole, mounted: mounted) == nil ? .absent : .unavailable
+        return describe(volume.whole, mounted) == nil ? .absent : .unavailable
     }
-    guard let disk = diskDescription(volume.whole, mounted: mounted) else { return .unavailable }
+    guard let disk = describe(volume.whole, mounted),
+          disk["DeviceIdentifier"] as? String == volume.whole,
+          disk["Internal"] as? Bool == false,
+          disk["VirtualOrPhysical"] as? String == "Physical",
+          let session = disk["MediaSession"] as? String, (UInt64(session) ?? 0) > 0 else { return .unavailable }
     let siblings = inventory.volumes.filter { $0.whole == volume.whole }
+    // Pin only the attachment the user selected, including when a queued
+    // operation starts after a hotplug. Once pinned, partial teardown is OK.
+    if requireSelection {
+        guard (UInt64(volume.mediaSession) ?? 0) > 0, !volume.internalDisk,
+              siblings.contains(where: { $0.identity == volume.identity && !$0.internalDisk }),
+              let selected = describe(volume.id, mounted),
+              Volume(selected, whole: volume.whole).identity == volume.identity else { return .unavailable }
+    }
+    // Refuse before optional cleanup, blocker handling or an eject attempt.
+    guard !siblings.contains(where: \.hasLegacyExport) else { return .unavailable }
     // Use physical whole-disk fingerprint so vanishing sibling partitions during teardown never look like disk replacement.
     let fingerprint = physicalFingerprint(disk)
     let directMounts = mounted.filter { record in
@@ -588,7 +710,8 @@ func unmountLocalNTFSWithDrain(
     cancellation: EjectCancellation? = nil,
     maxWait: Double = 60,
     call: (Request, Int) -> Reply = helperCall,
-    hasReceipt: (String) -> Bool = { localNTFSReceipt($0) != nil }
+    hasReceipt: (String) -> Bool = { localNTFSReceipt($0) != nil },
+    guardHeld: (String) -> Bool = ntfsGuardHeld
 ) -> Reply {
     let boundedMaxWait = max(1.0, maxWait)
     let deadline = ProcessInfo.processInfo.systemUptime + boundedMaxWait
@@ -612,6 +735,9 @@ func unmountLocalNTFSWithDrain(
             return Reply(ok: false, message: L("eject.ntfs.cancelled", "Ejection canceled."), code: ReplyCode.cancelled)
         }
         if !hasReceipt(sibling.id) {
+            // A clean guard removes the receipt just before releasing the device.
+            // Do not report completion while it still owns the raw device.
+            if guardHeld(sibling.id) { continue }
             return Reply(ok: true, message: L("ntfs.unmount.ok", "Local NTFS volume unmounted."), code: ReplyCode.ok)
         }
         let retryRemaining = deadline - ProcessInfo.processInfo.systemUptime
@@ -621,6 +747,34 @@ func unmountLocalNTFSWithDrain(
         reply = call(request, retryCallTimeout)
     }
     return reply
+}
+
+private func ntfsGuardHeld(_ id: String) -> Bool {
+    validDevice(id) && isDeviceLockHeld(at: "/var/run/local.mountbridge/dev-\(id).lock")
+}
+
+/// Re-read the attachment after a possibly long NTFS write-back. A whole-disk
+/// command must not target a reused BSD number or bypass a new NTFS writer.
+/// The sleep path has no whole-disk fingerprint, so require the complete set
+/// of IOMedia identities, including currently unmounted siblings.
+func reverifiedUnmountTarget(
+    _ siblings: [Volume],
+    readInventory: () -> Inventory = { Inventory.read(timeout: 3) },
+    receiptFor: (String) -> NTFSLocalMount? = localNTFSReceipt,
+    guardHeld: (String) -> Bool = ntfsGuardHeld
+) -> Bool {
+    guard let whole = siblings.first?.whole, validWholeDisk(whole),
+          siblings.allSatisfy({ $0.whole == whole && !$0.internalDisk && !$0.hasLegacyExport
+              && (UInt64($0.mediaSession) ?? 0) > 0 }) else { return false }
+    let fresh = readInventory()
+    guard fresh.error == nil, fresh.wholes.contains(whole) else { return false }
+    let current = fresh.volumes.filter { $0.whole == whole }
+    return current.count == siblings.count &&
+        Set(current.map(\.identity)) == Set(siblings.map(\.identity)) &&
+        current.allSatisfy { v in
+            !v.internalDisk && !v.hasLegacyExport && !guardHeld(v.id)
+                && receiptFor(v.id)?.identity != v.identity
+        }
 }
 
 /// Executes one eject attempt: re-verifies the physical disk (using whole-disk fingerprint when
@@ -635,6 +789,7 @@ func executeEjectCommand(
     readInventory: () -> Inventory = { Inventory.read(timeout: 15) },
     describeWhole: (String) -> [String: Any]? = { diskDescription($0) },
     receiptFor: (String) -> NTFSLocalMount? = localNTFSReceipt,
+    guardHeld: (String) -> Bool = ntfsGuardHeld,
     drainLocalNTFS: (Volume, EjectCancellation, Double) -> Reply = { sibling, cancel, maxWait in
         unmountLocalNTFSWithDrain(sibling, cancellation: cancel, maxWait: maxWait)
     },
@@ -645,6 +800,9 @@ func executeEjectCommand(
     let inventory = readInventory()
     guard inventory.error == nil, inventory.wholes.contains(volume.whole) else {
         return CommandResult(code: 1, text: L("eject.reverify_failed", "Could not re-verify the device."))
+    }
+    if inventory.volumes.contains(where: { $0.whole == volume.whole && $0.hasLegacyExport }) {
+        return CommandResult(code: 1, text: diskPilotConflictMessage)
     }
     if let expectedPhysicalFingerprint {
         guard let disk = describeWhole(volume.whole),
@@ -658,7 +816,9 @@ func executeEjectCommand(
     }
 
     let drainBudget = min(120.0, max(70.0, timeout))
-    for sibling in inventory.volumes where sibling.whole == volume.whole {
+    let siblings = inventory.volumes.filter { $0.whole == volume.whole }
+    var drained = false
+    for sibling in siblings {
         if let receipt = receiptFor(sibling.id), receipt.identity == sibling.identity {
             if cancellation.cancelled {
                 return CommandResult(code: 1, text: L("eject.ntfs.cancelled", "Ejection canceled."))
@@ -667,11 +827,26 @@ func executeEjectCommand(
             if !reply.ok {
                 let isBusy = reply.retryable == true || reply.code == ReplyCode.busy
                 return CommandResult(
-                    code: 1,
+                    code: reply.uncertain == true ? unconfirmedNTFSDrain : 1,
                     text: reply.message,
-                    timedOut: reply.uncertain == true,
                     busy: isBusy
                 )
+            }
+            drained = true
+        } else if guardHeld(sibling.id) {
+            return CommandResult(code: 1, text: L("ntfs.unmount.draining", "The NTFS driver is still finishing write-back. Do not unplug the drive yet."), busy: true)
+        }
+    }
+
+    if drained {
+        guard !cancellation.cancelled,
+              reverifiedUnmountTarget(siblings, readInventory: readInventory, receiptFor: receiptFor, guardHeld: guardHeld) else {
+            return CommandResult(code: 1, text: L("eject.reverify_failed", "Could not re-verify the device."))
+        }
+        if let expectedPhysicalFingerprint {
+            guard let disk = describeWhole(volume.whole),
+                  physicalFingerprint(disk) == expectedPhysicalFingerprint else {
+                return CommandResult(code: 1, text: L("eject.reverify_failed", "Could not re-verify the device."))
             }
         }
     }
@@ -691,7 +866,7 @@ func ejectEnvironment(
     var lockedFingerprint: String? = nil
     return EjectEnvironment(
         snapshot: {
-            let snap = ejectSnapshot(volume)
+            let snap = ejectSnapshot(volume, requireSelection: lockedFingerprint == nil)
             if lockedFingerprint == nil, case let .present(fp, _) = snap {
                 lockedFingerprint = fp
             }

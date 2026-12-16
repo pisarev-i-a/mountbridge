@@ -106,13 +106,23 @@ static bool windows_name(const char *s) {
             return false;
         }
     }
+    // Win32 recognizes device aliases even before an extension, including
+    // the ISO-8859-1 superscript digits 1, 2 and 3 in COM and LPT names.
     size_t len = strcspn(s, ".");
+    while (len && s[len - 1] == ' ') {
+        len--;
+    }
     if (len == 3 && (!strncasecmp(s, "CON", 3) || !strncasecmp(s, "AUX", 3) || !strncasecmp(s, "PRN", 3) ||
                      !strncasecmp(s, "NUL", 3))) {
         return false;
     }
-    return !(len == 4 && s[3] >= '1' && s[3] <= '9' &&
-             (!strncasecmp(s, "COM", 3) || !strncasecmp(s, "LPT", 3)));
+    if (len >= 4 && (!strncasecmp(s, "COM", 3) || !strncasecmp(s, "LPT", 3))) {
+        const unsigned char *suffix = (const unsigned char *)s + 3;
+        if (len == 4 && suffix[0] >= '1' && suffix[0] <= '9') return false;
+        if (len == 5 && suffix[0] == 0xc2 &&
+            (suffix[1] == 0xb9 || suffix[1] == 0xb2 || suffix[1] == 0xb3)) return false;
+    }
+    return true;
 }
 static uint64_t reference(Export *e, XDR *r) {
     if (get32(r) != HANDLE_SIZE || get64(r) != e->nonce || get64(r) != e->verifier) {
@@ -442,6 +452,9 @@ static int dispatch(Export *e, unsigned op, XDR *r, XDR *w) {
         }
         if (count) {
             rc = mb_ntfs_write(e->vol, ref, off, data, count, &done);
+        } else {
+            rc = mb_ntfs_getattr(e->vol, ref, &a);
+            if (!rc && a.type != MB_NTFS_TYPE_FILE) rc = -EINVAL;
         }
         if (!rc && count && !done) {
             rc = -EIO;
@@ -452,6 +465,10 @@ static int dispatch(Export *e, unsigned op, XDR *r, XDR *w) {
         if (r->bad || r->pos != r->cap) {
             return -EINVAL;
         }
+        // A successful volume-wide flush cannot confirm writes to a deleted
+        // file or a reused MFT slot. Validate the complete handle first.
+        rc = mb_ntfs_getattr(e->vol, ref, &a);
+        if (!rc && a.type != MB_NTFS_TYPE_FILE) rc = -EINVAL;
         break;
     case SETATTR: {
         sattr(r, &req);

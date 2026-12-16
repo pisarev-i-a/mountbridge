@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nلا يزال برنامج تشغيل NTFS قيد التشغيل؛ أُوقفت إعادة التحميل مؤقتًا.";
 "ntfs.mount.invalid_target" = "NTFS: تغيّر القرص أو أنه غير مؤهل للوصول للكتابة.";
 "ntfs.mount.no_token" = "تعذّر التحقق من معرّف تحميل NTFS آمن.";
+"ntfs.legacy.conflict" = "لا يزال DiskPilot متصلاً بوحدة التخزين هذه. أغلق الملفات المفتوحة وأخرج القرص بأمان في DiskPilot. إذا كنت قد أزلت DiskPilot، فاحفظ عملك وأعد تشغيل Mac. ثم حدّث قائمة الأقراص.";
 "ntfs.mount.path_busy" = "مسار تحميل NTFS قيد الاستخدام بالفعل؛ لم يُستبدل أي شيء.";
 "ntfs.mount.preflight_blocked" = "حظر فحص السلامة الوصول للكتابة على NTFS. %@";
 "ntfs.mount.prepare_failed" = "تعذّر تجهيز مجلد تحميل NTFS.";
@@ -355,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nتم تحميل القرص للقراءة فقط؛ يمكنك نسخ الملفات إلى جهاز Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nتم تحميل NTFS للقراءة فقط عبر برنامج التشغيل المساعد.";
 "ntfs.mount.ro_unconfirmed" = "%@\nلم يتم تأكيد وضع القراءة فقط؛ توقفت إعادة التحميل مؤقتًا.";
-"ntfs.permission.denied" = "رفض macOS وصول MountBridge NTFS إلى القرص. فعّل الوصول الكامل إلى القرص لـ MountBridge NTFS في إعدادات النظام ← الخصوصية والأمن ← الوصول الكامل إلى القرص. سيعيد MountBridge المحاولة تلقائيًا فور المنح.";
+"ntfs.permission.denied" = "رفض macOS وصول MountBridge NTFS إلى القرص. فعّل الوصول الكامل إلى القرص لـ MountBridge NTFS في إعدادات النظام ← الخصوصية والأمن ← الوصول الكامل إلى القرص. ثم حدّث قائمة الأقراص في MountBridge واختر «تفعيل الكتابة».";
 "ntfs.preflight.busy" = "وحدة التخزين قيد الاستخدام حاليًا أو غير متاحة للتحقق. أغلق التطبيقات التي تستخدم القرص وأعد المحاولة.";
 "ntfs.preflight.dirty" = "علّم نظام Windows وحدة تخزين NTFS هذه للفحص. صل القرص بـ Windows وشغّل chkdsk ثم أخرجه بأمان.";
 "ntfs.preflight.fast_startup" = "ترك بدء التشغيل السريع في Windows وحدة التخزين هذه مقفلة ضد الكتابة. أعد تشغيل Windows أو عطّل بدء التشغيل السريع، ثم أوقف التشغيل بالكامل.";
@@ -415,7 +416,7 @@
 "onboarding.step3.inst1" = "1. انقر على «إظهار الخدمة» لتحديد موقع MountBridge NTFS.app في Finder.";
 "onboarding.step3.inst2" = "2. انقر على «فتح الوصول الكامل إلى القرص» لفتح إعدادات الخصوصية والأمن.";
 "onboarding.step3.inst3" = "3. اسحب أيقونة MountBridge NTFS.app إلى القائمة وفعّل مفتاحها.";
-"onboarding.step3.live_granted" = "خدمة NTFS جاهزة — الوصول الكامل إلى القرص نشط";
+"onboarding.step3.live_granted" = "برنامج تشغيل الكتابة على NTFS جاهز. يُفحص الوصول إلى كل وحدة تخزين على حدة.";
 "onboarding.step3.live_not_running" = "شغّل الخدمة الخلفية أو ثبّتها في الخطوة 2 للتحقق من الوصول الكامل إلى القرص.";
 "onboarding.step3.live_service_ready" = "الخدمة الخلفية نشطة. امنح الوصول الكامل إلى القرص أدناه لكي يسمح macOS بالوصول المباشر إلى الأقراص الخارجية.";
 "onboarding.step3.live_waiting" = "بانتظار الوصول الكامل إلى القرص… تتحدّث الحالة تلقائيًا.";
@@ -629,7 +630,7 @@
 "ui.notif.eject_ok.title" = "آمن للفصل";
 "ui.notif.format_fail.title" = "فشلت التهيئة";
 "ui.notif.format_ok.title" = "تمت تهيئة القرص";
-"ui.ntfs_sheet.fda_hint" = "افتح إعدادات النظام ← الخصوصية والأمن ← الوصول الكامل إلى القرص، واسحب MountBridge NTFS إلى القائمة وفعّله. سيعيد MountBridge المحاولة تلقائيًا.";
+"ui.ntfs_sheet.fda_hint" = "افتح إعدادات النظام ← الخصوصية والأمن ← الوصول الكامل إلى القرص، واسحب MountBridge NTFS إلى القائمة وفعّله. ثم حدّث قائمة الأقراص في MountBridge واختر «تفعيل الكتابة».";
 "ui.ntfs_sheet.overview" = "يتم تفعيل الوصول للكتابة تلقائيًا بمجرد اجتياز القرص فحوصات السلامة وظهور «قراءة وكتابة». قبل تفعيل الكتابة، يتحقق MountBridge من صحة وحدة التخزين دون تعديل ملفاتك.";
 "ui.ntfs_sheet.safety" = "يفحص MountBridge نظافة وحدة التخزين وسجلات Windows المعلّقة وحالة الإسبات. يتم استرداد جلسات Windows المتقطعة مع دعم التراجع، بينما تبقى الأقراص في وضع الإسبات أو المُعلَّمة لـ chkdsk للقراءة فقط.";
 "ui.ntfs_sheet.subtitle" = "قراءة وكتابة وتهيئة آمنة لأقراص Windows NTFS";
@@ -671,3 +672,12 @@
 "volume.format_unrecognized" = "تنسيق غير معروف";
 "volume.linux_driver_needed" = "Linux · يتطلب برنامج تشغيل";
 "volume.no_data_partitions" = "لا توجد أقسام بيانات";
+"ui.ntfs.auto_mode" = "تحميل وحدات NTFS تلقائيًا";
+"ui.ntfs.this_session" = "لهذه الجلسة فقط";
+"ui.ntfs.manual" = "يدوي";
+"ui.ntfs.unmount" = "إلغاء تحميل وحدة التخزين";
+"maintenance.legacy.title" = "اتصال DiskPilot يمنع استخدام وحدة التخزين هذه";
+"maintenance.legacy.detail" = "يوجد تعارض في الاتصالات. لم يتم تأكيد أي أخطاء في NTFS.";
+"maintenance.legacy.rec" = "أغلق الملفات المفتوحة وأخرج القرص بأمان في DiskPilot. إذا كنت قد أزلت DiskPilot، فاحفظ عملك وأعد تشغيل Mac. ثم حدّث قائمة الأقراص.";
+"ui.button.drive_diagnostics" = "تشخيص القرص…";
+"maintenance_ui.drive_diagnostics" = "تشخيص القرص";

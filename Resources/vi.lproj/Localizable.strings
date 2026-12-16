@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nTrình điều khiển NTFS vẫn đang chạy; đã tạm dừng gắn kết lại.";
 "ntfs.mount.invalid_target" = "NTFS: ổ đĩa đã thay đổi hoặc không đủ điều kiện cấp quyền ghi.";
 "ntfs.mount.no_token" = "Không thể xác minh mã định danh gắn kết NTFS an toàn.";
+"ntfs.legacy.conflict" = "DiskPilot vẫn còn kết nối với ổ đĩa này. Đóng các tệp đang mở và tháo ổ đĩa an toàn trong DiskPilot. Nếu đã gỡ DiskPilot, hãy lưu công việc và khởi động lại máy Mac. Sau đó, làm mới danh sách ổ đĩa.";
 "ntfs.mount.path_busy" = "Đường dẫn gắn kết NTFS đang được sử dụng; không có dữ liệu nào bị ghi đè.";
 "ntfs.mount.preflight_blocked" = "Quyền ghi NTFS bị chặn bởi bước kiểm tra an toàn. %@";
 "ntfs.mount.prepare_failed" = "Không thể chuẩn bị thư mục gắn kết NTFS.";
@@ -355,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\nỔ đĩa đã được gắn kết ở chế độ chỉ đọc; bạn có thể sao chép tệp sang máy Mac.";
 "ntfs.mount.ro_helper_ok" = "%@\nĐã gắn kết NTFS ở chế độ chỉ đọc qua trình điều khiển hỗ trợ.";
 "ntfs.mount.ro_unconfirmed" = "%@\nChưa xác nhận chế độ chỉ đọc; tạm dừng gắn kết lại.";
-"ntfs.permission.denied" = "macOS đã từ chối quyền truy cập ổ đĩa của MountBridge NTFS. Hãy bật Quyền truy cập toàn bộ ổ đĩa cho MountBridge NTFS trong Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Quyền truy cập toàn bộ ổ đĩa. MountBridge sẽ tự động thử lại sau khi được cấp quyền.";
+"ntfs.permission.denied" = "macOS đã từ chối quyền truy cập ổ đĩa của MountBridge NTFS. Hãy bật Quyền truy cập toàn bộ ổ đĩa cho MountBridge NTFS trong Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Quyền truy cập toàn bộ ổ đĩa. Sau đó, làm mới danh sách ổ đĩa trong MountBridge và chọn “Bật quyền ghi”.";
 "ntfs.preflight.busy" = "Khối đĩa hiện đang được sử dụng hoặc không khả dụng để xác minh. Đóng các ứng dụng đang dùng ổ đĩa và thử lại.";
 "ntfs.preflight.dirty" = "Windows đã đánh dấu khối đĩa NTFS này cần kiểm tra. Kết nối ổ đĩa với Windows, chạy chkdsk rồi tháo an toàn.";
 "ntfs.preflight.fast_startup" = "Tính năng Khởi động nhanh (Fast Startup) của Windows đã khóa quyền ghi trên khối đĩa này. Khởi động lại Windows hoặc tắt Khởi động nhanh, sau đó tắt hẳn máy.";
@@ -415,7 +416,7 @@
 "onboarding.step3.inst1" = "1. Nhấn \"Hiển thị dịch vụ\" để định vị MountBridge NTFS.app trong Finder.";
 "onboarding.step3.inst2" = "2. Nhấn \"Mở Quyền truy cập toàn bộ ổ đĩa\" để mở cài đặt Quyền riêng tư & Bảo mật.";
 "onboarding.step3.inst3" = "3. Kéo biểu tượng MountBridge NTFS.app vào danh sách và bật công tắc của nó.";
-"onboarding.step3.live_granted" = "Dịch vụ NTFS sẵn sàng — Đã bật Quyền truy cập toàn bộ ổ đĩa";
+"onboarding.step3.live_granted" = "Trình điều khiển ghi NTFS đã sẵn sàng. Quyền truy cập được kiểm tra riêng cho từng khối đĩa.";
 "onboarding.step3.live_not_running" = "Hãy khởi chạy hoặc cài đặt Dịch vụ nền ở Bước 2 để xác minh Quyền truy cập toàn bộ ổ đĩa.";
 "onboarding.step3.live_service_ready" = "Dịch vụ nền đang hoạt động. Cấp Quyền truy cập toàn bộ ổ đĩa bên dưới để macOS cho phép truy cập trực tiếp vào ổ đĩa ngoài.";
 "onboarding.step3.live_waiting" = "Đang chờ Quyền truy cập toàn bộ ổ đĩa… Trạng thái sẽ tự động cập nhật.";
@@ -629,7 +630,7 @@
 "ui.notif.eject_ok.title" = "An toàn để rút cáp";
 "ui.notif.format_fail.title" = "Định dạng thất bại";
 "ui.notif.format_ok.title" = "Đã định dạng ổ đĩa";
-"ui.ntfs_sheet.fda_hint" = "Mở Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Quyền truy cập toàn bộ ổ đĩa, kéo MountBridge NTFS vào danh sách và bật lên. MountBridge sẽ tự động thử lại.";
+"ui.ntfs_sheet.fda_hint" = "Mở Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Quyền truy cập toàn bộ ổ đĩa, kéo MountBridge NTFS vào danh sách và bật lên. Sau đó, làm mới danh sách ổ đĩa trong MountBridge và chọn “Bật quyền ghi”.";
 "ui.ntfs_sheet.overview" = "Quyền ghi được tự động kích hoạt sau khi ổ đĩa vượt qua bước kiểm tra an toàn và hiển thị \"Đọc & Ghi\". Trước khi bật quyền ghi, MountBridge xác minh tình trạng khối đĩa mà không thay đổi tệp của bạn.";
 "ui.ntfs_sheet.safety" = "MountBridge kiểm tra độ sạch của khối đĩa, nhật ký Windows đang chờ và trạng thái ngủ đông. Các phiên Windows bị gián đoạn sẽ được phục hồi có hỗ trợ hoàn nguyên, còn ổ đĩa đang ngủ đông hoặc gắn cờ chkdsk sẽ giữ nguyên chế độ chỉ đọc.";
 "ui.ntfs_sheet.subtitle" = "Đọc, ghi và định dạng an toàn cho ổ đĩa Windows NTFS";
@@ -671,3 +672,12 @@
 "volume.format_unrecognized" = "Định dạng không nhận diện được";
 "volume.linux_driver_needed" = "Linux · cần trình điều khiển";
 "volume.no_data_partitions" = "Không có phân vùng dữ liệu";
+"ui.ntfs.auto_mode" = "Tự động gắn kết NTFS";
+"ui.ntfs.this_session" = "Chỉ trong phiên này";
+"ui.ntfs.manual" = "Thủ công";
+"ui.ntfs.unmount" = "Ngắt gắn kết khối đĩa";
+"maintenance.legacy.title" = "Kết nối của DiskPilot đang chặn khối đĩa này";
+"maintenance.legacy.detail" = "Các kết nối đang xung đột. Chưa có lỗi NTFS nào được xác nhận.";
+"maintenance.legacy.rec" = "Đóng các tệp đang mở và tháo ổ đĩa an toàn trong DiskPilot. Nếu đã gỡ DiskPilot, hãy lưu công việc và khởi động lại máy Mac. Sau đó, làm mới danh sách ổ đĩa.";
+"ui.button.drive_diagnostics" = "Chẩn đoán ổ đĩa…";
+"maintenance_ui.drive_diagnostics" = "Chẩn đoán ổ đĩa";

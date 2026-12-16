@@ -25,6 +25,13 @@ int main(int argc, char **argv) {
         puts("PASS: live disk image matches its DA session and rejects recycled BSD names");
         return 0;
     }
+    const char *path = "/tmp/MountBridge-test";
+    assert(local_source("</private/tmp/mbnfs.abcd1234EFGH/nfs>:/MountBridge-test", path));
+    assert(local_source("</private/tmp/mbnfs.abcd1234EFGH/nfs>:/MountBridge-test/音楽", path));
+    assert(!local_source("</private/tmp/mbnfs.abcd1234EFGH/nfs>:/MountBridge-other/音楽", path));
+    assert(!local_source("</private/tmp/mbnfs.abcd1234EFGH/nfs>:/MountBridge-test/../x", path));
+    assert(!local_source("</private/tmp/mbnfs.abcd1234EFGH/nfs>:/MountBridge-test/", path));
+    assert(!local_source("</private/tmp/mbnfs.abcd1234EFGH/nfs>:/MountBridge-test/..", path));
     struct attachment_watch w = {0};
     assert(!should_retire(&w, MEDIA_PRESENT, 0));
     assert(!should_retire(&w, MEDIA_GONE, 1));

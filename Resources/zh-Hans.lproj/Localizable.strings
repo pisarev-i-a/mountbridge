@@ -344,6 +344,7 @@
 "ntfs.mount.driver_running" = "%@\nNTFS 驱动程序仍在运行，重新装载已暂停。";
 "ntfs.mount.invalid_target" = "NTFS：磁盘已更改或不符合写入权限条件。";
 "ntfs.mount.no_token" = "无法验证安全的 NTFS 装载标识符。";
+"ntfs.legacy.conflict" = "此宗卷仍有 DiskPilot 连接。请关闭打开的文件，在 DiskPilot 中安全推出磁盘。如果已移除 DiskPilot，请保存工作并重新启动 Mac。然后刷新磁盘列表。";
 "ntfs.mount.path_busy" = "NTFS 装载路径已被占用，未覆盖任何内容。";
 "ntfs.mount.preflight_blocked" = "安全检查已阻止 NTFS 写入访问。%@";
 "ntfs.mount.prepare_failed" = "无法准备 NTFS 装载文件夹。";
@@ -355,7 +356,7 @@
 "ntfs.mount.ro_fallback_ok" = "%@\n磁盘已以只读模式装载，你可以将文件拷贝到 Mac。";
 "ntfs.mount.ro_helper_ok" = "%@\n已通过辅助驱动以只读模式装载 NTFS。";
 "ntfs.mount.ro_unconfirmed" = "%@\n未能确认只读模式，已暂停重新装载。";
-"ntfs.permission.denied" = "macOS 拒绝了 MountBridge NTFS 访问此磁盘。请在“系统设置”→“隐私与安全性”→“完全磁盘访问权限”中为 MountBridge NTFS 开启权限。授权后 MountBridge 将自动重试。";
+"ntfs.permission.denied" = "macOS 拒绝了 MountBridge NTFS 访问此磁盘。请在“系统设置”→“隐私与安全性”→“完全磁盘访问权限”中为 MountBridge NTFS 开启权限。然后在 MountBridge 中刷新磁盘列表，选择“启用写入”。";
 "ntfs.preflight.busy" = "宗卷当前正在使用或无法进行验证。请关闭使用此磁盘的应用程序后再试。";
 "ntfs.preflight.dirty" = "Windows 已将此 NTFS 宗卷标记为需要检查。请将磁盘连接到 Windows，运行 chkdsk 并安全推出。";
 "ntfs.preflight.fast_startup" = "Windows 快速启动使此宗卷保持写入锁定状态。请重新启动 Windows 或停用快速启动，然后彻底关机。";
@@ -415,7 +416,7 @@
 "onboarding.step3.inst1" = "1. 点按“显示服务”以在访达中定位 MountBridge NTFS.app。";
 "onboarding.step3.inst2" = "2. 点按“打开完全磁盘访问权限”以打开“隐私与安全性”设置。";
 "onboarding.step3.inst3" = "3. 将 MountBridge NTFS.app 图标拖入列表并打开其开关。";
-"onboarding.step3.live_granted" = "NTFS 服务已就绪 — 完全磁盘访问权限已启用";
+"onboarding.step3.live_granted" = "NTFS 写入驱动程序已就绪。系统会单独检查每个宗卷的访问权限。";
 "onboarding.step3.live_not_running" = "请先在步骤 2 中启动或安装后台服务，再验证完全磁盘访问权限。";
 "onboarding.step3.live_service_ready" = "后台服务正在运行。请在下方授予完全磁盘访问权限，以便 macOS 允许直接访问外置磁盘。";
 "onboarding.step3.live_waiting" = "正在等待完全磁盘访问权限… 状态将自动更新。";
@@ -629,7 +630,7 @@
 "ui.notif.eject_ok.title" = "可以安全拔出";
 "ui.notif.format_fail.title" = "格式化失败";
 "ui.notif.format_ok.title" = "磁盘已格式化";
-"ui.ntfs_sheet.fda_hint" = "打开“系统设置”→“隐私与安全性”→“完全磁盘访问权限”，将 MountBridge NTFS 拖入列表并启用。MountBridge 将自动重试。";
+"ui.ntfs_sheet.fda_hint" = "打开“系统设置”→“隐私与安全性”→“完全磁盘访问权限”，将 MountBridge NTFS 拖入列表并启用。然后在 MountBridge 中刷新磁盘列表，选择“启用写入”。";
 "ui.ntfs_sheet.overview" = "磁盘通过安全检查并显示“读与写”后，写入访问将自动启用。在启用写入前，MountBridge 会在不修改文件的情况下验证宗卷健康状态。";
 "ui.ntfs_sheet.safety" = "MountBridge 会检查宗卷完整性、待处理的 Windows 日志及休眠状态。中断的 Windows 会话会通过支持回滚的方式恢复，而处于休眠或标记为需要 chkdsk 的磁盘将保持只读。";
 "ui.ntfs_sheet.subtitle" = "安全读取、写入和格式化 Windows NTFS 磁盘";
@@ -671,3 +672,12 @@
 "volume.format_unrecognized" = "无法识别的格式";
 "volume.linux_driver_needed" = "Linux · 需要驱动程序";
 "volume.no_data_partitions" = "无数据分区";
+"ui.ntfs.auto_mode" = "自动装载 NTFS";
+"ui.ntfs.this_session" = "仅限本次会话";
+"ui.ntfs.manual" = "手动";
+"ui.ntfs.unmount" = "卸载宗卷";
+"maintenance.legacy.title" = "DiskPilot 连接阻止了此宗卷的使用";
+"maintenance.legacy.detail" = "检测到连接冲突。尚未确认存在 NTFS 错误。";
+"maintenance.legacy.rec" = "请关闭打开的文件，在 DiskPilot 中安全推出磁盘。如果已移除 DiskPilot，请保存工作并重新启动 Mac。然后刷新磁盘列表。";
+"ui.button.drive_diagnostics" = "磁盘诊断…";
+"maintenance_ui.drive_diagnostics" = "磁盘诊断";

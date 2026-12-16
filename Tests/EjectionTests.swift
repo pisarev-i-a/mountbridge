@@ -92,6 +92,59 @@ import Foundation
 
         let processes = blockingProcesses("p42\ncFinder\nf1\nn/private/secret.txt\np42\ncFinder\np123\ncrsync\npbad\ncbad\n")
         check(processes == ["Finder (PID 42)", "rsync (PID 123)"], "blockers are deduplicated without file names")
+        do {
+            var legacy = Volume(["DeviceIdentifier": "disk12s1", "FilesystemType": "ntfs",
+                                 "Internal": false, "VolumeUUID": "TEST-UUID", "DiskPilotExport": true],
+                                whole: "disk12")
+            let path = "/Volumes/DiskPilot-TEST-UUID"
+            let record = MountedFilesystem(path: path, source: "127.0.0.1:/DiskPilot-TEST-UUID",
+                                           kind: "nfs", writable: true, fsid0: 41, fsid1: 9)
+            func folders(_ output: String?) -> [String] {
+                legacyWorkingDirectoryBlockers(legacy, mounts: { [record] }, listing: { output })
+            }
+            let listing = """
+            p1234
+            cPython
+            fcwd
+            n\(path)/private/user.txt
+            p42
+            cFinder
+            n\(path)
+            p1234
+            cPython
+            n\(path)/another
+            p999
+            cOther
+            n\(path)-clone/test
+            p8080
+            cEditor
+            f10
+            n\(path)/open-file
+            """
+            check(folders(listing) == ["Finder (42)", "Python (1234)"],
+                  "legacy CWD blockers require an exact root or descendant, deduplicate PIDs and omit paths")
+            check(folders("p1\ncX\nn\(path)/../private\np2\nn\(path)\npbad\ncBad\nn\(path)").isEmpty,
+                  "malformed process records and parent traversal cannot become blockers")
+            check(folders("p4\nc/Users/secrets/Test\nn\(path)\np5\ncUnsafe\tname\nn\(path)").isEmpty,
+                  "CWD diagnostics reject path-like and control-bearing process names")
+            check(folders(nil).isEmpty, "no blocker claim when the process list is unavailable")
+            let foreign = MountedFilesystem(path: path, source: "server:/DiskPilot-TEST-UUID", kind: "nfs", writable: true)
+            for records in [[], [foreign], [record, foreign]] {
+                check(legacyWorkingDirectoryBlockers(legacy, mounts: { records },
+                    listing: { fatalError("no scan without an unambiguous local export") }).isEmpty,
+                    "missing, foreign and stacked exports skip the scan")
+            }
+            var changed = false
+            var replacement = record
+            replacement.fsid0 += 1
+            check(legacyWorkingDirectoryBlockers(legacy, mounts: { [changed ? replacement : record] },
+                listing: { changed = true; return listing }).isEmpty,
+                "a replacement filesystem invalidates a CWD snapshot")
+            legacy.diskPilotExport = false
+            check(legacyWorkingDirectoryBlockers(legacy, mounts: { fatalError("no inspection") },
+                listing: { fatalError("no scan") }).isEmpty, "no CWD inspection for an ordinary drive")
+        }
+
         let volume = Volume(["DeviceIdentifier": "disk12s1", "FilesystemType": "ntfs"], whole: "disk12")
         check(mountArguments(volume, readOnly: false) == ["mount", "readOnly", "disk12s1"], "NTFS requests always use readOnly")
         check(!busyResult(CommandResult(code: 1, text: "permission denied")), "permission errors not classified as busy")
@@ -152,6 +205,7 @@ import Foundation
                 "FilesystemType": "ntfs",
                 "Internal": false,
                 "VolumeUUID": "SLOW-DRAIN-UUID",
+                "MediaSession": "301",
                 "DeviceTreePath": "usb1",
             ],
             whole: "disk12"
@@ -182,7 +236,8 @@ import Foundation
                     timeout: timeout,
                     cancellation: slowDrainCancel,
                     readInventory: { slowInventory },
-                    receiptFor: { $0 == slowNTFS.id ? slowReceipt : nil },
+                    receiptFor: { $0 == slowNTFS.id && slowClock == 0 ? slowReceipt : nil },
+                    guardHeld: { _ in false },
                     drainLocalNTFS: { _, _, maxWait in
                         capturedDrainBudget = maxWait
                         slowClock += 41.0
@@ -207,6 +262,59 @@ import Foundation
                 && capturedEjectTimeout == 40.0,
             "41-second slow NTFS drain succeeds and grants a fresh 40s timeout to final diskutil eject (HIGH-3)"
         )
+
+        do {
+            func verified(_ v: Volume, receipt: NTFSLocalMount? = nil, locked: Bool = false) -> Bool {
+                reverifiedUnmountTarget([slowNTFS],
+                        readInventory: { Inventory(volumes: [v], wholes: [v.whole]) },
+                        receiptFor: { _ in receipt }, guardHeld: { _ in locked })
+            }
+            check(verified(slowNTFS), "unchanged attachment can unmount after a clean drain")
+            check(!verified(slowNTFS, locked: true), "sleep cannot bypass a guard still draining without a receipt")
+            check(!verified(slowNTFS, receipt: slowReceipt), "sleep cannot bypass a newly started writer")
+            var replugged = slowNTFS
+            replugged.mediaSession = "302"
+            check(!verified(replugged), "sleep never unmounts a recycled BSD name")
+            func initialSnapshot(_ inventoryVolume: Volume, live: Volume, first: Bool = true) -> Bool {
+                let snapshot = ejectSnapshot(slowNTFS, requireSelection: first,
+                    readInventory: { Inventory(volumes: [inventoryVolume], wholes: [slowNTFS.whole]) },
+                    readMounts: { [MountedFilesystem(path: "/", source: "/dev/disk1s1", kind: "apfs", writable: false)] },
+                    describe: { id, _ in
+                        ["DeviceIdentifier": id, "Internal": false, "VirtualOrPhysical": "Physical",
+                         "MediaSession": id == slowNTFS.whole ? "300" : live.mediaSession,
+                         "DeviceTreePath": live.devicePath, "VolumeUUID": live.uuid]
+                    })
+                if case .present = snapshot { return true }
+                return false
+            }
+            check(initialSnapshot(slowNTFS, live: slowNTFS), "eject may pin the selected attachment")
+            check(!initialSnapshot(replugged, live: replugged), "queued eject refuses a reused BSD name before metadata cleanup")
+            check(!initialSnapshot(slowNTFS, live: replugged), "eject refuses stale inventory if the live session changed")
+            var replaced = slowNTFS
+            replaced.diskPilotExport = true
+            check(!verified(replaced), "sleep respects DiskPilot acquiring the device during drain")
+
+            func afterDrain(_ new: Volume, guardHeld: Bool = false, renewed: Bool = false) -> CommandResult {
+                var drained = false
+                return executeEjectCommand(
+                    slowNTFS, timeout: 40, cancellation: EjectCancellation(),
+                    readInventory: { Inventory(volumes: [drained ? new : slowNTFS], wholes: [slowNTFS.whole]) },
+                    receiptFor: { _ in !drained || renewed ? slowReceipt : nil },
+                    guardHeld: { _ in guardHeld },
+                    drainLocalNTFS: { _, _, _ in drained = true; return Reply(ok: true, message: "drained") },
+                    runEject: { _, _ in fatalError("changed attachment must never be ejected") }
+                )
+            }
+            check(afterDrain(replugged).code != 0, "reverify media session after NTFS drain before whole-disk eject")
+            check(afterDrain(replaced).code != 0, "new DiskPilot export cancels whole-disk eject")
+            check(afterDrain(slowNTFS, renewed: true).code != 0, "a new writer blocks whole-disk eject")
+            check(afterDrain(slowNTFS, guardHeld: true).code != 0, "an active device lock blocks whole-disk eject")
+            let missingReceipt = unmountLocalNTFSWithDrain(slowNTFS, maxWait: 1, call: { _, _ in
+                Reply(ok: false, message: "draining", uncertain: true, code: ReplyCode.driverDraining)
+            }, hasReceipt: { _ in false }, guardHeld: { _ in true })
+            check(!missingReceipt.ok && missingReceipt.uncertain == true,
+                  "a missing receipt alone never confirms that write-back stopped")
+        }
 
         // diskutil -69673 unable-to-unmount error classified as busy
         check(
@@ -437,6 +545,18 @@ import Foundation
             capturedSleepTimeout == 7 && capturedRequestTimeout == 5,
             "unmountLocalNTFSWithDrain bounds callTimeout and unmountTimeout to maxWait for sleep safety"
         )
+
+        let uncertainCase = Scenario()
+        let warning = "Не удалось подтвердить завершение записи. Не отключайте кабель."
+        uncertainCase.results = [executeEjectCommand(
+            slowNTFS, timeout: 40, cancellation: EjectCancellation(), readInventory: { slowInventory },
+            receiptFor: { _ in slowReceipt }, drainLocalNTFS: { _, _, _ in
+                Reply(ok: false, message: warning, uncertain: true, code: ReplyCode.uncertain)
+            }, runEject: { _, _ in fatalError("eject after failed close") }
+        )]
+        let uncertainClose = uncertainCase.perform()
+        check(uncertainCase.commands == 1 && uncertainClose.outcome == .uncertain && uncertainClose.message == warning,
+              "failed driver close stops eject and preserves the original localized warning")
 
         // Busy NTFS helper reply sets structured busy flag without prepending English "Resource busy: "
         let busyHelperRes = executeEjectCommand(

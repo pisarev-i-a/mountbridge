@@ -178,12 +178,42 @@ private func makeShowcaseModel() -> Model {
             if let savedExcluded { defaults.set(savedExcluded, forKey: "excludedFromEjectAllIDs") } else { defaults.removeObject(forKey: "excludedFromEjectAllIDs") }
         }
 
+        if let index = CommandLine.arguments.firstIndex(of: "--render-setup"), index + 1 < CommandLine.arguments.count {
+            let output = URL(fileURLWithPath: CommandLine.arguments[index + 1], isDirectory: true)
+            try! FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+            let state = OnboardingEnvironmentSnapshot(
+                fskitEmbedded: true, fuseTPath: nil, backendKind: NTFSBackendKind.localNFS,
+                helperServiceStatus: .notRegistered, isDeveloperIDSigned: false,
+                osSupportsFSKit: true, localBridgeReady: true, hasLocalDriverBinary: false,
+                runningFromApplications: true
+            )
+            let preview = Model()
+            preview.auto = false
+            preview.ntfsBackendKind = NTFSBackendKind.localNFS
+            for language in [AppLanguage.ru, .en] {
+                preview.setLanguage(language)
+                for step in 0...2 {
+                    preview.ntfsReady = step == 2
+                    preview.ntfsConfigured = step == 2
+                    preview.ntfsStatus = L("ntfs.service.setup_required", "NTFS setup required")
+                    renderRetinaPNG(
+                        OnboardingView(model: preview, initialStep: step, previewSnapshot: state),
+                        size: NSSize(width: 600, height: 540), appearance: NSAppearance(named: .aqua)!,
+                        scale: 2, to: output.appendingPathComponent("setup-\(language.rawValue)-\(step + 1).png").path
+                    )
+                }
+            }
+            return
+        }
+
         // Showcase render mode: --render-showcase <output-dir>
         if let idx = CommandLine.arguments.firstIndex(of: "--render-showcase"),
            CommandLine.arguments.count > idx + 1 {
             let outDir = URL(fileURLWithPath: CommandLine.arguments[idx + 1], isDirectory: true)
             try! FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
             let showcaseModel = makeShowcaseModel()
+            if CommandLine.arguments.contains("--ru") { showcaseModel.setLanguage(.ru) }
+            showcaseModel.ntfsBackendKind = NTFSBackendKind.localNFS
             showcaseModel.ejectOnSleep = true
             showcaseModel.cleanJunkBeforeEject = true
             let showcaseSize = NSSize(width: 680, height: 600)
@@ -281,18 +311,14 @@ private func makeShowcaseModel() -> Model {
                 to: outDir.appendingPathComponent("settings-light.png").path
             )
             let readyEnv = OnboardingEnvironmentSnapshot(
-                fskitEmbedded: true,
-                fuseTPath: "/Library/Application Support/fuse-t/bin/go-nfsv4",
-                backendKind: NTFSBackendKind.fskit,
-                helperServiceStatus: .enabled,
-                isDeveloperIDSigned: true,
-                osSupportsFSKit: true,
-                localBridgeReady: false,
-                fskitEnabled: true
+                fskitEmbedded: true, fuseTPath: nil, backendKind: NTFSBackendKind.localNFS,
+                helperServiceStatus: .enabled, isDeveloperIDSigned: false,
+                osSupportsFSKit: true, localBridgeReady: true, hasLocalDriverBinary: false,
+                runningFromApplications: true
             )
             renderRetinaPNG(
                 OnboardingView(model: showcaseModel, initialStep: 0, previewSnapshot: readyEnv),
-                size: NSSize(width: 600, height: 410),
+                size: NSSize(width: 600, height: 540),
                 appearance: NSAppearance(named: .darkAqua)!,
                 scale: 2,
                 to: outDir.appendingPathComponent("onboarding-dark.png").path
@@ -305,13 +331,20 @@ private func makeShowcaseModel() -> Model {
                 to: outDir.appendingPathComponent("help-dark.png").path
             )
             renderRetinaPNG(
+                HelpView(model: showcaseModel, initialTab: .guide, showCloseButton: false),
+                size: NSSize(width: 640, height: 580),
+                appearance: NSAppearance(named: .aqua)!,
+                scale: 2,
+                to: outDir.appendingPathComponent("help-light.png").path
+            )
+            renderRetinaPNG(
                 AboutView(model: showcaseModel),
                 size: NSSize(width: 460, height: 460),
                 appearance: NSAppearance(named: .aqua)!,
                 scale: 2,
                 to: outDir.appendingPathComponent("about-light.png").path
             )
-            print("PASS: Rendered 11 2x Retina showcase screenshots to \(outDir.path)")
+            print("PASS: Rendered 12 2x Retina showcase screenshots to \(outDir.path)")
             return
         }
 
@@ -337,6 +370,17 @@ private func makeShowcaseModel() -> Model {
         precondition(NTFSCacheMode.safe.displayName.contains("Надёжный"), "expected Russian cache label")
 
         model.setLanguage(.en)
+
+        let setupModel = Model()
+        setupModel.applyServiceStatus(Reply(ok: false, message: "Update", protocolVersion: ntfsProtocolVersion - 1))
+        precondition(setupModel.ntfsOutdated && !setupModel.ntfsConfigured && !setupModel.ntfsReady)
+        setupModel.applyServiceStatus(Reply(ok: false, message: "Busy", uncertain: true))
+        precondition(setupModel.ntfsOutdated && setupModel.ntfsStatus == "Update")
+        setupModel.applyServiceStatus(Reply(ok: false, message: "Grant access", protocolVersion: ntfsProtocolVersion, permissionRequired: true))
+        precondition(!setupModel.ntfsOutdated && setupModel.ntfsConfigured && setupModel.ntfsPermissionRequired)
+        setupModel.applyServiceStatus(Reply(ok: true, message: "Ready", protocolVersion: ntfsProtocolVersion))
+        precondition(setupModel.ntfsReady && !setupModel.ntfsPermissionRequired)
+        print("PASS: setup distinguishes upgrade, temporary busy, denied access and ready")
 
         // 2b. Verify .lproj Localizable.strings bundles resolve EN & RU UI keys when Resources/ is present
         let cwdResources = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Resources")
@@ -1170,6 +1214,125 @@ private func makeShowcaseModel() -> Model {
         navModel.volumes.removeAll { $0.whole == "disk6" }
         navModel.syncSelection()
         precondition(navModel.selectedWhole == "disk4", "syncSelection falls back to first drive when selected disappears")
+
+        // Background inventory updates do not issue navigation events, even
+        // if discovery order changes or the selected drive disappears.
+        let steady = makeShowcaseModel()
+        let snapshot = steady.volumes
+        var reveals: [String] = []
+        var publications = 0
+        let navigation = steady.revealDrive.sink { reveals.append($0) }
+        let changes = steady.$volumes.dropFirst().sink { _ in publications += 1 }
+        withExtendedLifetime((navigation, changes)) {
+            steady.selectDrive(atIndex: 2)
+            precondition(reveals == ["disk6"])
+            for _ in 0..<50 { steady.applyVolumes(Array(snapshot.reversed())) }
+            precondition(steady.volumes == snapshot && publications == 0)
+            var updated = snapshot
+            updated[0].availableSpace = 12345
+            steady.applyVolumes(updated)
+            precondition(publications == 1 && steady.volumes[0].availableSpace == 12345)
+            steady.applyVolumes(updated.filter { $0.whole != "disk6" })
+            precondition(steady.selectedWhole == "disk4" && reveals == ["disk6"])
+            steady.applyVolumes(Array(snapshot.reversed()))
+            precondition(steady.diskGroups.map(\.whole) == ["disk4", "disk5", "disk6"])
+            steady.moveSelection(delta: 1)
+            precondition(reveals == ["disk6", "disk5"])
+            print("PASS: 50 reordered polls, capacity update and removal preserve scroll intent")
+        }
+
+        // Scroll only the test's own offscreen view. Measure the clip origin,
+        // not just the model's choice of the selected row.
+        do {
+            let list = makeShowcaseModel()
+            let sample = list.volumes[0]
+            let drives: [Volume] = (20...27).map { number in
+                var v = sample
+                v.whole = "disk" + String(number)
+                v.id = v.whole + "s1"
+                v.name = "Drive " + String(number)
+                return v
+            }
+            list.applyVolumes(drives)
+            list.selectedWhole = "disk27"
+            let frame = NSRect(x: 0, y: 0, width: 680, height: 525)
+            let window = NSWindow(contentRect: frame, styleMask: [.titled], backing: .buffered, defer: false)
+            let host = NSHostingView(rootView: MainView(model: list))
+            host.frame = frame
+            window.contentView = host
+            func settle() {
+                host.layoutSubtreeIfNeeded()
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+                host.layoutSubtreeIfNeeded()
+            }
+            func scrollView(in node: NSView) -> NSScrollView? {
+                if let scroll = node as? NSScrollView, scroll.documentView != nil { return scroll }
+                for subview in node.subviews {
+                    if let found = scrollView(in: subview) { return found }
+                }
+                return nil
+            }
+            settle()
+            guard let scroll = scrollView(in: host) else { fatalError("missing drive scroll view") }
+            scroll.contentView.scroll(to: NSPoint(x: 0, y: 165))
+            scroll.reflectScrolledClipView(scroll.contentView)
+            settle()
+            let before = scroll.contentView.bounds.origin.y
+            precondition(before > 10, "test list should actually scroll")
+            var changed = Array(drives.dropLast())
+            changed[0].availableSpace = nil
+            changed[0].totalCapacity = nil
+            list.applyVolumes(Array(changed.reversed()))
+            settle()
+            let after = scroll.contentView.bounds.origin.y
+            precondition(scrollView(in: host) === scroll && abs(before - after) < 1,
+                         "refresh moved the scroll view from \(before) to \(after)")
+            print("PASS: offscreen drive list preserved scroll offset \(after) after capacity loss and automatic reselection")
+            // A fixed clip origin alone does not guarantee a stable thumb.
+            // Exercise the three-drive layout with a real AppKit scroller.
+            list.setLanguage(.ru)
+            var three = Array(drives.prefix(3))
+            three[1].readOnly = true
+            three[2].readOnly = true
+            three[2].partitionScheme = "FDisk_partition_scheme"
+            three[2].uuid = ""
+            list.ntfsReady = false
+            list.ntfsConfigured = false
+            list.message = L("ui.status.drives_ready", "External drives ready.")
+            list.applyVolumes(three)
+            settle()
+            guard let bar = scroll.verticalScroller else { fatalError("missing vertical scrollbar") }
+            for position in [0.0, 0.5, 1.0] {
+                let range = scroll.documentView!.bounds.height - scroll.contentView.bounds.height
+                precondition(range > 0, "three volumes must overflow this viewport")
+                scroll.contentView.scroll(to: NSPoint(x: 0, y: range * position))
+                scroll.reflectScrolledClipView(scroll.contentView)
+                settle()
+                let origin = scroll.contentView.bounds.origin.y
+                let height = scroll.documentView!.bounds.height
+                let viewport = scroll.contentView.bounds.height
+                let value = bar.doubleValue
+                let proportion = bar.knobProportion
+                precondition(proportion > 0 && proportion < 1, "inactive scrollbar")
+                for tick in 0..<8 {
+                    var sample = three
+                    sample[0].availableSpace = tick.isMultiple(of: 2) ? nil : Int64(tick) * 100_000_000
+                    list.refreshing = tick.isMultiple(of: 2)
+                    list.applyVolumes(Array(sample.reversed()))
+                    settle()
+                    let delta = max(abs(origin - scroll.contentView.bounds.origin.y),
+                                    abs(height - scroll.documentView!.bounds.height),
+                                    abs(viewport - scroll.contentView.bounds.height))
+                    precondition(scroll.verticalScroller === bar && delta < 0.5 &&
+                                 abs(value - bar.doubleValue) < 0.001 &&
+                                 abs(proportion - bar.knobProportion) < 0.001,
+                                 "scrollbar shifted at \(position), delta \(delta), thumb \(value) -> \(bar.doubleValue), size \(proportion) -> \(bar.knobProportion)")
+                }
+                print("PASS: three drives, stable thumb position \(value) and size \(proportion) at \(position)")
+            }
+            list.setLanguage(.en)
+            window.contentView = nil
+        }
 
         // MenuBarPopoverView offscreen layout (populated & empty states, dark & light)
         let popDarkPath = tempDir.appendingPathComponent("mountbridge-uitest-popover-dark.png").path

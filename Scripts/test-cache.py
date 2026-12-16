@@ -367,6 +367,13 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-cache-', dir=ROOT / '.build
             'path': str(u_mnt.resolve()),
             'source': '127.0.0.1:/MountBridge-unit',
         }))
+        prior = super_receipt.read_bytes()
+        failed_close = subprocess.run(
+            [str(guard_bin), '/usr/bin/false', str(u_img), str(u_mnt)],
+            capture_output=True, text=True, timeout=15, env=u_env,
+        )
+        check(failed_close.returncode != 0 and super_receipt.read_bytes() == prior,
+              'unclean driver exit preserves the attachment receipt for a later drain check')
         r4 = subprocess.run(
             [str(guard_bin), '/usr/bin/true', str(u_img), str(u_mnt)],
             capture_output=True, text=True, timeout=15, env=u_env,

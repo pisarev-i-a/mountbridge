@@ -96,8 +96,26 @@ int main(int argc, char **argv) {
     assert(!mb_ntfs_lookup(e.vol, e.root, "wire-test", &item));
     input[3] = 7;
     assert(nfs_result(&e, args) == 0);
+    // COMMIT and zero-length WRITE still refer to a specific live file.
+    uint64_t file;
+    assert(!mb_ntfs_create(e.vol, e.root, "commit", MB_NTFS_TYPE_FILE, NULL, NULL, &file, NULL));
+    args = call(8, 21, e.owner);
+    handle(&args, &e, file);
+    put64(&args, 0);
+    put32(&args, 0);
+    assert(nfs_result(&e, args) == 0);
+    assert(!mb_ntfs_remove(e.vol, e.root, "commit", MB_NTFS_REMOVE_FILE_ONLY));
+    input[3] = 9;
+    assert(nfs_result(&e, args) == 70);
+    args = call(10, 7, e.owner);
+    handle(&args, &e, file);
+    put64(&args, 0);
+    put32(&args, 0);
+    put32(&args, 2);
+    put32(&args, 0);
+    assert(nfs_result(&e, args) == 70);
     assert(!mb_ntfs_close(e.vol));
     mb_fskit_io_destroy(io);
-    puts("PASS: local NFS credentials, session handles, truncated mutations, replay, read-only and sticky "
+    puts("PASS: local NFS credentials, session handles, stale commits, truncated mutations, replay, read-only and sticky "
          "I/O errors");
 }

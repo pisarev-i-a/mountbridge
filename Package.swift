@@ -37,6 +37,7 @@ let package = Package(
                 "FormatUI.swift",
                 "HelpUI.swift",
                 "Helper.swift",
+                "Installer",
                 "MaintenanceUI.swift",
                 "LocalNFS",
                 "NTFSCache",

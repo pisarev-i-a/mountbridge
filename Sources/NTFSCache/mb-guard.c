@@ -98,6 +98,8 @@ static size_t saved_receipt_len;
 static const char *scope = "/Volumes/MountBridge-";
 static int read_only;
 static int writeback_fast_mode;
+static int driver_exited;
+static int driver_status;
 static volatile sig_atomic_t stop_signal; /* latched: never cleared */
 
 static const char *test_env(const char *name) {
@@ -1222,6 +1224,13 @@ static void ensure_own_receipt(void) {
 static void cleanup_own_receipt(void) {
     if (dev_lock_fd < 0) return;
     if (mount_state(mountpoint) != 0) return;
+    /* mb-nfs reports final sync and NTFS close failures via its exit status.
+     * Retain the attachment-bound receipt on failure. A helper that restarted
+     * or returned a bounded drain timeout must still detect this outcome. */
+    if (!driver_exited || !WIFEXITED(driver_status) || WEXITSTATUS(driver_status) != 0) {
+        say("unclean driver exit; leaving the receipt for the helper");
+        return;
+    }
     char receipt[PATH_MAX];
     if (!receipt_path(receipt, sizeof receipt)) return;
     int fd = open(receipt, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
@@ -1441,8 +1450,6 @@ static void on_signal(int sig) {
     if (!stop_signal) stop_signal = sig;
 }
 
-static int driver_exited;
-static int driver_status;
 static int reap(pid_t driver) {
     if (driver_exited) return 1;
     pid_t r = waitpid(driver, &driver_status, WNOHANG);

@@ -194,8 +194,9 @@ func ntfsJournalNote(
 private func mountNTFSRound(_ volume: Volume, operations ops: NTFSHandoffOperations) -> Reply {
     func request(_ v: Volume) -> Reply {
         let reply = ops.request(v)
-        guard reply.notStarted == true else { return reply }
-        var fallback = ops.restore(v)
+        guard reply.notStarted == true, reply.uncertain != true,
+              let detached = current(), !detached.mounted else { return reply }
+        var fallback = ops.restore(detached)
         fallback.message = reply.message + "\n" + fallback.message
         fallback.ok = false
         fallback.code = ReplyCode.notStarted
@@ -239,7 +240,9 @@ private func mountNTFSRound(_ volume: Volume, operations ops: NTFSHandoffOperati
         return first
     }
 
-    guard let before = current(), before.mounted, before.accessKnown, before.readOnly else {
+    guard let before = current(), before.mounted, before.accessKnown, before.readOnly,
+          before.mount == volume.mount, before.mount.hasPrefix("/Volumes/"),
+          before.fs.lowercased() == "ntfs", !isValidNTFSMountPath(before.mount, for: before) else {
         return first
     }
 

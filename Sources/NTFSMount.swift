@@ -181,7 +181,7 @@ func currentDriverPID(for device: String) -> Int32? {
 var ntfsPermissionMessage: String {
     L(
         "ntfs.permission.denied",
-        "macOS denied MountBridge NTFS helper access to the drive. Enable Full Disk Access for MountBridge NTFS in Privacy & Security settings. MountBridge will retry automatically once granted."
+        "macOS denied MountBridge NTFS helper access to the drive. Enable Full Disk Access for MountBridge NTFS in Privacy & Security settings. Refresh the drive list and select Enable Write."
     )
 }
 
@@ -258,10 +258,9 @@ func resolveNTFSMountDestination(
               receipt.path == primary + "-" + receipt.device else { continue }
         let inUse = mounted.contains { $0.path == receipt.path }
         guard inUse || isAlive(receipt) else { continue }
-        if receipt.device == volume.id {
-            guard receipt.identity == volume.identity, !inUse else { return nil }
-            continue
-        }
+        // A guard still owns the raw device until its final flush completes,
+        // including the window after the NFS mount vanishes or the helper restarts.
+        if receipt.device == volume.id { return nil }
         guard isAttached(receipt) else { return nil }
         if receipt.path == primary { hasClone = true }
     }
@@ -398,6 +397,19 @@ func mountFSKitNTFS(
         code: ok ? ReplyCode.ok : ReplyCode.readOnlyFallback, backendKind: NTFSBackendKind.fskit)
 }
 
+/// A new FSID alone is insufficient if the guard exited or the device was
+/// replaced before the kernel finished publishing the NFS mount.
+func confirmsLocalNTFSStart(
+    _ volume: Volume, path: String, record: MountedFilesystem, readOnly: Bool,
+    backend: String, live: Volume?, running: Bool
+) -> Bool {
+    guard running, let live, live.identity == volume.identity, live.size == volume.size,
+          !live.hasLegacyExport, !live.internalDisk, !live.locked,
+          isValidNTFSMountPath(path, for: volume), localNTFSRecord(record, path: path),
+          !readOnly || !record.writable else { return false }
+    return backend != NTFSBackendKind.localNFS || record.source.hasPrefix("</private/var/run/mbnfs.")
+}
+
 func startNTFSDriver(
     volume: Volume,
     mount: String,
@@ -428,7 +440,13 @@ func startNTFSDriver(
 
     // Capture any pre-existing stale/dead NFS mount's f_fsid BEFORE launching the driver
     // so we never return false ok: true on a stale mount prior to mb-guard teardown.
-    var tracker = MountTransitionTracker(priorMount: matchingMount(in: mountedFilesystems()))
+    let initial = mountedFilesystems()
+    guard !initial.isEmpty,
+          !initial.contains(where: { $0.path == mount && !localNTFSRecord($0, path: mount) }) else {
+        return Reply(ok: false, message: L("ntfs.mount.path_busy", "Close files on the previous NTFS mount, refresh, then try again."),
+                     retryable: true, code: ReplyCode.busy)
+    }
+    var tracker = MountTransitionTracker(priorMount: matchingMount(in: initial))
 
     do {
         let job = try NTFSDriverJob(device: device, mediaSession: volume.mediaSession, mount: mount, uid: uid, readOnly: readOnly, cacheMode: cacheMode)
@@ -436,9 +454,17 @@ func startNTFSDriver(
 
         // Coordinate wait budget (35s = 175 * 0.2s) with mb-guard startup and dead-mount cleanup.
         for _ in 0..<175 {
-            let currentMount = matchingMount(in: mountedFilesystems())
-            if tracker.accept(currentMount: currentMount), let record = currentMount {
-                let ok = readOnly ? !record.writable : record.writable
+            let snapshot = mountedFilesystems()
+            let currentMount = matchingMount(in: snapshot)
+            if !snapshot.isEmpty, tracker.accept(currentMount: currentMount), let record = currentMount {
+                guard snapshot.filter({ $0.path == mount }).count == 1,
+                      confirmsLocalNTFSStart(volume, path: mount, record: record, readOnly: readOnly,
+                                            backend: backend, live: sameVolume(volume), running: job.process.isRunning) else {
+                    return Reply(ok: false,
+                                 message: L("ntfs.driver.unconfirmed", "NTFS mount status is not confirmed yet. Refresh the list and do not disconnect the drive."),
+                                 uncertain: true, code: ReplyCode.uncertain, backendKind: backend)
+                }
+                let ok = readOnly || record.writable
                 let msg = record.writable
                     ? L("ntfs.driver.mounted_rw", "NTFS volume mounted for reading and writing.")
                     : L("ntfs.driver.mounted_ro", "NTFS volume mounted read-only.")
@@ -466,8 +492,8 @@ func startNTFSDriver(
         // A verified new mount may have appeared between the loop and timeout.
         let postSnapshot = mountedFilesystems()
         let postMatching = matchingMount(in: postSnapshot)
-        if tracker.accept(currentMount: postMatching)
-            || postSnapshot.contains(where: { bsdDeviceFromMountSource($0.source) == (device.hasPrefix("/dev/") ? String(device.dropFirst(5)) : device) }) {
+        if postSnapshot.isEmpty || tracker.accept(currentMount: postMatching)
+            || postSnapshot.contains(where: { $0.path == mount || bsdDeviceFromMountSource($0.source) == volume.id }) {
             return Reply(
                 ok: false,
                 message: L("ntfs.driver.unconfirmed", "NTFS mount status is not confirmed yet. Refresh the list and do not disconnect the drive."),
@@ -505,7 +531,7 @@ func startNTFSDriver(
 
 func validNTFSTarget(_ v: Volume) -> Bool {
     validDevice(v.id)
-        && validDevice(v.whole)
+        && validWholeDisk(v.whole)
         && (v.id == v.whole || v.id.hasPrefix(v.whole + "s"))
         && v.ntfs
         && !isMetadataPartition(v.content)
@@ -600,6 +626,12 @@ func localizedPruneUndoSuccessMessage(from output: String) -> String {
     return L("ntfs.prune_undo.ok", "Old recovery backups removed.")
 }
 
+private func registerRunningNTFS(_ volume: Volume, path: String, cacheMode: String) -> Bool {
+    guard ntfsUsesLocalBridge else { return true }
+    guard let pid = currentDriverPID(for: "/dev/" + volume.id) else { return false }
+    return registerLocalNTFS(volume, path: path, guardPID: pid, cacheMode: cacheMode)
+}
+
 struct NTFSOperations {
     var command: (String, [String], Double) -> CommandResult = { path, args, timeout in
         if path == "/usr/sbin/diskutil", args.count == 2, args[0] == "unmount", validDevice(args[1]) {
@@ -610,7 +642,10 @@ struct NTFSOperations {
     var start: (Volume, String, uid_t, Bool) -> Reply = {
         startNTFSDriver(volume: $0, mount: $1, uid: $2, readOnly: $3)
     }
-    var active: (String) -> Bool = { activeDriverJob(for: $0) != nil }
+    var active: (String) -> Bool = { device in
+        let bsd = device.hasPrefix("/dev/") ? String(device.dropFirst(5)) : device
+        return isGuardAlive(device: bsd, receipt: localNTFSReceipt(bsd))
+    }
     var prepare: (String) -> Bool = { path in
         prepareNTFSMountPoint(path, mounted: mountedFilesystems())
     }
@@ -619,17 +654,17 @@ struct NTFSOperations {
     var prepareLocal: (String) -> Bool = { path in
         prepareLocalNTFSDirectory(path, usesLocalBridge: ntfsUsesLocalBridge, mounted: mountedFilesystems())
     }
-    var register: (Volume, String) -> Bool = { volume, path in
-        !ntfsUsesLocalBridge || registerLocalNTFS(volume, path: path, guardPID: currentDriverPID(for: "/dev/" + volume.id))
-    }
+    var register: (Volume, String) -> Bool = { registerRunningNTFS($0, path: $1, cacheMode: "safe") }
     var trustedExecutable: (String) -> Bool = { path in
         getuid() != 0 || isTrustedRootOwnedFile(path: path)
     }
     var resolveDestination: (Volume) -> String? = { volume in
-        resolveNTFSMountDestination(
+        let mounts = mountedFilesystems()
+        guard !mounts.isEmpty else { return nil }
+        return resolveNTFSMountDestination(
             for: volume,
             receipts: allLocalNTFSReceipts(),
-            mounted: mountedFilesystems(),
+            mounted: mounts,
             isAlive: { isGuardAlive(device: $0.device, receipt: $0) }
         )
     }
@@ -652,6 +687,16 @@ func mountNTFS(
     if current.mounted && current.accessKnown && !current.readOnly {
         return Reply(ok: true, message: L("ntfs.mount.already_rw", "NTFS volume is already mounted for reading and writing."), code: ReplyCode.ok)
     }
+    // Only the original, confirmed native read-only mount can be handed off.
+    // A mount appearing while we wait for the device lock belongs to another operation.
+    func canRelease(_ v: Volume) -> Bool {
+        !v.mounted || (v.mount == volume.mount && v.mount == current.mount && v.accessKnown && v.readOnly
+            && v.fs.lowercased() == "ntfs" && v.mount.hasPrefix("/Volumes/")
+            && !isValidNTFSMountPath(v.mount, for: v))
+    }
+    guard current.whole == volume.whole, canRelease(current) else {
+        return Reply(ok: false, message: L("ntfs.mount.changed_before_mount", "Drive state changed before mounting NTFS."))
+    }
     guard let destination = ops.resolveDestination(current),
           isValidNTFSMountPath(destination, for: current) else {
         return Reply(ok: false, message: L("ntfs.mount.path_busy", "Close files on the previous NTFS mount, refresh, then try again."),
@@ -660,9 +705,21 @@ func mountNTFS(
 
     let device = "/dev/" + current.id
 
+    func refreshed() -> Volume? {
+        guard let v = validate(volume), v.identity == current.identity, v.whole == current.whole,
+              v.size == current.size, validNTFSTarget(v), !v.hasLegacyExport else { return nil }
+        return v
+    }
+
+    // A previously free path can become occupied by another clone while
+    // preflight, Disk Arbitration or directory preparation is in progress.
+    func destinationIsFree(_ v: Volume) -> Bool {
+        !ops.active(device) && ops.resolveDestination(v) == destination
+    }
+
     func verifyReadOnly() -> Bool {
         for index in 0..<5 {
-            guard let v = validate(volume) else { return false }
+            guard let v = refreshed() else { return false }
             if v.mounted { return v.accessKnown && v.readOnly }
             if index < 4 { ops.wait() }
         }
@@ -678,7 +735,7 @@ func mountNTFS(
                 code: ReplyCode.uncertain
             )
         }
-        guard let now = validate(volume), validNTFSTarget(now) else {
+        guard let now = refreshed(), destinationIsFree(now) else {
             return Reply(
                 ok: false,
                 message: L("ntfs.mount.device_changed", "%@\nDevice changed; recovery stopped.", reason)
@@ -716,8 +773,7 @@ func mountNTFS(
         guard allowFUSE,
               ops.backendUnavailable() == nil,
               !ops.active(device),
-              let checked = validate(volume), checked.identity == current.identity,
-              !checked.mounted,
+              let checked = refreshed(), !checked.mounted, destinationIsFree(checked),
               ops.prepare(destination) else {
             return Reply(
                 ok: false,
@@ -733,7 +789,10 @@ func mountNTFS(
             )
         }
 
-        let ro = ops.start(checked, destination, uid, true)
+        guard let final = refreshed(), !final.mounted, destinationIsFree(final) else {
+            return Reply(ok: false, message: L("ntfs.mount.changed_before_mount", "Drive state changed before mounting NTFS."))
+        }
+        let ro = ops.start(final, destination, uid, true)
         if ro.ok && !ops.register(current, destination) {
             return Reply(
                 ok: false,
@@ -782,6 +841,9 @@ func mountNTFS(
         )
     }
 
+    guard let eligible = refreshed(), canRelease(eligible), destinationIsFree(eligible) else {
+        return Reply(ok: false, message: L("ntfs.mount.changed_before_mount", "Drive state changed before mounting NTFS."))
+    }
     let preflight = ops.command(preflightPath, [device], 15)
     if preflight.timedOut {
         return Reply(ok: false, message: explain(preflight), uncertain: true, code: ReplyCode.uncertain)
@@ -827,7 +889,7 @@ func mountNTFS(
         )
     }
 
-    guard let checked = validate(volume), checked.identity == current.identity else {
+    guard let checked = refreshed(), canRelease(checked), destinationIsFree(checked) else {
         return Reply(ok: false, message: L("ntfs.mount.changed_during_check", "Drive changed during NTFS safety check."))
     }
     if checked.mounted {
@@ -841,15 +903,17 @@ func mountNTFS(
                 code: unmount.timedOut ? ReplyCode.uncertain : (busyResult(unmount) ? ReplyCode.busy : nil)
             )
         }
-    }
-
-    guard let final = validate(volume), final.identity == current.identity, !final.mounted else {
-        return Reply(ok: false, message: L("ntfs.mount.changed_before_mount", "Drive state changed before mounting NTFS."))
+        guard let detached = refreshed(), !detached.mounted, destinationIsFree(detached) else {
+            return Reply(ok: false, message: L("ntfs.mount.changed_before_mount", "Drive state changed before mounting NTFS."))
+        }
     }
     guard ops.prepareLocal(destination) else {
         return fallback(L("ntfs.mount.prepare_failed", "Could not prepare the NTFS mount folder."), allowFUSE: false)
     }
 
+    guard let final = refreshed(), !final.mounted, destinationIsFree(final) else {
+        return Reply(ok: false, message: L("ntfs.mount.changed_before_mount", "Drive state changed before mounting NTFS."))
+    }
     let result = ops.start(final, destination, uid, false)
     if (result.ok || result.code == ReplyCode.readOnlyFallback) && !ops.register(current, destination) {
         return Reply(
@@ -1364,6 +1428,37 @@ func ntfsStatusReply(
     )
 }
 
+/// The installer creates its directory before checking for an exclusive
+/// operations.lock. Acquire shared access first, then check that directory:
+/// either setup observes the running request, or this request observes setup.
+func withNTFSOperationLock(
+    _ action: String,
+    directory: String = "/var/run/local.mountbridge",
+    installer: String = "/var/run/local.mountbridge.install.lock",
+    owner: uid_t = 0,
+    perform: () -> Reply
+) -> Reply {
+    if action == "status" { return perform() }
+    func blocked() -> Reply {
+        Reply(ok: false, message: L("ntfs.service.busy", "NTFS helper is currently performing a disk operation…"),
+              protocolVersion: ntfsProtocolVersion, retryable: true, code: ReplyCode.busy)
+    }
+    let dir = Darwin.open(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+    guard dir >= 0 else { return blocked() }
+    defer { close(dir) }
+    var st = stat()
+    guard fstat(dir, &st) == 0, st.st_uid == owner,
+          (st.st_mode & S_IFMT) == S_IFDIR, (st.st_mode & 0o022) == 0 else { return blocked() }
+    let fd = openat(dir, "operations.lock", O_RDWR | O_CREAT | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC, 0o600)
+    guard fd >= 0 else { return blocked() }
+    defer { close(fd) }
+    guard fstat(fd, &st) == 0, st.st_uid == owner, st.st_nlink == 1,
+          (st.st_mode & S_IFMT) == S_IFREG, [0o600, 0o644].contains(st.st_mode & 0o7777),
+          flock(fd, LOCK_SH | LOCK_NB) == 0,
+          lstat(installer, &st) != 0, errno == ENOENT else { return blocked() }
+    return perform()
+}
+
 func handle(_ request: Request, _ uid: uid_t, isDeveloperIDSigned: Bool = false) -> Reply {
     handle(request, VerifiedPeer(uid: uid, isDeveloperIDSigned: isDeveloperIDSigned))
 }
@@ -1503,14 +1598,7 @@ private func handleLocalized(_ request: Request, _ peer: VerifiedPeer) -> Reply 
         ops.start = { volume, mount, uid, readOnly in
             startNTFSDriver(volume: volume, mount: mount, uid: uid, readOnly: readOnly, cacheMode: cacheMode)
         }
-        ops.register = { vol, path in
-            !ntfsUsesLocalBridge || registerLocalNTFS(
-                vol,
-                path: path,
-                guardPID: currentDriverPID(for: "/dev/" + vol.id),
-                cacheMode: cacheMode
-            )
-        }
+        ops.register = { registerRunningNTFS($0, path: $1, cacheMode: cacheMode) }
         return mountNTFS(volume, uid: peer.uid, operations: ops)
     }
 }
@@ -1520,8 +1608,28 @@ func clampedUnmountTimeout(_ requested: Int?) -> Double {
     return Double(min(60, max(2, requested)))
 }
 
+/// Called only after both the mount and guard are gone. The guard removes
+/// its receipt on successful close. A surviving binding is a failed or
+/// unconfirmed close, even when the helper has lost the original Process.
+func confirmNTFSDrain(
+    _ receipt: NTFSLocalMount,
+    remaining: NTFSLocalMount?,
+    driverExit: Int32?,
+    acknowledge: () -> Void
+) -> Reply {
+    if remaining == receipt { acknowledge() }
+    guard remaining == nil, driverExit == nil || driverExit == 0 else {
+        return Reply(ok: false,
+                     message: L("eject.uncertain.verify", "macOS accepted the request, but safe removal could not be verified. Do not unplug the drive yet."),
+                     protocolVersion: ntfsProtocolVersion, uncertain: true, code: ReplyCode.uncertain)
+    }
+    return Reply(ok: true, message: L("ntfs.unmount.ok", "Local NTFS volume unmounted."),
+                 protocolVersion: ntfsProtocolVersion, code: ReplyCode.ok)
+}
+
 func unmountLocalNTFS(_ volume: Volume, timeoutSeconds: Int? = nil) -> Reply {
-    guard let receipt = localNTFSReceipt(volume.id), receipt.identity == volume.identity else {
+    guard let receipt = localNTFSReceipt(volume.id), receipt.identity == volume.identity,
+          isValidNTFSMountPath(receipt.path, for: volume) else {
         return Reply(
             ok: false,
             message: L("ntfs.unmount.no_receipt", "Could not verify local NTFS mount binding for this drive."),
@@ -1529,14 +1637,23 @@ func unmountLocalNTFS(_ volume: Volume, timeoutSeconds: Int? = nil) -> Reply {
         )
     }
 
+    // Keep the Process until its exit status has been inspected. Its normal
+    // termination callback removes it from driverJobs as soon as it exits.
+    let driver = activeDriverJob(for: "/dev/" + volume.id)
     let totalBudget = clampedUnmountTimeout(timeoutSeconds)
     let deadline = ProcessInfo.processInfo.systemUptime + totalBudget
     let umountTimeout: Double = timeoutSeconds == nil
         ? 25.0
         : min(25.0, max(1.0, totalBudget * 0.6))
 
-    if let record = mountedFilesystems().first(where: { $0.path == receipt.path }) {
-        guard localNTFSRecord(record, path: receipt.path) && record.source == receipt.source else {
+    let mounts = mountedFilesystems()
+    guard !mounts.isEmpty else {
+        return Reply(ok: false, message: L("eject.unavailable", "Could not verify drive status. Ejection stopped; do not unplug the cable yet."),
+                     protocolVersion: ntfsProtocolVersion, uncertain: true, code: ReplyCode.uncertain)
+    }
+    let matches = mounts.filter { $0.path == receipt.path }
+    if let record = matches.first {
+        guard matches.count == 1, localNTFSRecord(record, path: receipt.path) && record.source == receipt.source else {
             return Reply(
                 ok: false,
                 message: L("ntfs.unmount.other_volume", "Another volume was detected at the mount point."),
@@ -1564,17 +1681,17 @@ func unmountLocalNTFS(_ volume: Volume, timeoutSeconds: Int? = nil) -> Reply {
         : deadline
     while true {
         let guardAlive = isGuardAlive(device: volume.id, receipt: receipt)
-        let stillMounted = mountedFilesystems().contains(where: { $0.path == receipt.path })
-        if !guardAlive && !stillMounted {
-            setDriverJob(nil, for: "/dev/" + volume.id)
-            _ = Darwin.unlink("/var/run/local.mountbridge/mount-\(volume.id).json")
-            _ = rmdir(receipt.path)
-            return Reply(
-                ok: true,
-                message: L("ntfs.unmount.ok", "Local NTFS volume unmounted."),
-                protocolVersion: ntfsProtocolVersion,
-                code: ReplyCode.ok
-            )
+        let snapshot = mountedFilesystems()
+        if !guardAlive, !snapshot.isEmpty, !snapshot.contains(where: { $0.path == receipt.path }),
+           driver?.process.isRunning != true {
+            let remaining = localNTFSReceipt(volume.id)
+            let result = confirmNTFSDrain(receipt, remaining: remaining, driverExit: driver?.process.terminationStatus) {
+                // Acknowledge an unconfirmed close only once, under the helper's
+                // per-device lock. Never delete a replacement attachment's receipt.
+                _ = Darwin.unlink("/var/run/local.mountbridge/mount-\(volume.id).json")
+            }
+            if remaining == nil || remaining == receipt { _ = rmdir(receipt.path) }
+            return result
         }
         let remaining = drainDeadline - ProcessInfo.processInfo.systemUptime
         if remaining <= 0 {

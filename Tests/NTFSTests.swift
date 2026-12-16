@@ -236,6 +236,39 @@ import Security
         try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tmpDir) }
 
+        do {
+            let operations = tmpDir.appendingPathComponent("operations.lock").path
+            let installer = tmpDir.appendingPathComponent("setup.lock").path
+            func attempt(_ action: String = "mount", work: () -> Void = {}) -> Reply {
+                withNTFSOperationLock(action, directory: tmpDir.path, installer: installer, owner: getuid()) {
+                    work()
+                    return Reply(ok: true, message: "test")
+                }
+            }
+            check(chmod(tmpDir.path, 0o700) == 0, "verified test runtime permissions")
+            let concurrent = attempt {
+                let fd = Darwin.open(operations, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+                defer { close(fd) }
+                check(fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK,
+                      "installer cannot take an exclusive lock during a helper request")
+                check(attempt("unmount").ok, "shared operation locks allow requests on independent drives")
+            }
+            check(concurrent.ok, "helper releases shared operation lock after a request")
+            let exclusive = Darwin.open(operations, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+            check(exclusive >= 0 && flock(exclusive, LOCK_EX | LOCK_NB) == 0 && !attempt().ok,
+                  "active exclusive installer probe blocks a new operation")
+            close(exclusive)
+            check(mkdir(installer, 0o700) == 0 && attempt("status").ok, "status remains available during setup")
+            for action in ["mount", "unmount", "format", "pruneUndo"] {
+                check(attempt(action, work: { fatalError("setup admitted a disk operation") }).code == ReplyCode.busy,
+                      "setup blocks " + action)
+            }
+            check(rmdir(installer) == 0 && attempt().ok, "helper resumes after installer cleanup")
+            check(chmod(operations, 0o666) == 0 && !attempt().ok, "helper refuses writable lock files")
+            check(unlink(operations) == 0 && symlink(installer, operations) == 0 && !attempt().ok,
+                  "helper never follows a symbolic link for the operation lock")
+        }
+
         let lockFile = tmpDir.appendingPathComponent("dev-disk12s1.lock").path
         let lockFD = Darwin.open(lockFile, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o644)
         check(lockFD >= 0, "created test device lock file")
@@ -759,13 +792,53 @@ import Security
                     wait: {},
                     backendUnavailable: { self.blocked ? "backend unavailable" : nil },
                     prepareLocal: { _ in true },
-                    register: { _, _ in true }
+                    register: { _, _ in true },
+                    resolveDestination: { v in ntfsMountToken(v).map { "/Volumes/MountBridge-" + $0 } }
                 )
             }
 
             func perform() -> Reply {
                 mountNTFS(volume ?? Volume([:], whole: ""), uid: 501, validate: { _ in self.volume }, operations: ops())
             }
+        }
+
+        do {
+            var native = valid
+            native.mount = "/Volumes/Test"
+            native.readOnly = true
+            native.accessKnown = true
+            func changedWhileChecking(_ change: (inout Volume) -> Void, code: Int32 = 0) -> Bool {
+                let scenario = Scenario(native)
+                scenario.preflight = CommandResult(code: code, text: "preflight")
+                var changed = native
+                change(&changed)
+                let result = mountNTFS(native, uid: 501,
+                    validate: { _ in scenario.calls.isEmpty ? native : changed }, operations: scenario.ops())
+                return !result.ok && scenario.starts.isEmpty && scenario.calls == [["/dev/" + native.id]]
+            }
+            check(changedWhileChecking { $0.readOnly = false }, "preflight never releases a newly writable volume")
+            check(changedWhileChecking { $0.accessKnown = false }, "preflight never releases an unverified mount")
+            check(changedWhileChecking { $0.mount = "/Volumes/Other" }, "preflight never releases a replacement mount")
+            check(changedWhileChecking { $0.diskPilotExport = true }, "preflight respects newly acquired DiskPilot ownership")
+            check(changedWhileChecking { $0.locked = true }, "preflight rechecks device eligibility")
+            check(changedWhileChecking({ $0.mount = ""; $0.mediaSession = "200" }, code: 21),
+                  "native fallback never mounts a replacement after a refused preflight")
+            check(changedWhileChecking({ $0.mount = ""; $0.diskPilotExport = true }, code: 21),
+                  "native fallback cannot race a newly acquired DiskPilot export")
+            let nativeCase = Scenario(native)
+            nativeCase.driver = Reply(ok: true, message: "mounted")
+            check(nativeCase.perform().ok && nativeCase.calls.last == ["unmount", native.id],
+                  "confirmed native read-only volume still hands off to the writer")
+            let contender = Scenario(valid)
+            var reserved = contender.ops()
+            reserved.resolveDestination = { v in contender.calls.isEmpty ? "/Volumes/MountBridge-" + v.uuid : nil }
+            check(!mountNTFS(valid, uid: 501, validate: { $0 }, operations: reserved).ok &&
+                  contender.starts.isEmpty && contender.calls.count == 1, "a clone occupying the path during preflight stops launch")
+            let swapped = Scenario(valid)
+            var stale = swapped.ops()
+            stale.prepareLocal = { _ in swapped.volume?.mediaSession = "101"; return true }
+            check(!mountNTFS(valid, uid: 501, validate: { _ in swapped.volume }, operations: stale).ok &&
+                  swapped.starts.isEmpty, "driver launch revalidates after mountpoint preparation")
         }
 
         // Security C-1 / H-1: mountNTFS refuses untrusted ntfs-preflight before spawning it
@@ -971,6 +1044,12 @@ import Security
 
         let handoff = HandoffCase(valid)
         check(handoff.perform().ok && handoff.requests == 2 && handoff.unmounts == 1, "FSKit busy read-only mount gets one ordinary unmount then a fresh helper preflight")
+        let managed = HandoffCase(valid)
+        managed.volume?.mount = "/Volumes/MountBridge-" + valid.uuid
+        check(!managed.perform().ok && managed.unmounts == 0, "handoff never unmounts a managed NFS path via Disk Arbitration")
+        let disabledService = HandoffCase(valid)
+        disabledService.first = Reply(ok: false, message: "offline", notStarted: true)
+        check(!disabledService.perform().ok && disabledService.restores == 0, "offline helper leaves a readable native mount untouched")
         let handoffBusy = HandoffCase(valid); handoffBusy.unmountResult = CommandResult(code: 1, text: "Resource busy")
         check(handoffBusy.perform().retryable == true && handoffBusy.requests == 1, "open files stop handoff and preserve ordinary busy retry")
         let handoffTimeout = HandoffCase(valid); handoffTimeout.unmountResult = CommandResult(code: -2, text: "", timedOut: true)
@@ -1190,7 +1269,39 @@ import Security
             mounted: [],
             isAlive: { _ in true }
         )
-        check(cloneARemountDest == "/Volumes/MountBridge-CLONED-UUID-1", "same drive reuses its primary mountpoint on remount")
+        check(cloneARemountDest == nil, "the same drive cannot start a second writer while its previous guard drains")
+        check(resolveNTFSMountDestination(for: cloneA, receipts: [], mounted: [], isAlive: { _ in false }) == cloneAReceipt.path,
+              "a cleanly drained drive reuses its primary mountpoint")
+        do {
+            var acknowledged = 0
+            func drain(_ remaining: NTFSLocalMount?, _ exit: Int32?) -> Reply {
+                confirmNTFSDrain(cloneAReceipt, remaining: remaining, driverExit: exit) { acknowledged += 1 }
+            }
+            check(drain(nil, 0).ok, "a clean close and released receipt confirm the drain")
+            check(drain(nil, 1).uncertain == true, "nonzero driver exit blocks eject after write-back failure")
+            check(drain(cloneAReceipt, nil).uncertain == true && acknowledged == 1,
+                  "preserved receipt conveys close failure after helper restart")
+            var replacement = cloneAReceipt
+            replacement.identity = cloneB.identity
+            check(drain(replacement, nil).uncertain == true && acknowledged == 1,
+                  "drain never removes a replacement attachment receipt")
+        }
+
+        do {
+            let endpoint = "</private/var/run/mbnfs.a1b2c3d4e5f6/nfs>:/MountBridge-CLONED-UUID-1"
+            func confirmed(_ v: Volume?, running: Bool = true, readOnly: Bool = false, local: Bool = true) -> Bool {
+                let path = cloneAReceipt.path
+                let record = MountedFilesystem(path: path, source: local ? endpoint : cloneAReceipt.source,
+                                               kind: "nfs", writable: true)
+                return confirmsLocalNTFSStart(cloneA, path: path, record: record, readOnly: readOnly,
+                                              backend: NTFSBackendKind.localNFS, live: v, running: running)
+            }
+            check(confirmed(cloneA), "local startup confirms the Unix endpoint and the same live attachment")
+            check(!confirmed(cloneA, running: false), "an exited driver cannot claim a successful mount")
+            check(!confirmed(nil) && !confirmed(cloneB), "unplug and clone swaps stop startup confirmation")
+            check(!confirmed(cloneA, readOnly: true), "a writable mount cannot confirm a read-only request")
+            check(!confirmed(cloneA, local: false), "a legacy loopback export cannot confirm a Unix server launch")
+        }
 
         let oldMount = MountedFilesystem(path: cloneAReceipt.path, source: cloneAReceipt.source, kind: "nfs", writable: true)
         func destination(_ disk: Volume, _ receipts: [NTFSLocalMount], _ mounts: [MountedFilesystem], clone: Bool = false) -> String? {

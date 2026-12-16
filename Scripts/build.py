@@ -131,8 +131,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         '--build-number',
-        default='3',
-        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 3).',
+        default='8',
+        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 8).',
     )
     parser.add_argument(
         '--sign-identity',
@@ -470,6 +470,7 @@ def audit_bundle(
     # 3. Verify architecture slices and system-only dynamic linkage on every MountBridge-built Mach-O.
     built_machos: list[tuple[pathlib.Path, set[str]]] = [
         (app_path / 'Contents/MacOS/MountBridge', set()),
+        (app_path / 'Contents/MacOS/mb-installer', set()),
         (payload / 'MountBridgeHelper', set()),
         (payload / 'MountBridge NTFS.app/Contents/MacOS/MountBridgeHelper', set()),
         (payload / 'lib/libmbcache.dylib', {'@executable_path/../lib/libmbcache.dylib'}),
@@ -806,9 +807,21 @@ def main() -> int:
     for src_locale in locale_dirs:
         shutil.copytree(src_locale, resources / src_locale.name)
 
+    # Keep developer tools on the build machine. The signed installer also
+    # provides the formatter's standalone identity and session checks.
+    installer = macos / 'mb-installer'
+    compile_universal_swift(
+        [ROOT / 'Sources/Installer/Installer.swift', ROOT / 'Sources/Installer/FormatGuard.swift'],
+        installer, arches, args.min_macos, ['Security', 'IOKit'], stage_root / 'installer',
+    )
+    codesign_target(installer, args.sign_identity)
+    installer_sha = hashlib.sha256(installer.read_bytes()).hexdigest()
     for script_name in ('install-ntfs.sh', 'format-disk.sh'):
         dst_script = resources / script_name
-        shutil.copy2(ROOT / 'Resources' / script_name, dst_script)
+        template = (ROOT / 'Resources' / script_name).read_text()
+        if template.count('@MB_INSTALLER_SHA256@') != 1:
+            raise SystemExit(f'expected one installer digest in {script_name}')
+        dst_script.write_text(template.replace('@MB_INSTALLER_SHA256@', installer_sha))
         dst_script.chmod(0o755)
 
     # 10. Embed SMAppService LaunchDaemon plist.
@@ -942,7 +955,7 @@ def main() -> int:
     # 15. Run C, replay, write-cache, localization, and FSKit integration test suites unless --skip-tests.
     if not args.skip_tests:
         run(sys.executable, ROOT / 'Scripts/test-localizations.py')
-        run(sys.executable, ROOT / 'Scripts/test-installer-rollback.py')
+        run(sys.executable, ROOT / 'Scripts/test-installer-rollback.py', APP)
         run(sys.executable, ROOT / 'Scripts/test-preflight.py')
         run(sys.executable, ROOT / 'Scripts/test-replay.py')
         run(

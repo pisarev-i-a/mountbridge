@@ -74,7 +74,9 @@ import Darwin
                         return
                     }
                     setSocketTimeout(client, 15)
-                    let reply = handle(request, peer)
+                    let reply = withNTFSOperationLock(request.action) {
+                        handle(request, peer)
+                    }
                     if let encoded = try? JSONEncoder().encode(reply) {
                         _ = sendData(encoded + Data([10]), client)
                     }

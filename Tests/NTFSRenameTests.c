@@ -1,16 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Real NTFS links and file data on disposable images. Interpose the two
 // operations here, never in the shipped engine, to model ambiguous failures.
+#define ntfs_volume_get_free_space fixture_scan
 #define ntfs_link fixture_link
 #define ntfs_delete fixture_delete
 #include "NTFS3GVolumeEngine.c"
 #undef ntfs_delete
 #undef ntfs_link
+#undef ntfs_volume_get_free_space
 #include <assert.h>
 
 extern int ntfs_link(ntfs_inode *, ntfs_inode *, const ntfschar *, u8);
 extern int ntfs_delete(ntfs_volume *, const char *, ntfs_inode *, ntfs_inode *,
                        const ntfschar *, u8);
+
+extern int ntfs_volume_get_free_space(ntfs_volume *);
+static unsigned scans;
+int fixture_scan(ntfs_volume *vol) {
+    ++scans;
+    return ntfs_volume_get_free_space(vol);
+}
 
 static unsigned links, deletes, fail_links, fail_delete, late_link;
 static bool late_delete;
@@ -93,6 +102,20 @@ int main(int argc, char **argv) {
     struct stat st;
     assert(argc == 2 && !lstat(argv[1], &st) && S_ISREG(st.st_mode) && st.st_uid == getuid());
     open_image(argv[1], false);
+    // Capacity queries must stay cheap while still tracking allocations.
+    mb_ntfs_statfs_t before, used, released, recount;
+    assert(scans == 1 && !mb_ntfs_statfs(volume, &before));
+    uint64_t item = create(root, "allocation-probe", "");
+    static char buf[128 * 1024];
+    size_t written;
+    assert(!mb_ntfs_write(volume, item, 0, buf, sizeof(buf), &written) && written == sizeof(buf));
+    assert(!mb_ntfs_statfs(volume, &used) && used.free_bytes < before.free_bytes);
+    assert(!mb_ntfs_remove(volume, root, "allocation-probe", MB_NTFS_REMOVE_FILE_ONLY));
+    assert(!mb_ntfs_statfs(volume, &released) && released.free_bytes > used.free_bytes);
+    assert(scans == 1);
+    NVolClearFreeSpaceKnown(volume->vol);
+    assert(!mb_ntfs_statfs(volume, &recount) && scans == 2);
+    assert(released.free_bytes == recount.free_bytes);
     // Verify after a clean close and a new, read-only libntfs session.
     struct scenario {
         const char *name, *dst;

@@ -536,7 +536,11 @@ int mb_ntfs_statfs(mb_ntfs_volume_t *v, mb_ntfs_statfs_t *out) {
         return -ENXIO;
     }
     ntfs_volume *vol = v->vol;
-    if (ntfs_volume_get_free_space(vol) != 0) {
+    /* NTFS-3G maintains these counters on allocation and release while we
+     * own the volume. Re-reading the entire cluster and MFT bitmaps on each
+     * Finder FSSTAT would block the single RPC worker on large drives.
+     * Retry the initial scan if opening the volume could not complete it. */
+    if (!NVolFreeSpaceKnown(vol) && ntfs_volume_get_free_space(vol) != 0) {
         int rc = err_or_default(EIO);
         pthread_mutex_unlock(&v->lock);
         return rc;

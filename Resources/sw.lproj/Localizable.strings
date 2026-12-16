@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Funga faili zilizofunguliwa na uondoe diski kwa usalama kupitia DiskPilot. Ikiwa umeondoa DiskPilot, hifadhi kazi yako na uanzishe Mac upya. Kisha onyesha upya orodha ya viendeshi.";
 "ui.button.drive_diagnostics" = "Uchunguzi wa diski…";
 "maintenance_ui.drive_diagnostics" = "Uchunguzi wa diski";
+"ui.access.not_responding" = "Hakuna jibu";
+"ui.ntfs.no_response" = "macOS haikupokea jibu kutoka kwenye volyumu hii. Sitisha uhamishaji wa faili kwa muda na uhifadhi hati zilizo wazi kwenye Mac yako.";

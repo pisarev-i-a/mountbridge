@@ -102,6 +102,13 @@ func overview(_ v: Volume, info: [String: Any], issue: String = "") -> HealthRep
         )
     }
 
+    if let advice = v.connectionAdvice {
+        return HealthReport(
+            identity: v.identity, kind: .overview,
+            title: "NTFS · " + v.accessLabel, detail: advice, recommendation: smartDetail
+        )
+    }
+
     if v.ntfs {
         var extra = [String]()
         if !v.schemeLabel.isEmpty {

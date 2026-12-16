@@ -4,6 +4,16 @@ All notable changes to **MountBridge** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Show **No Response** when macOS reports a stalled local NFS mount. Keep the access mode separate from connection health so the app can still identify and safely eject the volume.
+- Dismiss successful mount messages after eight seconds and clear obsolete messages when a volume changes state. Keep warnings associated with the original drive.
+- Retain manual refresh requests during an active scan and clear inventory notices when a complete scan succeeds.
+
+### Changed
+- Include the build number in the window footer, About and diagnostics.
+
 ## [1.1.0] - 2026-12-16
 
 Pre-release · Build 11 · macOS 14 or later · Apple Silicon and Intel

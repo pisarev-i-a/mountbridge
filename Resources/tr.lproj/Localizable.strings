@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Açık dosyaları kapatın ve diski DiskPilot üzerinden güvenle çıkarın. DiskPilot’u kaldırdıysanız çalışmanızı kaydedip Mac’inizi yeniden başlatın. Ardından sürücü listesini yenileyin.";
 "ui.button.drive_diagnostics" = "Disk Tanılama…";
 "maintenance_ui.drive_diagnostics" = "Disk Tanılama";
+"ui.access.not_responding" = "Yanıt yok";
+"ui.ntfs.no_response" = "macOS bu birimden yanıt alamadı. Aktarımları duraklatın ve açık belgeleri Mac’inize kaydedin.";

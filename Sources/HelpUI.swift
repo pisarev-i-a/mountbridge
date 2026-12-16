@@ -419,7 +419,7 @@ struct HelpView: View {
             if showCloseButton {
                 Divider()
                 HStack {
-                    Text("MountBridge \(AppIdentity.version)")
+                    Text("MountBridge \(AppIdentity.displayVersion)")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                     Spacer()
@@ -863,7 +863,7 @@ struct AboutView: View {
     private func copySystemInfo() {
         let osVer = ProcessInfo.processInfo.operatingSystemVersionString
         let info = """
-        MountBridge \(AppIdentity.version)
+        MountBridge \(AppIdentity.displayVersion)
         Bundle ID: \(AppIdentity.bundleIdentifier)
         Architecture: \(diagnosticArchitectureLabel)
         macOS: \(osVer)
@@ -917,7 +917,7 @@ struct AboutView: View {
                 VStack(spacing: 4) {
                     Text("MountBridge")
                         .font(.title.bold())
-                    Text(L("about.version_line", "Version %@ · %@", AppIdentity.version, architectureLabel))
+                    Text(L("about.version_line", "Version %@ · %@", AppIdentity.displayVersion, architectureLabel))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     Text(L("ui.app.tagline", "Safe NTFS & External Drives for macOS"))

@@ -1261,6 +1261,41 @@ func safeByteCount(_ blocks: UInt64, _ blockSize: UInt32) -> Int64 {
     return Int64(product)
 }
 
+/// Darwin NFS_MOUNTINFO v0 (nfs/nfs.h). Both XDR bitmaps have a one-word
+/// length prefix. The flags bitmap is the first optional attribute.
+func decodeNFSNotResponding(_ words: [UInt32], reportedBytes: Int) -> Bool? {
+    let capacity = words.count * MemoryLayout<UInt32>.size
+    guard words.count >= 6, words[0] == 0 else { return nil }
+    let declared = Int(UInt32(bigEndian: words[1]))
+    // Darwin may set oldlen to zero even when it filled the caller's buffer.
+    // In that case the embedded XDR length is still bounded by our allocation.
+    guard declared >= 24, declared <= capacity, declared.isMultiple(of: 4),
+          reportedBytes == 0 || (reportedBytes >= declared && reportedBytes <= capacity),
+          UInt32(bigEndian: words[2]) == 1, UInt32(bigEndian: words[3]) & 1 != 0,
+          UInt32(bigEndian: words[4]) == 1, words[5] != UInt32.max else { return nil }
+    let flags = UInt32(bigEndian: words[5])
+    return flags & 0x03 != 0 // NFS_MIFLAG_DEAD or NFS_MIFLAG_NOTRESP
+}
+
+/// Read cached kernel status by FSID like nfsstat -m. Never touch the
+/// mountpoint. Call off the main thread only for the selected NFS records.
+func nfsNotResponding(_ record: MountedFilesystem) -> Bool? {
+    guard record.kind == "nfs", record.fsid0 != 0 || record.fsid1 != 0 else { return nil }
+    var config = vfsconf()
+    guard getvfsbyname("nfs", &config) == 0 else { return nil }
+    var mib: [Int32] = [CTL_VFS, config.vfc_typenum, 6] // NFS_MOUNTINFO
+    var words = [UInt32](repeating: 0, count: 16_384)
+    words[0] = UInt32(bitPattern: record.fsid0).bigEndian
+    words[1] = UInt32(bitPattern: record.fsid1).bigEndian
+    words[5] = .max // detect an incomplete header even when oldlen is zero
+    var length = words.count * MemoryLayout<UInt32>.size
+    let result = words.withUnsafeMutableBytes { raw in
+        sysctl(&mib, 3, raw.baseAddress, &length, nil, 0)
+    }
+    guard result == 0 else { return nil }
+    return decodeNFSNotResponding(words, reportedBytes: length)
+}
+
 func mountedFilesystems() -> [MountedFilesystem] {
     var records: UnsafeMutablePointer<statfs>?
     let count = getmntinfo_r_np(&records, MNT_NOWAIT)

@@ -13,6 +13,11 @@ let daemonPlistName: String =
 
 enum AppIdentity {
     static var version: String { appVersionString }
+    static var displayVersion: String {
+        guard let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+              !build.isEmpty else { return version }
+        return "\(version) (\(build))"
+    }
     static var bundleIdentifier: String { appBundleIdentifier }
     static var helperPlistName: String { daemonPlistName }
 }
@@ -272,6 +277,11 @@ func diskDescription(_ id: String, mounted: [MountedFilesystem]? = nil) -> [Stri
         result["MountAccessKnown"] = true
         result["WritableVolume"] = record.writable
         result["FilesystemType"] = "ntfs"
+        // Read only kernel state, and only for an exact, receipt-matched export.
+        // Keep the access mode and mount intact for ordinary drain and ejection.
+        if let unavailable = nfsNotResponding(record) {
+            result["NFSNotResponding"] = unavailable
+        }
         if record.totalBytes > 0 {
             result["TotalCapacity"] = NSNumber(value: record.totalBytes)
             result["AvailableSpace"] = NSNumber(value: record.availableBytes)
@@ -301,6 +311,14 @@ struct Volume: Identifiable, Codable, Equatable {
     var availableSpace: Int64? = nil
     var unpartitionedPlaceholder: Bool = false
     var diskPilotExport: Bool? = nil
+    var nfsUnavailable: Bool? = nil
+    var hasConnectionIssue: Bool {
+        mounted && ntfs && !hasLegacyExport && nfsUnavailable == true
+    }
+    var connectionAdvice: String? {
+        guard hasConnectionIssue else { return nil }
+        return L("ui.ntfs.no_response", "macOS received no reply from this volume. Pause transfers and save open documents to your Mac.")
+    }
     var hasLegacyExport: Bool { diskPilotExport == true }
     var canMount: Bool { supported && !locked && !hasLegacyExport }
 
@@ -370,6 +388,7 @@ struct Volume: Identifiable, Codable, Equatable {
         if hasLegacyExport {
             return mounted && accessKnown && readOnly ? "DiskPilot · " + L("access.read_only", "Read-Only") : "DiskPilot"
         }
+        if hasConnectionIssue { return L("ui.access.not_responding", "No Response") }
         if locked { return L("access.locked", "Locked") }
         if !mounted { return L("access.unmounted", "Not Mounted") }
         if !accessKnown { return L("access.checking", "Checking Access") }
@@ -389,6 +408,7 @@ struct Volume: Identifiable, Codable, Equatable {
         size = (d["TotalSize"] as? NSNumber)?.int64Value ?? (d["DiskSize"] as? NSNumber)?.int64Value ?? 0
         readOnly = !(d["WritableVolume"] as? Bool ?? false)
         diskPilotExport = d["DiskPilotExport"] as? Bool
+        nfsUnavailable = d["NFSNotResponding"] as? Bool
         locked = d["Locked"] as? Bool ?? false
         accessKnown = d["MountAccessKnown"] as? Bool ?? false
         internalDisk = d["Internal"] as? Bool ?? true

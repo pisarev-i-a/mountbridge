@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Tutup fail yang terbuka dan keluarkan cakera dengan selamat melalui DiskPilot. Jika DiskPilot telah dialih keluar, simpan kerja anda dan mulakan semula Mac. Kemudian segarkan semula senarai pemacu.";
 "ui.button.drive_diagnostics" = "Diagnostik pemacu…";
 "maintenance_ui.drive_diagnostics" = "Diagnostik pemacu";
+"ui.access.not_responding" = "Tiada respons";
+"ui.ntfs.no_response" = "macOS tidak menerima respons daripada volum ini. Jeda pemindahan dan simpan dokumen yang terbuka pada Mac anda.";

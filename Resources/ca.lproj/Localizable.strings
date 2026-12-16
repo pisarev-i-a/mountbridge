@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Tanca els fitxers oberts i expulsa el disc de manera segura a DiskPilot. Si has desinstal·lat DiskPilot, desa la feina i reinicia el Mac. Després, actualitza la llista de discos.";
 "ui.button.drive_diagnostics" = "Diagnòstic del disc…";
 "maintenance_ui.drive_diagnostics" = "Diagnòstic del disc";
+"ui.access.not_responding" = "Sense resposta";
+"ui.ntfs.no_response" = "El macOS no ha rebut cap resposta d’aquest volum. Posa les transferències en pausa i desa els documents oberts al Mac.";

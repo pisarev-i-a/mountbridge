@@ -217,6 +217,15 @@ private func makeShowcaseModel() -> Model {
             showcaseModel.ejectOnSleep = true
             showcaseModel.cleanJunkBeforeEject = true
             let showcaseSize = NSSize(width: 680, height: 600)
+            if CommandLine.arguments.contains("--connection-loss") {
+                showcaseModel.volumes[0].nfsUnavailable = true
+                renderRetinaPNG(
+                    MainView(model: showcaseModel), size: NSSize(width: 720, height: 660),
+                    appearance: NSAppearance(named: .aqua)!, scale: 2,
+                    to: outDir.appendingPathComponent("connection-loss.png").path
+                )
+                return
+            }
             let darkPath = outDir.appendingPathComponent("ui-dark.png").path
             let lightPath = outDir.appendingPathComponent("ui-light.png").path
             renderRetinaPNG(
@@ -355,6 +364,62 @@ private func makeShowcaseModel() -> Model {
 
         // 2. EN / RU live localization switching
         let model = makeShowcaseModel()
+        do {
+            let feedback = Model()
+            let drive = model.volumes[0]
+            var stalled = drive
+            stalled.nfsUnavailable = true
+            let success = Reply(ok: true, message: "Ready")
+            feedback.applyVolumes([drive])
+            feedback.reportMountResult(success, identity: drive.identity)
+            feedback.healthReports[drive.identity] = overview(drive, info: [:])
+            feedback.applyVolumes([stalled])
+            precondition(feedback.message.isEmpty && feedback.healthReports[drive.identity] == nil)
+            precondition(stalled.mounted && stalled.accessKnown && !stalled.readOnly)
+            precondition(stalled.accessLabel == "No Response" && stalled.connectionAdvice != nil)
+            precondition(AppDelegate.menuDriveSubtitle(stalled).contains(stalled.accessLabel))
+            precondition(overview(stalled, info: [:]).title.contains(stalled.accessLabel))
+            precondition(writableAgain([stalled.identity: "test"], volumes: [stalled]).isEmpty)
+            precondition(feedback.maintenancePresentation(stalled).button == "Drive Diagnostics…")
+            feedback.setLanguage(.ru)
+            precondition(stalled.accessLabel == "Нет ответа")
+            precondition(feedback.maintenancePresentation(stalled).button == "Диагностика…")
+            feedback.setLanguage(.en)
+            feedback.applyVolumes([drive])
+            precondition(feedback.volumes[0].accessLabel == "Read & Write")
+            feedback.reportMountResult(success, identity: drive.identity, lifetime: 0)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.06))
+            precondition(feedback.message.isEmpty && !feedback.events.isEmpty)
+            feedback.reportMountResult(success, identity: drive.identity, lifetime: 0)
+            feedback.report("Ready", error: true)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.06))
+            precondition(feedback.message == "Ready" && feedback.warning)
+            feedback.reportMountResult(Reply(ok: false, message: "Denied"), identity: drive.identity)
+            feedback.diskDisappeared(drive.whole)
+            precondition(feedback.message.isEmpty && !feedback.warning)
+            feedback.updateInventoryNotice("Incomplete inventory")
+            feedback.updateInventoryNotice(nil)
+            precondition(feedback.message.isEmpty && !feedback.warning)
+            feedback.updateInventoryNotice("Incomplete inventory")
+            feedback.report("Other failure", error: true)
+            feedback.updateInventoryNotice("Partial result")
+            feedback.updateInventoryNotice(nil)
+            precondition(feedback.message == "Other failure" && feedback.warning)
+            let second = model.volumes[1]
+            feedback.failedWriteNotes[drive.identity] = "Denied"
+            feedback.reportMountResult(Reply(ok: false, message: "Denied"), identity: second.identity)
+            feedback.clearHealedNotes([drive, second])
+            precondition(feedback.warning && feedback.message == "Denied", "another volume owns this warning")
+            var readOnly = drive
+            readOnly.readOnly = true
+            feedback.reportMountResult(success, identity: drive.identity, expectsWrite: true)
+            feedback.applyVolumes([readOnly])
+            precondition(feedback.message.isEmpty)
+            feedback.reportMountResult(success, identity: drive.identity)
+            feedback.applyVolumes([readOnly])
+            precondition(feedback.message == success.message)
+            print("PASS: localized NFS timeouts, recovery, banner expiry and warning ownership")
+        }
         let v0 = model.languageVersion
         model.setLanguage(.en)
         precondition(model.languageVersion == v0 + 1, "languageVersion must increment on switch")

@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "খোলা ফাইলগুলো বন্ধ করে DiskPilot থেকে নিরাপদে ডিস্কটি বের করুন। DiskPilot সরিয়ে থাকলে কাজ সংরক্ষণ করে Mac রিস্টার্ট করুন। তারপর ড্রাইভের তালিকা রিফ্রেশ করুন।";
 "ui.button.drive_diagnostics" = "ড্রাইভ ডায়াগনস্টিকস…";
 "maintenance_ui.drive_diagnostics" = "ড্রাইভ ডায়াগনস্টিকস";
+"ui.access.not_responding" = "সাড়া নেই";
+"ui.ntfs.no_response" = "macOS এই ভলিউম থেকে কোনো সাড়া পায়নি। ফাইল স্থানান্তর সাময়িকভাবে বন্ধ রাখুন এবং খোলা নথিগুলো আপনার Mac-এ সংরক্ষণ করুন।";

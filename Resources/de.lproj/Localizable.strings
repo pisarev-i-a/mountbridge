@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Schließe offene Dateien und wirf das Laufwerk in DiskPilot sicher aus. Wenn du DiskPilot entfernt hast, sichere deine Arbeit und starte den Mac neu. Aktualisiere dann die Laufwerksliste.";
 "ui.button.drive_diagnostics" = "Laufwerksdiagnose…";
 "maintenance_ui.drive_diagnostics" = "Laufwerksdiagnose";
+"ui.access.not_responding" = "Keine Antwort";
+"ui.ntfs.no_response" = "macOS hat von diesem Volume keine Antwort erhalten. Pausiere die Übertragungen und sichere offene Dokumente auf deinem Mac.";

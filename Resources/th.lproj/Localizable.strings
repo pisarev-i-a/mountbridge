@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "ปิดไฟล์ที่เปิดอยู่แล้วนำดิสก์ออกอย่างปลอดภัยใน DiskPilot หากลบ DiskPilot ไปแล้ว ให้บันทึกงานและเริ่มการทำงานของ Mac ใหม่ จากนั้นรีเฟรชรายการไดรฟ์";
 "ui.button.drive_diagnostics" = "การวินิจฉัยไดรฟ์…";
 "maintenance_ui.drive_diagnostics" = "การวินิจฉัยไดรฟ์";
+"ui.access.not_responding" = "ไม่ตอบสนอง";
+"ui.ntfs.no_response" = "macOS ไม่ได้รับการตอบกลับจากโวลุ่มนี้ พักการถ่ายโอนชั่วคราวและบันทึกเอกสารที่เปิดอยู่ลงใน Mac ของคุณ";

@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "열려 있는 파일을 닫고 DiskPilot에서 드라이브를 안전하게 추출하세요. DiskPilot을 삭제했다면 작업을 저장하고 Mac을 재시동하세요. 그런 다음 드라이브 목록을 새로 고치세요.";
 "ui.button.drive_diagnostics" = "드라이브 진단…";
 "maintenance_ui.drive_diagnostics" = "드라이브 진단";
+"ui.access.not_responding" = "응답 없음";
+"ui.ntfs.no_response" = "macOS가 이 볼륨에서 응답을 받지 못했습니다. 전송을 일시 정지하고 열려 있는 문서를 Mac에 저장하세요.";

@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Sulje avoimet tiedostot ja poista levy turvallisesti DiskPilotissa. Jos olet poistanut DiskPilotin, tallenna työsi ja käynnistä Mac uudelleen. Päivitä sitten levyluettelo.";
 "ui.button.drive_diagnostics" = "Levyn diagnostiikka…";
 "maintenance_ui.drive_diagnostics" = "Levyn diagnostiikka";
+"ui.access.not_responding" = "Ei vastausta";
+"ui.ntfs.no_response" = "macOS ei saanut vastausta tältä taltiolta. Keskeytä siirrot tilapäisesti ja tallenna avoimet asiakirjat Macille.";

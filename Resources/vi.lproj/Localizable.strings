@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Đóng các tệp đang mở và tháo ổ đĩa an toàn trong DiskPilot. Nếu đã gỡ DiskPilot, hãy lưu công việc và khởi động lại máy Mac. Sau đó, làm mới danh sách ổ đĩa.";
 "ui.button.drive_diagnostics" = "Chẩn đoán ổ đĩa…";
 "maintenance_ui.drive_diagnostics" = "Chẩn đoán ổ đĩa";
+"ui.access.not_responding" = "Không phản hồi";
+"ui.ntfs.no_response" = "macOS không nhận được phản hồi từ khối đĩa này. Tạm dừng truyền tệp và lưu các tài liệu đang mở vào máy Mac.";

@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "खुली फ़ाइलें बंद करें और DiskPilot में ड्राइव को सुरक्षित रूप से निकालें। अगर आपने DiskPilot हटा दिया है, तो अपना काम सेव करें और Mac रीस्टार्ट करें। फिर ड्राइव की सूची रीफ़्रेश करें।";
 "ui.button.drive_diagnostics" = "ड्राइव का निदान…";
 "maintenance_ui.drive_diagnostics" = "ड्राइव का निदान";
+"ui.access.not_responding" = "कोई जवाब नहीं";
+"ui.ntfs.no_response" = "macOS को इस वॉल्यूम से कोई जवाब नहीं मिला। फ़ाइल ट्रांसफ़र रोकें और खुले दस्तावेज़ अपने Mac पर सेव करें।";

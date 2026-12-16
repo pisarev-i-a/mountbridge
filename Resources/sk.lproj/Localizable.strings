@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Zatvorte otvorené súbory a bezpečne vysuňte disk v aplikácii DiskPilot. Ak ste DiskPilot odstránili, uložte si prácu a reštartujte Mac. Potom obnovte zoznam diskov.";
 "ui.button.drive_diagnostics" = "Diagnostika…";
 "maintenance_ui.drive_diagnostics" = "Diagnostika disku";
+"ui.access.not_responding" = "Bez odozvy";
+"ui.ntfs.no_response" = "macOS nedostal odpoveď od tohto zväzku. Pozastavte prenosy a uložte otvorené dokumenty do Macu.";

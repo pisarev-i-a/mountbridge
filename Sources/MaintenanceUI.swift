@@ -109,6 +109,8 @@ extension Model {
                 report = diskPilotConflictReport(current)
             } else if let previous, previous.kind == .hardwareRisk {
                 report = previous
+            } else if let current, current.hasConnectionIssue {
+                report = overview(current, info: [:])
             } else if let current, let info = plist(["info", "-plist", current.whole], timeout: 10) {
                 let enriched: Volume
                 if current.fs.isEmpty && !current.unpartitionedPlaceholder {

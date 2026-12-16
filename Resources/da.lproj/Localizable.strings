@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Luk åbne filer, og skub disken sikkert ud i DiskPilot. Hvis du har fjernet DiskPilot, skal du gemme dit arbejde og genstarte din Mac. Opdater derefter listen over drev.";
 "ui.button.drive_diagnostics" = "Diskdiagnostik…";
 "maintenance_ui.drive_diagnostics" = "Diskdiagnostik";
+"ui.access.not_responding" = "Intet svar";
+"ui.ntfs.no_response" = "macOS fik ikke svar fra denne diskenhed. Sæt overførsler på pause, og gem åbne dokumenter på din Mac.";

@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "أغلق الملفات المفتوحة وأخرج القرص بأمان في DiskPilot. إذا كنت قد أزلت DiskPilot، فاحفظ عملك وأعد تشغيل Mac. ثم حدّث قائمة الأقراص.";
 "ui.button.drive_diagnostics" = "تشخيص القرص…";
 "maintenance_ui.drive_diagnostics" = "تشخيص القرص";
+"ui.access.not_responding" = "لا استجابة";
+"ui.ntfs.no_response" = "لم يتلقَّ macOS ردًا من وحدة التخزين هذه. أوقف نقل الملفات مؤقتًا واحفظ المستندات المفتوحة على جهاز Mac.";

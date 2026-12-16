@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Zamknij otwarte pliki i bezpiecznie wysuń dysk w aplikacji DiskPilot. Jeśli aplikacja została usunięta, zachowaj swoją pracę i uruchom Maca ponownie. Następnie odśwież listę dysków.";
 "ui.button.drive_diagnostics" = "Diagnostyka…";
 "maintenance_ui.drive_diagnostics" = "Diagnostyka dysku";
+"ui.access.not_responding" = "Brak odpowiedzi";
+"ui.ntfs.no_response" = "System macOS nie otrzymał odpowiedzi od tego woluminu. Wstrzymaj przesyłanie plików i zachowaj otwarte dokumenty na Macu.";

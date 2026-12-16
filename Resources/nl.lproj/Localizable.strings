@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Sluit geopende bestanden en werp de schijf veilig uit in DiskPilot. Als je DiskPilot hebt verwijderd, bewaar dan je werk en herstart je Mac. Vernieuw vervolgens de lijst met schijven.";
 "ui.button.drive_diagnostics" = "Schijfdiagnose…";
 "maintenance_ui.drive_diagnostics" = "Schijfdiagnose";
+"ui.access.not_responding" = "Geen reactie";
+"ui.ntfs.no_response" = "macOS heeft geen reactie van dit volume ontvangen. Pauzeer de overdrachten en bewaar geopende documenten op je Mac.";

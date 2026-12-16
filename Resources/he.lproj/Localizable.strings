@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "סגור קבצים פתוחים והוצא את הכונן בבטחה דרך DiskPilot. אם הסרת את DiskPilot, שמור את עבודתך והפעל מחדש את ה־Mac. לאחר מכן רענן את רשימת הכוננים.";
 "ui.button.drive_diagnostics" = "אבחון הכונן…";
 "maintenance_ui.drive_diagnostics" = "אבחון הכונן";
+"ui.access.not_responding" = "אין תגובה";
+"ui.ntfs.no_response" = "macOS לא קיבלה מענה מאמצעי אחסון זה. השהה את העברות הקבצים ושמור את המסמכים הפתוחים ב־Mac.";

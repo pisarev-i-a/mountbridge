@@ -125,7 +125,7 @@ func mountNTFSWithHandoff(_ volume: Volume, operations ops: NTFSHandoffOperation
 /// (same identity) is now mounted with confirmed write access.
 func writableAgain(_ failed: [String: String], volumes: [Volume]) -> [String] {
     volumes.filter {
-        failed[$0.identity] != nil && $0.mounted && $0.accessKnown && !$0.readOnly
+        failed[$0.identity] != nil && $0.mounted && $0.accessKnown && !$0.readOnly && !$0.hasConnectionIssue
     }.map(\.identity)
 }
 

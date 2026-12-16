@@ -985,6 +985,27 @@ import Security
         check(localOptions.contains("norecover") && !localOptions.contains("force"), "local transport preserves no-repair NTFS policy")
         check(ntfsLocalMountOptions(uid: 501, readOnly: true).hasSuffix(",ro"), "local transport has explicit read-only fallback")
 
+        do {
+            func decode(_ values: [UInt32], bytes: Int = 24) -> Bool? {
+                decodeNFSNotResponding(values.map { $0.bigEndian }, reportedBytes: bytes)
+            }
+            check(decode([0, 24, 1, 1, 1, 0]) == false, "NFS status has no outage flags")
+            check(decode([0, 24, 1, 1, 1, 4]) == false, "NFS recovery alone does not mean server failure")
+            check(decode([0, 24, 1, 1, 1, 1]) == true, "NFS dead flag is recognized")
+            check(decode([0, 24, 1, 1, 1, 2], bytes: 0) == true, "Darwin may return a complete NOTRESP header with zero oldlen")
+            check(decode([0, 28, 1, 3, 1, 6, 0], bytes: 28) == true, "NFS outage flags can coexist with other attributes")
+            let invalid: [[UInt32]] = [
+                [], [0, 24, 1, 1, 1], [1, 24, 1, 1, 1, 0], [0, 20, 1, 1, 1, 0],
+                [0, 28, 1, 1, 1, 0], [0, 25, 1, 1, 1, 0, 0], [0, 24, 2, 1, 1, 0],
+                [0, 24, 1, 2, 1, 0], [0, 24, 1, 1, 0, 0], [0, 24, 1, 1, 1, .max]
+            ]
+            for header in invalid {
+                check(decode(header, bytes: 0) == nil, "malformed NFS status is unknown")
+            }
+            check(decode([0, 24, 1, 1, 1, 2], bytes: 20) == nil &&
+                  decode([0, 24, 1, 1, 1, 2], bytes: 28) == nil, "NFS response length must fit the supplied buffer")
+        }
+
         let path = "/Volumes/MountBridge-session-123-disk12s1"
         let unixSource = "</private/var/run/mbnfs.AbC123456789/nfs>:/MountBridge-session-123-disk12s1"
         check(localNTFSRecord(MountedFilesystem(path: path, source: unixSource, kind: "nfs", writable: true), path: path),

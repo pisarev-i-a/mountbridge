@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Закройте файлы и безопасно извлеките диск в DiskPilot. Если DiskPilot уже удалён, сохраните работу и перезагрузите Mac. Затем обновите список дисков.";
 "ui.button.drive_diagnostics" = "Диагностика…";
 "maintenance_ui.drive_diagnostics" = "Диагностика диска";
+"ui.access.not_responding" = "Нет ответа";
+"ui.ntfs.no_response" = "macOS не получила ответ от этого тома. Приостановите копирование. Сохраните открытые документы на Mac.";

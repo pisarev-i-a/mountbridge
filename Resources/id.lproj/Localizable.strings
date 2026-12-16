@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Tutup file yang terbuka dan keluarkan disk dengan aman melalui DiskPilot. Jika DiskPilot sudah dihapus, simpan pekerjaan Anda dan mulai ulang Mac. Lalu segarkan daftar drive.";
 "ui.button.drive_diagnostics" = "Diagnostik drive…";
 "maintenance_ui.drive_diagnostics" = "Diagnostik drive";
+"ui.access.not_responding" = "Tidak merespons";
+"ui.ntfs.no_response" = "macOS tidak menerima tanggapan dari volume ini. Jeda transfer dan simpan dokumen yang terbuka di Mac Anda.";

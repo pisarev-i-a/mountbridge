@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Isara ang mga nakabukas na file at ligtas na i-eject ang disk sa DiskPilot. Kung naalis na ang DiskPilot, i-save ang trabaho mo at i-restart ang iyong Mac. Pagkatapos, i-refresh ang listahan ng mga drive.";
 "ui.button.drive_diagnostics" = "Pagsusuri ng drive…";
 "maintenance_ui.drive_diagnostics" = "Pagsusuri ng drive";
+"ui.access.not_responding" = "Walang tugon";
+"ui.ntfs.no_response" = "Walang natanggap na tugon ang macOS mula sa volume na ito. I-pause ang mga paglilipat at i-save sa Mac ang mga bukas na dokumento.";

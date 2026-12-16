@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "فایل‌های باز را ببندید و دیسک را در DiskPilot به‌طور ایمن خارج کنید. اگر DiskPilot را حذف کرده‌اید، کارتان را ذخیره و Mac را راه‌اندازی مجدد کنید. سپس فهرست درایوها را بازآوری کنید.";
 "ui.button.drive_diagnostics" = "عیب‌یابی دیسک…";
 "maintenance_ui.drive_diagnostics" = "عیب‌یابی دیسک";
+"ui.access.not_responding" = "بدون پاسخ";
+"ui.ntfs.no_response" = "macOS از این حجم پاسخی دریافت نکرد. انتقال فایل‌ها را موقتاً متوقف کنید و سندهای باز را روی Mac خود ذخیره کنید.";

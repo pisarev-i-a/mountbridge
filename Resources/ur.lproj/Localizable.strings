@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "کھلی فائلیں بند کریں اور DiskPilot میں ڈرائیو محفوظ طریقے سے نکالیں۔ اگر آپ نے DiskPilot ہٹا دیا ہے تو اپنا کام محفوظ کریں اور Mac دوبارہ شروع کریں۔ پھر ڈرائیوز کی فہرست تازہ کریں۔";
 "ui.button.drive_diagnostics" = "ڈرائیو کی تشخیص…";
 "maintenance_ui.drive_diagnostics" = "ڈرائیو کی تشخیص";
+"ui.access.not_responding" = "کوئی جواب نہیں";
+"ui.ntfs.no_response" = "macOS کو اس والیوم سے کوئی جواب نہیں ملا۔ فائلوں کی منتقلی عارضی طور پر روکیں اور کھلی دستاویزات اپنے Mac پر محفوظ کریں۔";

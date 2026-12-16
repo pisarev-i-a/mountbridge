@@ -283,7 +283,17 @@ final class Model: ObservableObject {
     @Published var globalBusy = false
     @Published var refreshing = false
     private var refreshInFlight = false
-    @Published var message: String = L("ui.status.checking_drives", "Checking connected drives…")
+    private enum Feedback {
+        case general, inventory, mount(String, expectsWrite: Bool)
+    }
+    private var feedback = Feedback.general
+    private var feedbackRevision: UInt64 = 0
+    @Published var message: String = L("ui.status.checking_drives", "Checking connected drives…") {
+        didSet {
+            feedbackRevision &+= 1
+            feedback = .general
+        }
+    }
     @Published var warning = false
     @Published var ejections: [String: EjectCard] = [:]
     private var ejectTokens: [String: EjectCancellation] = [:]
@@ -376,6 +386,7 @@ final class Model: ObservableObject {
     /// Intentionally ejected volume identities for the current macOS boot session (not leaked across reboots).
     var suppressed = Set<String>()
     var pendingRefresh = false
+    private var pendingManualRefresh = false
     @Published var initialized = false
     private let sleepLock = NSLock()
     private var _pausedForSleep = false
@@ -607,6 +618,16 @@ final class Model: ObservableObject {
             guard let members = groups.removeValue(forKey: whole) else { continue }
             ordered += members.sorted { $0.id.localizedStandardCompare($1.id) == .orderedAscending }
         }
+        if case .mount(let identity, let expectsWrite) = feedback {
+            if let current = ordered.first(where: { $0.identity == identity }) {
+                let lostWriteAccess = expectsWrite && (!current.accessKnown || current.readOnly)
+                if !warning && (!current.mounted || current.hasConnectionIssue || lostWriteAccess) {
+                    clearFeedback()
+                }
+            } else {
+                clearFeedback()
+            }
+        }
         if volumes != ordered {
             // Access summaries are snapshots. A legacy export can disappear
             // without changing the current physical attachment identity.
@@ -615,7 +636,7 @@ final class Model: ObservableObject {
                       let report = healthReports[next.identity], report.kind != .hardwareRisk else { continue }
                 if old.hasLegacyExport != next.hasLegacyExport ||
                     (next.ntfs && report.kind == .overview &&
-                     (old.mount != next.mount || old.accessKnown != next.accessKnown || old.readOnly != next.readOnly)) {
+                     (old.hasConnectionIssue != next.hasConnectionIssue || old.mount != next.mount || old.accessKnown != next.accessKnown || old.readOnly != next.readOnly)) {
                     healthReports.removeValue(forKey: next.identity)
                 }
             }
@@ -888,6 +909,7 @@ final class Model: ObservableObject {
             let needsPoll = self.windowVisible
                 || !self.mountQueue.entries.isEmpty
                 || self.ntfsPermissionRequired
+                || self.volumes.contains { $0.mounted && $0.ntfs && $0.mount.hasPrefix("/Volumes/MountBridge-") }
                 || !self.ejections.isEmpty
             if needsPoll { self.refresh(userInitiated: false) }
         }
@@ -1169,9 +1191,42 @@ final class Model: ObservableObject {
         if events.count > 80 { events.removeLast(events.count - 80) }
     }
 
+    private func clearFeedback() {
+        message = ""
+        warning = false
+    }
+
+    // Only the operation that produced a success banner can expire it.
+    // A later failure with identical text must remain visible and logged.
+    func reportMountResult(_ reply: Reply, identity: String, expectsWrite: Bool = false, lifetime: TimeInterval = 8) {
+        report(reply.message, error: !reply.ok)
+        feedback = .mount(identity, expectsWrite: expectsWrite)
+        guard reply.ok else { return }
+        let revision = feedbackRevision
+        DispatchQueue.main.asyncAfter(deadline: .now() + lifetime) { [weak self] in
+            guard let self, self.feedbackRevision == revision, !self.warning else { return }
+            self.clearFeedback()
+        }
+    }
+
+    func updateInventoryNotice(_ notice: String?) {
+        if let notice {
+            if warning {
+                guard case .inventory = feedback, message != notice else { return }
+            }
+            report(notice, error: true)
+            feedback = .inventory
+        } else if case .inventory = feedback {
+            clearFeedback()
+        }
+    }
+
     func refresh(userInitiated: Bool = true) {
         guard !quitting else { return }
+        if userInitiated { pendingManualRefresh = true }
         guard !globalBusy, !refreshInFlight else { pendingRefresh = true; return }
+        let userInitiated = pendingManualRefresh
+        pendingManualRefresh = false
         if userInitiated { retryDeniedVolumes() }
         refreshInFlight = true
         let showSpinner = userInitiated || !initialized
@@ -1194,7 +1249,7 @@ final class Model: ObservableObject {
                 if self.pendingRefresh { self.pendingRefresh = false; self.schedule() }
                 guard !self.quitting else { return }
                 guard inv.error == nil else {
-                    if userInitiated { self.report(inv.error!, error: true) }
+                    if userInitiated { self.updateInventoryNotice(inv.error) }
                     return
                 }
                 let ids = Set(inv.volumes.map(\.identity))
@@ -1212,7 +1267,6 @@ final class Model: ObservableObject {
                 // A transient incomplete inventory is not a physical reconnect.
                 // Suppression is cleared by disappearance events or a new IOKit session.
                 self.applyVolumes(inv.volumes)
-                if let notice = inv.notice, self.message != notice { self.report(notice, error: true) }
                 self.clearReconnectedSuccesses(inv)
                 let wasInitialized = self.initialized
                 if !wasInitialized {
@@ -1223,6 +1277,7 @@ final class Model: ObservableObject {
                             : L("ui.status.drives_ready", "External drives detected. Open files or safely eject anytime.")
                     )
                 }
+                self.updateInventoryNotice(inv.notice)
                 if !wasInitialized || userInitiated {
                     self.loginStatus()
                 }
@@ -1252,6 +1307,7 @@ final class Model: ObservableObject {
     func operation(
         _ title: String,
         whole: String? = nil,
+        mountFeedback: (identity: String, expectsWrite: Bool)? = nil,
         work: @escaping () -> Reply,
         done: (() -> Void)? = nil,
         completed: ((Reply) -> Void)? = nil
@@ -1269,7 +1325,12 @@ final class Model: ObservableObject {
         queue.async {
             let r = work()
             DispatchQueue.main.async {
-                self.report(r.message, error: !r.ok)
+                if let mountFeedback {
+                    self.reportMountResult(r, identity: mountFeedback.identity,
+                                           expectsWrite: mountFeedback.expectsWrite && r.code != ReplyCode.readOnlyFallback)
+                } else {
+                    self.report(r.message, error: !r.ok)
+                }
                 if r.permissionRequired == true && whole == nil {
                     self.ntfsPermissionRequired = true
                     self.ntfsReady = false
@@ -1326,6 +1387,7 @@ final class Model: ObservableObject {
         operation(
             L("ui.msg.mounting", "Mounting \"%@\"…", v.name),
             whole: v.whole,
+            mountFeedback: (v.identity, useNTFSWriter),
             work: {
                 if useNTFSWriter {
                     return mountNTFSWithHandoff(v)
@@ -1485,8 +1547,10 @@ final class Model: ObservableObject {
         for id in writableAgain(failedWriteNotes, volumes: volumes) {
             let old = failedWriteNotes.removeValue(forKey: id)
             if recoveryNotes[id] == old { recoveryNotes.removeValue(forKey: id) }
-            if warning, message == old, let v = volumes.first(where: { $0.identity == id }) {
-                report(L("ui.msg.ntfs_write_enabled", "\"%@\": NTFS write access enabled.", v.name))
+            if warning, case .mount(let owner, _) = feedback, owner == id, message == old,
+               let v = volumes.first(where: { $0.identity == id }) {
+                let text = L("ui.msg.ntfs_write_enabled", "\"%@\": NTFS write access enabled.", v.name)
+                reportMountResult(Reply(ok: true, message: text), identity: id, expectsWrite: true)
             }
         }
     }
@@ -1512,6 +1576,7 @@ final class Model: ObservableObject {
             token.wake()
         }
         let removed = Set(volumes.filter { $0.id == id || $0.whole == id }.map(\.identity))
+        if case .mount(let identity, _) = feedback, removed.contains(identity) { clearFeedback() }
         retriedAfterGrant.subtract(removed)
         deniedNTFS.subtract(removed)
         retryAccess.subtract(removed)
@@ -1652,7 +1717,7 @@ final class Model: ObservableObject {
 
     private func buildDiagnosticsHeaderAndEvents() -> String {
         var lines: [String] = []
-        lines.append("=== MountBridge \(AppIdentity.version) Diagnostics ===")
+        lines.append("=== MountBridge \(AppIdentity.displayVersion) Diagnostics ===")
         lines.append("date: \(ISO8601DateFormatter().string(from: Date()))")
         lines.append("language: \(L10n.resolvedLanguageCode) (override=\(appLanguage.rawValue))")
         lines.append("login_enabled: \(loginEnabled)  login_status: \(login)")
@@ -1841,7 +1906,7 @@ func volumeCardIconStyle(_ v: Volume, healthKind: HealthKind?) -> (symbol: Strin
     if healthKind == .hardwareRisk {
         return ("externaldrive.badge.exclamationmark", .red)
     }
-    if healthKind == .needsRepair {
+    if healthKind == .needsRepair || v.hasConnectionIssue {
         return ("externaldrive.badge.exclamationmark", .orange)
     }
     if v.unpartitionedPlaceholder || !v.supported {
@@ -1857,7 +1922,7 @@ func volumeCardIconStyle(_ v: Volume, healthKind: HealthKind?) -> (symbol: Strin
 }
 
 private func accessCapsuleStyle(_ v: Volume) -> (color: Color, icon: String) {
-    if v.hasLegacyExport { return (.orange, "exclamationmark.circle") }
+    if v.hasLegacyExport || v.hasConnectionIssue { return (.orange, "exclamationmark.circle") }
     if v.locked { return (.orange, "lock.fill") }
     if !v.mounted { return (.secondary, "circle.dashed") }
     if !v.accessKnown { return (.orange, "clock") }
@@ -1889,7 +1954,7 @@ private func usageBarGradient(_ fraction: Double) -> LinearGradient {
 
 private func popoverFormatBadge(for v: Volume) -> (text: String, color: Color) {
     let fsLabel = displayFilesystemLabel(v)
-    if v.hasLegacyExport { return (v.accessLabel, .orange) }
+    if v.hasLegacyExport || v.hasConnectionIssue { return (v.accessLabel, .orange) }
     if v.locked {
         return ("\(fsLabel) · \(L("access.locked", "Locked"))", .orange)
     }
@@ -3003,7 +3068,7 @@ struct MainView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if let note = model.recoveryNotes[v.identity] {
+            if let note = v.connectionAdvice ?? model.recoveryNotes[v.identity] {
                 HStack(alignment: .top, spacing: 6) {
                     Image(systemName: "info.circle.fill")
                         .font(.system(size: 11))
@@ -3654,7 +3719,7 @@ struct MainView: View {
                 Spacer(minLength: 8)
 
                 FooterLinkButton(
-                    title: "MountBridge \(AppIdentity.version)",
+                    title: "MountBridge \(AppIdentity.displayVersion)",
                     muted: true
                 ) {
                     triggerAbout()
@@ -4816,7 +4881,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let mountedCount = model.volumes.filter(\.mounted).count
         let state = Self.statusBarSymbol(
             cards: cards,
-            warning: model.warning,
+            warning: model.warning || model.volumes.contains(where: { $0.hasConnectionIssue }),
             ntfsPermissionRequired: model.ntfsPermissionRequired,
             hasConnectedDrives: !model.volumes.isEmpty
         )
@@ -5157,7 +5222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if excludedFromEjectAll {
             parts.append(L("menu.excluded_badge", "Pinned"))
         }
-        if v.hasLegacyExport {
+        if v.hasLegacyExport || v.hasConnectionIssue {
             parts.append(v.accessLabel)
         } else if v.locked {
             parts.append(L("access.locked", "Locked"))

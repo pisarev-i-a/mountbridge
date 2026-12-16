@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Uždarykite atvertus failus ir saugiai išimkite diską naudodami „DiskPilot“. Jei pašalinote „DiskPilot“, įrašykite darbą ir paleiskite „Mac“ iš naujo. Tada atnaujinkite diskų sąrašą.";
 "ui.button.drive_diagnostics" = "Disko diagnostika…";
 "maintenance_ui.drive_diagnostics" = "Disko diagnostika";
+"ui.access.not_responding" = "Nėra atsako";
+"ui.ntfs.no_response" = "„macOS“ negavo atsako iš šio tomo. Pristabdykite duomenų perdavimą ir išsaugokite atvertus dokumentus „Mac“ kompiuteryje.";

@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "请关闭打开的文件，在 DiskPilot 中安全推出磁盘。如果已移除 DiskPilot，请保存工作并重新启动 Mac。然后刷新磁盘列表。";
 "ui.button.drive_diagnostics" = "磁盘诊断…";
 "maintenance_ui.drive_diagnostics" = "磁盘诊断";
+"ui.access.not_responding" = "无响应";
+"ui.ntfs.no_response" = "macOS 未收到此宗卷的响应。请暂停传输，并将打开的文稿存储到 Mac 上。";

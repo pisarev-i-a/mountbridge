@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Fermez les fichiers ouverts et éjectez le disque en toute sécurité dans DiskPilot. Si vous avez supprimé DiskPilot, enregistrez votre travail et redémarrez votre Mac. Actualisez ensuite la liste des disques.";
 "ui.button.drive_diagnostics" = "Diagnostic…";
 "maintenance_ui.drive_diagnostics" = "Diagnostic du disque";
+"ui.access.not_responding" = "Sans réponse";
+"ui.ntfs.no_response" = "macOS n’a reçu aucune réponse de ce volume. Suspendez les transferts et enregistrez les documents ouverts sur votre Mac.";

@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Lukk åpne filer og mat ut disken trygt i DiskPilot. Hvis du har fjernet DiskPilot, lagrer du arbeidet ditt og starter Macen på nytt. Oppdater deretter listen over disker.";
 "ui.button.drive_diagnostics" = "Diskdiagnostikk…";
 "maintenance_ui.drive_diagnostics" = "Diskdiagnostikk";
+"ui.access.not_responding" = "Ingen respons";
+"ui.ntfs.no_response" = "macOS fikk ikke svar fra dette volumet. Sett overføringene på pause og lagre åpne dokumenter på Macen.";

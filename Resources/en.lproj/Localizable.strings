@@ -681,3 +681,5 @@
 "maintenance.legacy.rec" = "Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.";
 "ui.button.drive_diagnostics" = "Drive Diagnostics…";
 "maintenance_ui.drive_diagnostics" = "Drive Diagnostics";
+"ui.access.not_responding" = "No Response";
+"ui.ntfs.no_response" = "macOS received no reply from this volume. Pause transfers and save open documents to your Mac.";

@@ -131,8 +131,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         '--build-number',
-        default='9',
-        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 9).',
+        default='10',
+        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 10).',
     )
     parser.add_argument(
         '--sign-identity',

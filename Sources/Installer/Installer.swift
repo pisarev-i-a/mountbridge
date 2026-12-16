@@ -218,7 +218,16 @@ private func stage(resources: String, destination: String) throws {
         let hash = (seal as? Data) ?? ((seal as? [String: Any])?["hash2"] as? Data)
         guard try hash == digest(file) else { throw SetupFailure("Payload hash mismatch: \(path)") }
         if path.hasPrefix("bin/") || path == "MountBridgeHelper" || path == helperBinary {
-            guard access(file, X_OK) == 0 else { throw SetupFailure("Missing executable permission: \(path)") }
+            // The authorized installer may retain the caller's real UID.
+            // Only the effective installer identity can traverse the private
+            // staging directory. Still require the file's own execute bit.
+            var metadata = stat()
+            guard lstat(file, &metadata) == 0,
+                  (metadata.st_mode & S_IFMT) == S_IFREG,
+                  metadata.st_uid == geteuid(), metadata.st_mode & S_IXUSR != 0,
+                  faccessat(AT_FDCWD, file, X_OK, AT_EACCESS) == 0 else {
+                throw SetupFailure("Missing executable permission: \(path)")
+            }
         }
         if path == "MountBridgeHelper" || path.hasPrefix("lib/") || (path.hasPrefix("bin/") && path != wrapper) {
             let exact = ["bin/ntfs-preflight", "bin/mkntfs"].contains(path) ? String(path.dropFirst(4)) : nil

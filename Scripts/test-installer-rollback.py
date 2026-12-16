@@ -107,6 +107,13 @@ def check_staging(app, root):
 
     stage('verified', True)
     script_file = payload / 'bin/ntfs-3g-nfs'
+    for name, executable in [('wrapper', script_file), ('helper', payload / 'MountBridge NTFS.app/Contents/MacOS/MountBridgeHelper')]:
+        mode = executable.stat().st_mode & 0o777
+        assert mode & 0o100
+        executable.chmod(0o644)
+        stage('non-executable-' + name)
+        executable.chmod(mode)
+    stage('permissions-restored', True)
     original = script_file.read_bytes()
     script_file.write_bytes(original + b'\n# changed\n')
     stage('tampered')

@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot کا کنکشن اس والیوم کے استعمال میں رکاوٹ ہے";
 "maintenance.legacy.detail" = "کنکشنز میں تصادم ہے۔ NTFS کی کسی خرابی کی تصدیق نہیں ہوئی۔";
 "maintenance.legacy.rec" = "کھلی فائلیں بند کریں اور DiskPilot میں ڈرائیو محفوظ طریقے سے نکالیں۔ اگر آپ نے DiskPilot ہٹا دیا ہے تو اپنا کام محفوظ کریں اور Mac دوبارہ شروع کریں۔ پھر ڈرائیوز کی فہرست تازہ کریں۔";
+"ui.button.drive_diagnostics" = "ڈرائیو کی تشخیص…";
+"maintenance_ui.drive_diagnostics" = "ڈرائیو کی تشخیص";

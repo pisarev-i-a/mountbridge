@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "A DiskPilot kapcsolata blokkolja a kötetet";
 "maintenance.legacy.detail" = "A kapcsolatok ütköznek. Nem igazolódott NTFS-hiba.";
 "maintenance.legacy.rec" = "Zárja be a megnyitott fájlokat, és adja ki biztonságosan a lemezt a DiskPilotban. Ha már eltávolította a DiskPilotot, mentse a munkáját, és indítsa újra a Macet. Ezután frissítse a meghajtók listáját.";
+"ui.button.drive_diagnostics" = "Meghajtódiagnosztika…";
+"maintenance_ui.drive_diagnostics" = "Meghajtódiagnosztika";

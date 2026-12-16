@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "En DiskPilot-forbindelse blokerer denne diskenhed";
 "maintenance.legacy.detail" = "Der er en konflikt mellem forbindelserne. Ingen NTFS-fejl er bekræftet.";
 "maintenance.legacy.rec" = "Luk åbne filer, og skub disken sikkert ud i DiskPilot. Hvis du har fjernet DiskPilot, skal du gemme dit arbejde og genstarte din Mac. Opdater derefter listen over drev.";
+"ui.button.drive_diagnostics" = "Diskdiagnostik…";
+"maintenance_ui.drive_diagnostics" = "Diskdiagnostik";

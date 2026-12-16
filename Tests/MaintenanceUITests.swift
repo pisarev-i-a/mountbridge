@@ -87,6 +87,14 @@ import SwiftUI
             "Internal": false, "PartitionScheme": "GUID_partition_scheme",
             "VolumeUUID": "22222222-3333-4444-5555-666666666666", "DiskPilotExport": true
         ], whole: "disk999")
+        precondition(model.maintenancePresentation(volume).button == "Check & Repair…")
+        precondition(model.maintenancePresentation(volume).title == "Check & Repair")
+        precondition(ntfs.maintenancePresentation(fixture).button == "Drive Diagnostics…")
+        var unsupported = fixture
+        unsupported.diskPilotExport = false
+        unsupported.fs = "ext4"
+        precondition(!ntfs.maintenancePresentation(unsupported).supportsRepair)
+        precondition(ntfs.maintenancePresentation(unsupported).title == "Drive Diagnostics")
         ntfs.applyVolumes([fixture])
         ntfs.healthReports[fixture.identity] = diskPilotConflictReport(fixture)
         precondition(!ntfs.hasEjectableDrives)
@@ -99,7 +107,11 @@ import SwiftUI
         ntfs.applyVolumes([fixture])
         precondition(ntfs.healthReports[fixture.identity] == nil && ntfs.hasEjectableDrives)
         ntfs.healthReports[fixture.identity] = overview(fixture, info: [:])
-        render("-ntfs", using: ntfs, volume: fixture)
+        let diagnostics = ntfs.maintenancePresentation(fixture)
+        precondition(diagnostics.button == "Диагностика…" && diagnostics.title == "Диагностика диска")
+        ntfs.checkFilesystem(fixture, repair: true, acknowledged: true)
+        precondition(!ntfs.busy && !ntfs.maintenanceRunning)
+        render("-ntfs", "repair", using: ntfs, volume: fixture)
         fixture.mount = "/Volumes/Fixture"
         fixture.readOnly = true
         fixture.accessKnown = true

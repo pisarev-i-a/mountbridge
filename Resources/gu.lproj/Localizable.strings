@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilotનું જોડાણ આ વૉલ્યુમનો ઉપયોગ અટકાવે છે";
 "maintenance.legacy.detail" = "જોડાણો વચ્ચે ટકરાવ છે. NTFSમાં કોઈ ભૂલની પુષ્ટિ થઈ નથી.";
 "maintenance.legacy.rec" = "ખુલ્લી ફાઇલો બંધ કરો અને DiskPilotમાં ડિસ્કને સુરક્ષિત રીતે બહાર કાઢો. જો તમે DiskPilot દૂર કર્યું હોય, તો તમારું કામ સાચવો અને Mac ફરી શરૂ કરો. પછી ડ્રાઇવની સૂચિ રિફ્રેશ કરો.";
+"ui.button.drive_diagnostics" = "ડ્રાઇવનું નિદાન…";
+"maintenance_ui.drive_diagnostics" = "ડ્રાઇવનું નિદાન";

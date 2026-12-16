@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "En DiskPilot-tilkobling blokkerer dette volumet";
 "maintenance.legacy.detail" = "Det er en konflikt mellom tilkoblingene. Ingen NTFS-feil er bekreftet.";
 "maintenance.legacy.rec" = "Lukk åpne filer og mat ut disken trygt i DiskPilot. Hvis du har fjernet DiskPilot, lagrer du arbeidet ditt og starter Macen på nytt. Oppdater deretter listen over disker.";
+"ui.button.drive_diagnostics" = "Diskdiagnostikk…";
+"maintenance_ui.drive_diagnostics" = "Diskdiagnostikk";

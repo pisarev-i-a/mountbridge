@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot കണക്ഷൻ ഈ വോളിയം ഉപയോഗിക്കുന്നത് തടയുന്നു";
 "maintenance.legacy.detail" = "കണക്ഷനുകൾ തമ്മിൽ പൊരുത്തക്കേടുണ്ട്. NTFS പിശകുകളൊന്നും സ്ഥിരീകരിച്ചിട്ടില്ല.";
 "maintenance.legacy.rec" = "തുറന്ന ഫയലുകൾ അടച്ച് DiskPilot വഴി ഡ്രൈവ് സുരക്ഷിതമായി പുറത്തെടുക്കുക. DiskPilot നീക്കം ചെയ്തിട്ടുണ്ടെങ്കിൽ ജോലി സംരക്ഷിച്ച് Mac പുനരാരംഭിക്കുക. തുടർന്ന് ഡ്രൈവുകളുടെ പട്ടിക പുതുക്കുക.";
+"ui.button.drive_diagnostics" = "ഡ്രൈവ് പരിശോധന…";
+"maintenance_ui.drive_diagnostics" = "ഡ്രൈവ് പരിശോധന";

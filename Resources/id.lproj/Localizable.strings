@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Koneksi DiskPilot memblokir volume ini";
 "maintenance.legacy.detail" = "Terjadi konflik koneksi. Belum ada kesalahan NTFS yang terkonfirmasi.";
 "maintenance.legacy.rec" = "Tutup file yang terbuka dan keluarkan disk dengan aman melalui DiskPilot. Jika DiskPilot sudah dihapus, simpan pekerjaan Anda dan mulai ulang Mac. Lalu segarkan daftar drive.";
+"ui.button.drive_diagnostics" = "Diagnostik drive…";
+"maintenance_ui.drive_diagnostics" = "Diagnostik drive";

@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot bağlantısı bu birimin kullanımını engelliyor";
 "maintenance.legacy.detail" = "Bağlantılar çakışıyor. Doğrulanmış bir NTFS hatası yok.";
 "maintenance.legacy.rec" = "Açık dosyaları kapatın ve diski DiskPilot üzerinden güvenle çıkarın. DiskPilot’u kaldırdıysanız çalışmanızı kaydedip Mac’inizi yeniden başlatın. Ardından sürücü listesini yenileyin.";
+"ui.button.drive_diagnostics" = "Disk Tanılama…";
+"maintenance_ui.drive_diagnostics" = "Disk Tanılama";

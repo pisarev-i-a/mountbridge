@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Una conexión de DiskPilot bloquea este volumen";
 "maintenance.legacy.detail" = "Hay un conflicto de conexiones. No se han confirmado errores de NTFS.";
 "maintenance.legacy.rec" = "Cierra los archivos abiertos y expulsa el disco de forma segura en DiskPilot. Si has desinstalado DiskPilot, guarda tu trabajo y reinicia el Mac. Después, actualiza la lista de discos.";
+"ui.button.drive_diagnostics" = "Diagnóstico…";
+"maintenance_ui.drive_diagnostics" = "Diagnóstico del disco";

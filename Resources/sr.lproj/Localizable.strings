@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Веза са апликацијом DiskPilot блокира овај волумен";
 "maintenance.legacy.detail" = "Дошло је до сукоба веза. Нису потврђене грешке у NTFS-у.";
 "maintenance.legacy.rec" = "Затворите отворене датотеке и безбедно избаците диск у апликацији DiskPilot. Ако сте уклонили DiskPilot, сачувајте рад и поново покрените Mac. Затим освежите листу дискова.";
+"ui.button.drive_diagnostics" = "Дијагностика…";
+"maintenance_ui.drive_diagnostics" = "Дијагностика диска";

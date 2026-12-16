@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "اتصال DiskPilot يمنع استخدام وحدة التخزين هذه";
 "maintenance.legacy.detail" = "يوجد تعارض في الاتصالات. لم يتم تأكيد أي أخطاء في NTFS.";
 "maintenance.legacy.rec" = "أغلق الملفات المفتوحة وأخرج القرص بأمان في DiskPilot. إذا كنت قد أزلت DiskPilot، فاحفظ عملك وأعد تشغيل Mac. ثم حدّث قائمة الأقراص.";
+"ui.button.drive_diagnostics" = "تشخيص القرص…";
+"maintenance_ui.drive_diagnostics" = "تشخيص القرص";

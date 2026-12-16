@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Een DiskPilot-verbinding blokkeert dit volume";
 "maintenance.legacy.detail" = "Er is een conflict tussen verbindingen. Er zijn geen NTFS-fouten bevestigd.";
 "maintenance.legacy.rec" = "Sluit geopende bestanden en werp de schijf veilig uit in DiskPilot. Als je DiskPilot hebt verwijderd, bewaar dan je werk en herstart je Mac. Vernieuw vervolgens de lijst met schijven.";
+"ui.button.drive_diagnostics" = "Schijfdiagnose…";
+"maintenance_ui.drive_diagnostics" = "Schijfdiagnose";

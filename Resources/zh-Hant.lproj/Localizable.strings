@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot 連線導致無法使用此卷宗";
 "maintenance.legacy.detail" = "偵測到連線衝突。尚未確認有 NTFS 錯誤。";
 "maintenance.legacy.rec" = "請關閉開啟中的檔案，並在 DiskPilot 中安全退出磁碟。若已移除 DiskPilot，請儲存工作並重新啟動 Mac。然後重新整理磁碟列表。";
+"ui.button.drive_diagnostics" = "磁碟診斷…";
+"maintenance_ui.drive_diagnostics" = "磁碟診斷";

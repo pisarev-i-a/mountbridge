@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "חיבור של DiskPilot חוסם את אמצעי האחסון הזה";
 "maintenance.legacy.detail" = "יש התנגשות בין חיבורים. לא אושרו שגיאות ב־NTFS.";
 "maintenance.legacy.rec" = "סגור קבצים פתוחים והוצא את הכונן בבטחה דרך DiskPilot. אם הסרת את DiskPilot, שמור את עבודתך והפעל מחדש את ה־Mac. לאחר מכן רענן את רשימת הכוננים.";
+"ui.button.drive_diagnostics" = "אבחון הכונן…";
+"maintenance_ui.drive_diagnostics" = "אבחון הכונן";

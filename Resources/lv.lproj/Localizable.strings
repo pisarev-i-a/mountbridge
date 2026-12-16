@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot savienojums bloķē šo sējumu";
 "maintenance.legacy.detail" = "Radies savienojumu konflikts. NTFS kļūdas nav apstiprinātas.";
 "maintenance.legacy.rec" = "Aizveriet atvērtos failus un droši izstumiet disku programmā DiskPilot. Ja DiskPilot ir noņemta, saglabājiet darbu un restartējiet Mac. Pēc tam atsvaidziniet disku sarakstu.";
+"ui.button.drive_diagnostics" = "Diska diagnostika…";
+"maintenance_ui.drive_diagnostics" = "Diska diagnostika";

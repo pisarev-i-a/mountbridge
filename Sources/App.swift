@@ -2652,9 +2652,9 @@ struct MenuBarPopoverView: View {
 
                 if !v.unpartitionedPlaceholder {
                     PopoverIconActionButton(
-                        systemImage: "cross.case",
-                        helpText: L("ui.button.maintenance", "Check & Repair…"),
-                        accessibilityText: L("ui.button.maintenance", "Check & Repair…"),
+                        systemImage: model.maintenancePresentation(v).symbol,
+                        helpText: model.maintenancePresentation(v).button,
+                        accessibilityText: model.maintenancePresentation(v).button,
                         disabled: diskBusy
                     ) {
                         onDismissPopover()
@@ -3129,7 +3129,7 @@ struct MainView: View {
                 Button {
                     presentSheet(.maintenance(v))
                 } label: {
-                    Label(L("ui.button.maintenance", "Check & Repair…"), systemImage: "cross.case")
+                    Label(model.maintenancePresentation(v).button, systemImage: model.maintenancePresentation(v).symbol)
                 }
                 .disabled(diskBusy)
             }
@@ -3226,8 +3226,8 @@ struct MainView: View {
     private func volumeSecondaryActions(_ v: Volume, grouped: Bool) -> some View {
         let isPinned = model.isWholeExcludedFromEjectAll(v.whole)
         if !v.unpartitionedPlaceholder {
-            Button(L("ui.button.maintenance", "Check & Repair…")) { presentSheet(.maintenance(v)) }
-                .help(L("ui.help.maintenance", "Check health, repair filesystem, or rescue readable files"))
+            Button(model.maintenancePresentation(v).button) { presentSheet(.maintenance(v)) }
+                .help(model.maintenancePresentation(v).help)
         }
 
         // Overflow menu holds destructive Format… safely away from Eject Drive!
@@ -4537,6 +4537,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
                 }
             case #selector(mountOrEnableWriteSelectedMenu):
                 _ = configureMountOrWriteMenuItem(item, for: selected)
+            case #selector(inspectSelectedDriveMenu):
+                item.title = model.maintenancePresentation(selected).button
             case #selector(formatSelectedMenu):
                 if let selected {
                     item.title = L("ui.menu.format_disk", "Format Disk %@…", selected.whole)
@@ -4577,6 +4579,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         case #selector(mountOrEnableWriteSelectedMenu):
             return configureMountOrWriteMenuItem(menuItem, for: selected)
         case #selector(inspectSelectedDriveMenu):
+            menuItem.title = model.maintenancePresentation(selected).button
             guard let selected else { return false }
             return !selected.unpartitionedPlaceholder && !model.isDiskBusy(selected.whole)
         case #selector(formatSelectedMenu):
@@ -4678,7 +4681,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let mountOrWriteItem = drivesMenu.addItem(withTitle: L("ui.button.mount", "Mount"), action: #selector(mountOrEnableWriteSelectedMenu), keyEquivalent: "")
         mountOrWriteItem.target = self
 
-        let inspectSelItem = drivesMenu.addItem(withTitle: L("menu.inspect_selected", "Check & Repair…"), action: #selector(inspectSelectedDriveMenu), keyEquivalent: "i")
+        let inspectSelItem = drivesMenu.addItem(withTitle: model.maintenancePresentation(model.selectedVolume).button, action: #selector(inspectSelectedDriveMenu), keyEquivalent: "i")
         inspectSelItem.target = self
 
         let formatSelItem = drivesMenu.addItem(withTitle: L("ui.button.format", "Format…"), action: #selector(formatSelectedMenu), keyEquivalent: "")
@@ -5229,10 +5232,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
 
         if !v.unpartitionedPlaceholder {
-            let maintItem = sub.addItem(withTitle: L("ui.button.maintenance", "Check & Repair…"), action: #selector(openMaintenanceMenu(_:)), keyEquivalent: "")
+            let maintItem = sub.addItem(withTitle: model.maintenancePresentation(v).button, action: #selector(openMaintenanceMenu(_:)), keyEquivalent: "")
             maintItem.target = self
             maintItem.representedObject = v.identity
-            maintItem.image = menuSymbol("cross.case")
+            maintItem.image = menuSymbol(model.maintenancePresentation(v).symbol)
+            maintItem.toolTip = model.maintenancePresentation(v).help
             maintItem.isEnabled = !diskBusy
         }
 

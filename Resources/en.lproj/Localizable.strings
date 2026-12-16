@@ -153,7 +153,7 @@
 "help.guide.eject.title" = "Safe Ejection";
 "help.guide.ntfs.body" = "Before enabling writes, MountBridge checks the volume without modifying data. If Windows did not finish writing, MountBridge tests recovery first and saves a rollback backup before applying changes. Volumes with Windows Hibernation, Fast Startup, or pending Windows checks remain safely Read-Only.";
 "help.guide.ntfs.title" = "NTFS Safety & Windows Journal Protection";
-"help.guide.rescue.body" = "Use Check & Repair on any drive to inspect S.M.A.R.T. status and run macOS verification or repair on APFS, HFS+, exFAT, or FAT volumes. Save Readable Files copies intact files only to your Mac or another physical drive — never back onto the failing drive.";
+"help.guide.rescue.body" = "Choose Drive Diagnostics for NTFS. Check & Repair is available for APFS, HFS+, exFAT and FAT. Save Readable Files copies accessible data to your Mac or another physical drive.";
 "help.guide.rescue.title" = "Verify, Repair & Cross-Disk File Rescue";
 "help.guide.sleep.body" = "In Settings → Ejection & Sleep, you can enable automatic ejection when your Mac sleeps (with remounting on wake) and automatic cleanup of macOS metadata files (.DS_Store, ._*) right before ejecting, keeping drives tidy for Windows PCs and TVs.";
 "help.guide.sleep.title" = "Sleep Auto-Eject & Windows/TV Cleanup";
@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot connection is blocking this volume";
 "maintenance.legacy.detail" = "This is a connection conflict. No NTFS errors have been confirmed.";
 "maintenance.legacy.rec" = "Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.";
+"ui.button.drive_diagnostics" = "Drive Diagnostics…";
+"maintenance_ui.drive_diagnostics" = "Drive Diagnostics";

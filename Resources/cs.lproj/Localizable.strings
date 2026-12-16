@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Připojení v DiskPilotu blokuje tento svazek";
 "maintenance.legacy.detail" = "Došlo ke konfliktu připojení. Žádné chyby NTFS nebyly potvrzeny.";
 "maintenance.legacy.rec" = "Zavřete otevřené soubory a bezpečně vysuňte disk v aplikaci DiskPilot. Pokud jste DiskPilot odinstalovali, uložte práci a restartujte Mac. Potom obnovte seznam disků.";
+"ui.button.drive_diagnostics" = "Diagnostika…";
+"maintenance_ui.drive_diagnostics" = "Diagnostika disku";

@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot 연결로 인해 이 볼륨을 사용할 수 없습니다";
 "maintenance.legacy.detail" = "연결이 충돌하고 있습니다. 확인된 NTFS 오류는 없습니다.";
 "maintenance.legacy.rec" = "열려 있는 파일을 닫고 DiskPilot에서 드라이브를 안전하게 추출하세요. DiskPilot을 삭제했다면 작업을 저장하고 Mac을 재시동하세요. 그런 다음 드라이브 목록을 새로 고치세요.";
+"ui.button.drive_diagnostics" = "드라이브 진단…";
+"maintenance_ui.drive_diagnostics" = "드라이브 진단";

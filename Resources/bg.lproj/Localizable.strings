@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Връзка с DiskPilot блокира този том";
 "maintenance.legacy.detail" = "Има конфликт между връзките. Няма потвърдени грешки в NTFS.";
 "maintenance.legacy.rec" = "Затворете отворените файлове и извадете диска безопасно чрез DiskPilot. Ако сте премахнали DiskPilot, запазете работата си и рестартирайте Mac. После обновете списъка с дискове.";
+"ui.button.drive_diagnostics" = "Диагностика…";
+"maintenance_ui.drive_diagnostics" = "Диагностика на диска";

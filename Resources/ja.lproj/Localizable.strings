@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot の接続により、このボリュームを使用できません";
 "maintenance.legacy.detail" = "接続が競合しています。NTFS のエラーは確認されていません。";
 "maintenance.legacy.rec" = "開いているファイルを閉じ、DiskPilot でドライブを安全に取り出してください。DiskPilot を削除済みの場合は、作業内容を保存して Mac を再起動してください。その後、ドライブ一覧を更新してください。";
+"ui.button.drive_diagnostics" = "ディスク診断…";
+"maintenance_ui.drive_diagnostics" = "ディスク診断";

@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Μια σύνδεση του DiskPilot εμποδίζει τη χρήση αυτού του τόμου";
 "maintenance.legacy.detail" = "Υπάρχει διένεξη συνδέσεων. Δεν έχουν επιβεβαιωθεί σφάλματα NTFS.";
 "maintenance.legacy.rec" = "Κλείστε τα ανοιχτά αρχεία και κάντε ασφαλή εξαγωγή του δίσκου στο DiskPilot. Αν έχετε αφαιρέσει το DiskPilot, αποθηκεύστε την εργασία σας και επανεκκινήστε το Mac. Έπειτα ανανεώστε τη λίστα δίσκων.";
+"ui.button.drive_diagnostics" = "Διαγνωστικός έλεγχος…";
+"maintenance_ui.drive_diagnostics" = "Διαγνωστικός έλεγχος δίσκου";

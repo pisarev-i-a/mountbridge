@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot ಸಂಪರ್ಕವು ಈ ವಾಲ್ಯೂಮ್ ಬಳಕೆಯನ್ನು ತಡೆಯುತ್ತಿದೆ";
 "maintenance.legacy.detail" = "ಸಂಪರ್ಕಗಳ ನಡುವೆ ಸಂಘರ್ಷವಿದೆ. ಯಾವುದೇ NTFS ದೋಷ ದೃಢಪಟ್ಟಿಲ್ಲ.";
 "maintenance.legacy.rec" = "ತೆರೆದ ಫೈಲ್‌ಗಳನ್ನು ಮುಚ್ಚಿ, DiskPilot ನಲ್ಲಿ ಡ್ರೈವ್ ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಹೊರತೆಗೆಯಿರಿ. DiskPilot ತೆಗೆದುಹಾಕಿದ್ದರೆ, ನಿಮ್ಮ ಕೆಲಸವನ್ನು ಉಳಿಸಿ ಮತ್ತು Mac ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ. ನಂತರ ಡ್ರೈವ್‌ಗಳ ಪಟ್ಟಿಯನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ.";
+"ui.button.drive_diagnostics" = "ಡ್ರೈವ್ ತಪಾಸಣೆ…";
+"maintenance_ui.drive_diagnostics" = "ಡ್ರೈವ್ ತಪಾಸಣೆ";

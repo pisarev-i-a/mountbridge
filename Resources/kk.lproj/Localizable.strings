@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot қосылымы бұл томды пайдалануға кедергі келтіруде";
 "maintenance.legacy.detail" = "Қосылымдар арасында қайшылық бар. NTFS қателері расталған жоқ.";
 "maintenance.legacy.rec" = "Ашық файлдарды жауып, дискіні DiskPilot арқылы қауіпсіз шығарыңыз. DiskPilot қолданбасын жойған болсаңыз, жұмысыңызды сақтап, Mac компьютерін қайта іске қосыңыз. Содан кейін дискілер тізімін жаңартыңыз.";
+"ui.button.drive_diagnostics" = "Диск диагностикасы…";
+"maintenance_ui.drive_diagnostics" = "Диск диагностикасы";

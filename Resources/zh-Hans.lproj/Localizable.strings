@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot 连接阻止了此宗卷的使用";
 "maintenance.legacy.detail" = "检测到连接冲突。尚未确认存在 NTFS 错误。";
 "maintenance.legacy.rec" = "请关闭打开的文件，在 DiskPilot 中安全推出磁盘。如果已移除 DiskPilot，请保存工作并重新启动 Mac。然后刷新磁盘列表。";
+"ui.button.drive_diagnostics" = "磁盘诊断…";
+"maintenance_ui.drive_diagnostics" = "磁盘诊断";

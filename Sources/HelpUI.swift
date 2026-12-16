@@ -495,7 +495,7 @@ struct HelpView: View {
             title: L("help.guide.rescue.title", "Verify, Repair & Cross-Disk File Rescue"),
             body: L(
                 "help.guide.rescue.body",
-                "Use Check & Repair on any drive to inspect S.M.A.R.T. status and run macOS verification or repair on APFS, HFS+, exFAT, or FAT volumes. Save Readable Files copies intact files only to your Mac or another physical drive—never back onto the failing disk."
+                "Choose Drive Diagnostics for NTFS. Check & Repair is available for APFS, HFS+, exFAT and FAT. Save Readable Files copies accessible data to your Mac or another physical drive."
             )
         )
     }
@@ -654,7 +654,8 @@ struct HelpView: View {
             Divider()
             shortcutRow(["⌥⌘C"], L("menu.copy_path_selected", "Copy Mount Path"))
             Divider()
-            shortcutRow(["⌘I"], L("menu.inspect_selected", "Check & Repair…"), L("ui.help.maintenance", "Check health, repair file system, or rescue readable files"))
+            let maintenance = model.maintenancePresentation(model.selectedVolume)
+            shortcutRow(["⌘I"], maintenance.button, maintenance.help)
             Divider()
             shortcutRow(["⌘E"], L("menu.eject_selected", "Eject Selected Drive"))
             Divider()

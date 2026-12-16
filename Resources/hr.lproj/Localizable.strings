@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Veza s programom DiskPilot blokira ovaj volumen";
 "maintenance.legacy.detail" = "Došlo je do sukoba veza. Nisu potvrđene pogreške u NTFS-u.";
 "maintenance.legacy.rec" = "Zatvorite otvorene datoteke i sigurno izbacite disk u programu DiskPilot. Ako ste uklonili DiskPilot, spremite svoj rad i ponovno pokrenite Mac. Zatim osvježite popis diskova.";
+"ui.button.drive_diagnostics" = "Dijagnostika…";
+"maintenance_ui.drive_diagnostics" = "Dijagnostika diska";

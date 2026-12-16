@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Kết nối của DiskPilot đang chặn khối đĩa này";
 "maintenance.legacy.detail" = "Các kết nối đang xung đột. Chưa có lỗi NTFS nào được xác nhận.";
 "maintenance.legacy.rec" = "Đóng các tệp đang mở và tháo ổ đĩa an toàn trong DiskPilot. Nếu đã gỡ DiskPilot, hãy lưu công việc và khởi động lại máy Mac. Sau đó, làm mới danh sách ổ đĩa.";
+"ui.button.drive_diagnostics" = "Chẩn đoán ổ đĩa…";
+"maintenance_ui.drive_diagnostics" = "Chẩn đoán ổ đĩa";

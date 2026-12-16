@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Muunganisho wa DiskPilot unazuia matumizi ya volyumu hii";
 "maintenance.legacy.detail" = "Miunganisho inakinzana. Hakuna hitilafu ya NTFS iliyothibitishwa.";
 "maintenance.legacy.rec" = "Funga faili zilizofunguliwa na uondoe diski kwa usalama kupitia DiskPilot. Ikiwa umeondoa DiskPilot, hifadhi kazi yako na uanzishe Mac upya. Kisha onyesha upya orodha ya viendeshi.";
+"ui.button.drive_diagnostics" = "Uchunguzi wa diski…";
+"maintenance_ui.drive_diagnostics" = "Uchunguzi wa diski";

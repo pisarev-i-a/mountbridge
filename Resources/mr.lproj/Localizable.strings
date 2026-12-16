@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot च्या कनेक्शनमुळे हा व्हॉल्यूम वापरता येत नाही";
 "maintenance.legacy.detail" = "कनेक्शनमध्ये संघर्ष आहे. NTFS मधील कोणत्याही त्रुटीची पुष्टी झालेली नाही.";
 "maintenance.legacy.rec" = "उघडलेल्या फाइल बंद करा आणि DiskPilot मधून ड्राइव्ह सुरक्षितपणे बाहेर काढा. DiskPilot काढून टाकले असल्यास, तुमचे काम जतन करा आणि Mac रीस्टार्ट करा. त्यानंतर ड्राइव्हची यादी रिफ्रेश करा.";
+"ui.button.drive_diagnostics" = "ड्राइव्हचे निदान…";
+"maintenance_ui.drive_diagnostics" = "ड्राइव्हचे निदान";

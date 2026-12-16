@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "DiskPilot కనెక్షన్ వల్ల ఈ వాల్యూమ్‌ను ఉపయోగించలేరు";
 "maintenance.legacy.detail" = "కనెక్షన్‌ల మధ్య వైరుధ్యం ఉంది. NTFS లోపాలేవీ నిర్ధారణ కాలేదు.";
 "maintenance.legacy.rec" = "తెరిచిన ఫైల్‌లను మూసివేసి DiskPilotలో డ్రైవ్‌ను సురక్షితంగా బయటకు తీయండి. DiskPilotను తొలగించి ఉంటే, మీ పనిని సేవ్ చేసి Macను రీస్టార్ట్ చేయండి. తర్వాత డ్రైవ్‌ల జాబితాను రిఫ్రెష్ చేయండి.";
+"ui.button.drive_diagnostics" = "డ్రైవ్ విశ్లేషణ…";
+"maintenance_ui.drive_diagnostics" = "డ్రైవ్ విశ్లేషణ";

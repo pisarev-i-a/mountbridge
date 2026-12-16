@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Hinaharangan ng koneksyon ng DiskPilot ang volume na ito";
 "maintenance.legacy.detail" = "May salungatan sa mga koneksyon. Walang nakumpirmang error sa NTFS.";
 "maintenance.legacy.rec" = "Isara ang mga nakabukas na file at ligtas na i-eject ang disk sa DiskPilot. Kung naalis na ang DiskPilot, i-save ang trabaho mo at i-restart ang iyong Mac. Pagkatapos, i-refresh ang listahan ng mga drive.";
+"ui.button.drive_diagnostics" = "Pagsusuri ng drive…";
+"maintenance_ui.drive_diagnostics" = "Pagsusuri ng drive";

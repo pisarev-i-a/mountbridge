@@ -199,7 +199,7 @@ private func makeShowcaseModel() -> Model {
                     renderRetinaPNG(
                         OnboardingView(model: preview, initialStep: step, previewSnapshot: state),
                         size: NSSize(width: 600, height: 540), appearance: NSAppearance(named: .aqua)!,
-                        scale: 1, to: output.appendingPathComponent("setup-\(language.rawValue)-\(step + 1).png").path
+                        scale: 2, to: output.appendingPathComponent("setup-\(language.rawValue)-\(step + 1).png").path
                     )
                 }
             }
@@ -212,6 +212,8 @@ private func makeShowcaseModel() -> Model {
             let outDir = URL(fileURLWithPath: CommandLine.arguments[idx + 1], isDirectory: true)
             try! FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
             let showcaseModel = makeShowcaseModel()
+            if CommandLine.arguments.contains("--ru") { showcaseModel.setLanguage(.ru) }
+            showcaseModel.ntfsBackendKind = NTFSBackendKind.localNFS
             showcaseModel.ejectOnSleep = true
             showcaseModel.cleanJunkBeforeEject = true
             let showcaseSize = NSSize(width: 680, height: 600)
@@ -309,18 +311,14 @@ private func makeShowcaseModel() -> Model {
                 to: outDir.appendingPathComponent("settings-light.png").path
             )
             let readyEnv = OnboardingEnvironmentSnapshot(
-                fskitEmbedded: true,
-                fuseTPath: "/Library/Application Support/fuse-t/bin/go-nfsv4",
-                backendKind: NTFSBackendKind.fskit,
-                helperServiceStatus: .enabled,
-                isDeveloperIDSigned: true,
-                osSupportsFSKit: true,
-                localBridgeReady: false,
-                fskitEnabled: true
+                fskitEmbedded: true, fuseTPath: nil, backendKind: NTFSBackendKind.localNFS,
+                helperServiceStatus: .enabled, isDeveloperIDSigned: false,
+                osSupportsFSKit: true, localBridgeReady: true, hasLocalDriverBinary: false,
+                runningFromApplications: true
             )
             renderRetinaPNG(
                 OnboardingView(model: showcaseModel, initialStep: 0, previewSnapshot: readyEnv),
-                size: NSSize(width: 600, height: 410),
+                size: NSSize(width: 600, height: 540),
                 appearance: NSAppearance(named: .darkAqua)!,
                 scale: 2,
                 to: outDir.appendingPathComponent("onboarding-dark.png").path
@@ -333,13 +331,20 @@ private func makeShowcaseModel() -> Model {
                 to: outDir.appendingPathComponent("help-dark.png").path
             )
             renderRetinaPNG(
+                HelpView(model: showcaseModel, initialTab: .guide, showCloseButton: false),
+                size: NSSize(width: 640, height: 580),
+                appearance: NSAppearance(named: .aqua)!,
+                scale: 2,
+                to: outDir.appendingPathComponent("help-light.png").path
+            )
+            renderRetinaPNG(
                 AboutView(model: showcaseModel),
                 size: NSSize(width: 460, height: 460),
                 appearance: NSAppearance(named: .aqua)!,
                 scale: 2,
                 to: outDir.appendingPathComponent("about-light.png").path
             )
-            print("PASS: Rendered 11 2x Retina showcase screenshots to \(outDir.path)")
+            print("PASS: Rendered 12 2x Retina showcase screenshots to \(outDir.path)")
             return
         }
 

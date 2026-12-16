@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "„DiskPilot“ ryšys trukdo naudoti šį tomą";
 "maintenance.legacy.detail" = "Ryšiai nesuderinami. NTFS klaidų nepatvirtinta.";
 "maintenance.legacy.rec" = "Uždarykite atvertus failus ir saugiai išimkite diską naudodami „DiskPilot“. Jei pašalinote „DiskPilot“, įrašykite darbą ir paleiskite „Mac“ iš naujo. Tada atnaujinkite diskų sąrašą.";
+"ui.button.drive_diagnostics" = "Disko diagnostika…";
+"maintenance_ui.drive_diagnostics" = "Disko diagnostika";

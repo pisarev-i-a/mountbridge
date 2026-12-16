@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Sambungan DiskPilot menyekat volum ini";
 "maintenance.legacy.detail" = "Terdapat konflik sambungan. Tiada ralat NTFS yang disahkan.";
 "maintenance.legacy.rec" = "Tutup fail yang terbuka dan keluarkan cakera dengan selamat melalui DiskPilot. Jika DiskPilot telah dialih keluar, simpan kerja anda dan mulakan semula Mac. Kemudian segarkan semula senarai pemacu.";
+"ui.button.drive_diagnostics" = "Diagnostik pemacu…";
+"maintenance_ui.drive_diagnostics" = "Diagnostik pemacu";

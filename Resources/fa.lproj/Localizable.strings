@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "اتصال DiskPilot مانع استفاده از این حجم است";
 "maintenance.legacy.detail" = "اتصال‌ها با هم تداخل دارند. هیچ خطایی در NTFS تأیید نشده است.";
 "maintenance.legacy.rec" = "فایل‌های باز را ببندید و دیسک را در DiskPilot به‌طور ایمن خارج کنید. اگر DiskPilot را حذف کرده‌اید، کارتان را ذخیره و Mac را راه‌اندازی مجدد کنید. سپس فهرست درایوها را بازآوری کنید.";
+"ui.button.drive_diagnostics" = "عیب‌یابی دیسک…";
+"maintenance_ui.drive_diagnostics" = "عیب‌یابی دیسک";

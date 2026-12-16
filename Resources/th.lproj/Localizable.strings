@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "การเชื่อมต่อของ DiskPilot ทำให้ใช้โวลุ่มนี้ไม่ได้";
 "maintenance.legacy.detail" = "การเชื่อมต่อขัดแย้งกัน ยังไม่มีการยืนยันข้อผิดพลาดใน NTFS";
 "maintenance.legacy.rec" = "ปิดไฟล์ที่เปิดอยู่แล้วนำดิสก์ออกอย่างปลอดภัยใน DiskPilot หากลบ DiskPilot ไปแล้ว ให้บันทึกงานและเริ่มการทำงานของ Mac ใหม่ จากนั้นรีเฟรชรายการไดรฟ์";
+"ui.button.drive_diagnostics" = "การวินิจฉัยไดรฟ์…";
+"maintenance_ui.drive_diagnostics" = "การวินิจฉัยไดรฟ์";

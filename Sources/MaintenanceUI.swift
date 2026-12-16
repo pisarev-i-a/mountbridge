@@ -2,7 +2,39 @@
 import AppKit
 import SwiftUI
 
+/// Keep the action, menu and sheet consistent with the operations available
+/// on this volume, including filesystems identified by the quick check.
+struct MaintenancePresentation {
+    let volume: Volume?
+    var supportsRepair: Bool { volume.map(repairSupported) == true }
+    var button: String {
+        supportsRepair ? L("ui.button.maintenance", "Check & Repair…")
+            : L("ui.button.drive_diagnostics", "Drive Diagnostics…")
+    }
+    var title: String {
+        supportsRepair ? L("maintenance_ui.title", "Check & Repair")
+            : L("maintenance_ui.drive_diagnostics", "Drive Diagnostics")
+    }
+    var symbol: String { supportsRepair ? "cross.case" : "waveform.path.ecg" }
+    var help: String {
+        if volume?.hasLegacyExport == true {
+            return L("maintenance.legacy.detail", "This is a connection conflict. No NTFS errors have been confirmed.")
+        }
+        return supportsRepair
+            ? L("ui.help.maintenance", "Check health, repair filesystem, or rescue readable files")
+            : L("maintenance_ui.action_quick_check_desc", "Inspects mount status, filesystem, access mode, and S.M.A.R.T. health without modifying data.")
+    }
+}
+
 extension Model {
+    func maintenancePresentation(_ volume: Volume?) -> MaintenancePresentation {
+        var resolved = volume
+        if let v = volume, v.fs.isEmpty, let fs = resolvedVolumeFS[v.identity] {
+            resolved?.fs = fs
+        }
+        return MaintenancePresentation(volume: resolved)
+    }
+
     func isMaintenanceRunning(for whole: String) -> Bool {
         maintenanceActiveWholes.contains(whole)
     }
@@ -110,6 +142,8 @@ extension Model {
     }
 
     func checkFilesystem(_ volume: Volume, repair: Bool, acknowledged: Bool) {
+        guard let current = volumes.first(where: { $0.identity == volume.identity }),
+              maintenancePresentation(current).supportsRepair, repairSupported(volume) else { return }
         let approval = healthReports[volume.identity]
         let title = repair
             ? L("maintenance_ui.progress_prep_repair", "Preparing filesystem repair…")
@@ -224,13 +258,8 @@ struct MaintenanceView: View {
     }
 
     private var current: Volume? { model.volumes.first { $0.identity == volume.identity } }
-    private var active: Volume {
-        var resolved = current ?? volume
-        if resolved.fs.isEmpty, let discovered = model.resolvedVolumeFS[volume.identity], !discovered.isEmpty {
-            resolved.fs = discovered
-        }
-        return resolved
-    }
+    private var presentation: MaintenancePresentation { model.maintenancePresentation(current ?? volume) }
+    private var active: Volume { presentation.volume ?? volume }
     private var report: HealthReport? { model.healthReports[volume.identity] ?? cachedReport }
     private var rescue: RescueResult? { model.rescueResults[volume.identity] ?? cachedRescue }
     private var diskBusy: Bool { model.isDiskBusy(volume.whole) }
@@ -320,12 +349,12 @@ struct MaintenanceView: View {
         VStack(alignment: .leading, spacing: 0) {
             // Pinned Header
             HStack(spacing: 12) {
-                Image(systemName: "cross.case.fill")
+                Image(systemName: presentation.supportsRepair ? "cross.case.fill" : presentation.symbol)
                     .font(.system(size: 24))
                     .foregroundStyle(.teal)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L("maintenance_ui.title", "Check & Repair"))
+                    Text(presentation.title)
                         .font(.title2.bold())
                     let activeFSLabel = (active.fs.uppercased() == "EXFAT" || active.label.uppercased() == "EXFAT") ? "exFAT" : active.label
                     Text("\(active.name) · \(activeFSLabel) · \(active.id)")
@@ -559,7 +588,7 @@ struct MaintenanceView: View {
                                             .foregroundStyle(.secondary)
                                     }
                                 }
-                            } else {
+                            } else if presentation.supportsRepair {
                                 Text(L("maintenance_ui.running_hint", "Verification or repair may take several minutes. Do not unplug the drive until macOS finishes."))
                                     .foregroundStyle(.secondary)
                             }
@@ -568,7 +597,7 @@ struct MaintenanceView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.teal.opacity(0.07), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .overlay(MountBridgeCardBorder(cornerRadius: 12, tint: .teal))
-                    } else if let action {
+                    } else if let action, available, presentation.supportsRepair, report?.kind != .hardwareRisk {
                         TimelineView(.periodic(from: .now, by: 5)) { context in
                             let repairCurrentlyAllowed = report?.isRepairAllowed(at: context.date) == true
                             VStack(alignment: .leading, spacing: 12) {

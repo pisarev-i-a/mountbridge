@@ -679,3 +679,5 @@
 "maintenance.legacy.title" = "Połączenie z DiskPilot blokuje ten wolumin";
 "maintenance.legacy.detail" = "Wystąpił konflikt połączeń. Nie potwierdzono żadnych błędów NTFS.";
 "maintenance.legacy.rec" = "Zamknij otwarte pliki i bezpiecznie wysuń dysk w aplikacji DiskPilot. Jeśli aplikacja została usunięta, zachowaj swoją pracę i uruchom Maca ponownie. Następnie odśwież listę dysków.";
+"ui.button.drive_diagnostics" = "Diagnostyka…";
+"maintenance_ui.drive_diagnostics" = "Diagnostyka dysku";

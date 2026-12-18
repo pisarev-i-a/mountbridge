@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Brazilian Portuguese Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Universal)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Os componentes integrados de formatação NTFS não foram encontrados. Reinstale o MountBridge.";
 "format.error.scheme_unsupported" = "O esquema de partições %@ não é compatível com o formato selecionado ou o tamanho do disco.";
 "format.error.unmount_failed" = "Não foi possível desmontar \"%@\" com segurança antes de formatar: %@";
+"format.helper.auth_invalid" = "A autorização de administrador expirou ou não corresponde ao disco selecionado. Tente novamente.";
 "format.helper.devid_required" = "É necessária autorização de administrador para formatar uma unidade como NTFS.";
 "format.helper.invalid_args" = "Parâmetros de formatação NTFS inválidos.";
 "format.helper.mkntfs_missing" = "O componente de formatação NTFS está ausente ou danificado no serviço NTFS. Reinstale o serviço NTFS.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Desmontando \"%@\" com segurança via serviço NTFS…";
 "format.result.cancelled" = "Formatação cancelada. O disco não foi modificado.";
 "format.result.failed" = "Falha na formatação: %@";
-"format.result.fda_required" = "O macOS negou o acesso direto ao disco para a formatação NTFS. Ative o Acesso Total ao Disco para o MountBridge (ou o serviço MountBridge NTFS) em Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco e tente novamente.";
+"format.result.fda_required" = "O macOS negou acesso direto ao disco para formatar em NTFS. Configure o serviço MountBridge NTFS e ative Acesso Total ao Disco para MountBridge NTFS (ou MountBridge) em Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco e tente novamente.";
+"format.result.fda_required_service" = "O macOS negou acesso ao disco ao serviço MountBridge NTFS para formatação. Abra Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco, clique em “+”, selecione MountBridge NTFS.app (use Shift+Cmd+G ou Copiar caminho), ative-o e tente novamente.";
 "format.result.native_ok" = "Disco \"%@\" (%@) formatado como %@ (%@).";
 "format.result.ntfs_ok" = "Disco \"%@\" (%@) formatado como NTFS (%@) e aprovado na verificação de segurança.";
 "format.result.unconfirmed_part" = "A formatação NTFS foi concluída sem confirmar a nova partição. Verifique o registro e a lista de discos.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "O estado seguro não foi confirmado. Atualize a lista de discos.";
 "maintenance.changed_after.title" = "O disco mudou após a operação";
 "maintenance.error.create_log" = "Não foi possível criar o registro da operação.";
+"maintenance.legacy.detail" = "Há um conflito de conexões. Nenhum erro de NTFS foi confirmado.";
+"maintenance.legacy.rec" = "Feche os arquivos abertos e ejete o disco com segurança no DiskPilot. Se você removeu o DiskPilot, salve seu trabalho e reinicie o Mac. Em seguida, atualize a lista de discos.";
+"maintenance.legacy.title" = "Uma conexão do DiskPilot bloqueia este volume";
 "maintenance.locked.detail" = "Uma senha ou chave de recuperação é necessária primeiro.";
 "maintenance.locked.rec" = "Desbloqueie o volume no Utilitário de Disco. O MountBridge nunca armazena sua senha.";
 "maintenance.locked.title" = "O volume está bloqueado";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Arquivos apagados, disco ilegível ou ruídos de clique?";
 "maintenance_ui.disclosure_data_loss_body" = "Não grave novos dados no disco afetado nem execute reparos antes de fazer backup dos arquivos importantes. O resgate de arquivos copia apenas arquivos legíveis; não pode recuperar arquivos apagados nem setores defeituosos. Em caso de falha física de hardware, procure um especialista em recuperação de dados. Formatar não é recuperação.";
 "maintenance_ui.disk_busy" = "Outra operação está em andamento neste disco; as verificações estão temporariamente indisponíveis.";
+"maintenance_ui.drive_diagnostics" = "Diagnóstico do disco";
 "maintenance_ui.open_repair_log" = "Abrir Relatório de Reparo";
 "maintenance_ui.open_saved_files" = "Abrir Arquivos Salvos e Relatório";
 "maintenance_ui.open_verify_log" = "Abrir Relatório de Verificação";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "O Windows não concluiu corretamente a gravação neste disco. O MountBridge reproduziu as entradas pendentes do journal NTFS (blocos atualizados: %lld) e verificou o volume. Um backup de recuperação para reversão foi salvo.";
 "ntfs.journal.progress" = "Limpando o journal NTFS… Continuando automaticamente.";
 "ntfs.journal.progress_detail" = "Limpando o journal NTFS… %@";
+"ntfs.legacy.conflict" = "O DiskPilot ainda tem uma conexão com este volume. Feche os arquivos abertos e ejete o disco com segurança no DiskPilot. Se você removeu o DiskPilot, salve seu trabalho e reinicie o Mac. Em seguida, atualize a lista de discos.";
 "ntfs.mount.already_rw" = "Este volume NTFS já está montado para leitura e gravação.";
 "ntfs.mount.changed_before_mount" = "O estado do disco mudou antes de montar o NTFS.";
 "ntfs.mount.changed_during_check" = "O disco foi alterado durante a verificação de segurança NTFS.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nO driver NTFS ainda está em execução; remontagem pausada.";
 "ntfs.mount.invalid_target" = "NTFS: o disco foi alterado ou não está apto para acesso de gravação.";
 "ntfs.mount.no_token" = "Não foi possível verificar um identificador seguro de montagem NTFS.";
-"ntfs.legacy.conflict" = "O DiskPilot ainda tem uma conexão com este volume. Feche os arquivos abertos e ejete o disco com segurança no DiskPilot. Se você removeu o DiskPilot, salve seu trabalho e reinicie o Mac. Em seguida, atualize a lista de discos.";
 "ntfs.mount.path_busy" = "O caminho de montagem NTFS já está em uso; nada foi sobrescrito.";
 "ntfs.mount.preflight_blocked" = "O acesso de gravação NTFS foi bloqueado pela verificação de segurança. %@";
 "ntfs.mount.prepare_failed" = "Não foi possível preparar a pasta de montagem NTFS.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "O serviço em segundo plano cuida com segurança da montagem NTFS, da recuperação do journal e da formatação de discos sem solicitar a senha repetidamente.";
 "onboarding.step2.title" = "Serviço em Segundo Plano";
 "onboarding.step2.update_btn" = "Atualizar Serviço NTFS…";
-"onboarding.step3.inst1" = "1. Clique em \"Mostrar Serviço\" para localizar MountBridge NTFS.app no Finder.";
-"onboarding.step3.inst2" = "2. Clique em \"Abrir Acesso Total ao Disco\" para abrir os ajustes de Privacidade e Segurança.";
-"onboarding.step3.inst3" = "3. Arraste o ícone de MountBridge NTFS.app para a lista e ative a chave.";
+"onboarding.step3.inst1" = "1. Clique em “Copiar caminho” (ou “Mostrar serviço”) para obter o caminho de MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. Clique em “Abrir Acesso Total ao Disco” e depois em “+” na parte inferior da lista.";
+"onboarding.step3.inst3" = "3. Pressione Shift+Cmd+G, cole o caminho, selecione MountBridge NTFS.app e ative a chave.";
 "onboarding.step3.live_granted" = "O driver de gravação em NTFS está pronto. O acesso é verificado separadamente para cada volume.";
 "onboarding.step3.live_not_running" = "Inicie ou instale o Serviço em Segundo Plano na Etapa 2 para verificar o Acesso Total ao Disco.";
 "onboarding.step3.live_service_ready" = "O serviço em segundo plano está ativo. Conceda Acesso Total ao Disco abaixo para que o macOS permita o acesso direto a discos externos.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Atenção necessária";
 "ui.a11y.storage_usage" = "Uso de armazenamento";
 "ui.a11y.storage_value" = "%@ livres de %@, %d%% usado";
+"ui.access.not_responding" = "Sem resposta";
 "ui.app.tagline" = "Discos Externos e NTFS Seguro para macOS";
 "ui.badge.hardware_risk" = "Risco de Hardware";
 "ui.badge.needs_repair" = "Precisa de Reparo";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Copiado";
 "ui.button.copy_diagnostics" = "Copiar Diagnóstico";
 "ui.button.copy_log" = "Copiar Registro";
+"ui.button.copy_path" = "Copiar caminho";
 "ui.button.disable" = "Desativar";
 "ui.button.disk_utility" = "Utilitário de Disco";
 "ui.button.dismiss" = "Dispensar";
 "ui.button.done" = "Concluído";
+"ui.button.drive_diagnostics" = "Diagnóstico…";
 "ui.button.eject" = "Ejetar Disco";
 "ui.button.eject_all" = "Ejetar Tudo";
 "ui.button.ejecting" = "Ejetando…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Montando \"%@\"…";
 "ui.msg.ntfs_installer_missing" = "Instalador do serviço NTFS não encontrado. Reinstale o MountBridge.";
 "ui.msg.ntfs_setting_up" = "Configurando o serviço NTFS. O macOS pode solicitar sua senha de administrador…";
+"ui.msg.ntfs_setup_cancelled" = "A configuração do serviço NTFS foi cancelada.";
 "ui.msg.ntfs_write_enabled" = "\"%@\": acesso de gravação NTFS ativado.";
 "ui.msg.operation_in_progress" = "Aguarde a conclusão da operação atual neste disco.";
 "ui.msg.path_copied" = "Caminho de montagem copiado para a área de transferência.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Seguro Desconectar";
 "ui.notif.format_fail.title" = "Falha na Formatação";
 "ui.notif.format_ok.title" = "Disco Formatado";
-"ui.ntfs_sheet.fda_hint" = "Abra Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco, arraste o MountBridge NTFS para a lista e ative-o. Em seguida, atualize a lista de discos no MountBridge e escolha “Ativar Gravação”.";
+"ui.ntfs.auto_mode" = "Montagem automática de NTFS";
+"ui.ntfs.manual" = "Manual";
+"ui.ntfs.no_response" = "O macOS não recebeu resposta deste volume. Pause as transferências e salve os documentos abertos no Mac.";
+"ui.ntfs.this_session" = "Somente nesta sessão";
+"ui.ntfs.unmount" = "Desmontar volume";
+"ui.ntfs_sheet.fda_hint" = "Abra Ajustes do Sistema → Privacidade e Segurança → Acesso Total ao Disco, clique em “+”, selecione MountBridge NTFS.app (usando Shift+Cmd+G ou Copiar caminho) e ative-o. Depois atualize a lista e escolha “Ativar gravação”.";
 "ui.ntfs_sheet.overview" = "O acesso de gravação é ativado automaticamente quando o disco passa nas verificações de segurança e exibe \"Leitura e gravação\". Antes de liberar a gravação, o MountBridge verifica a integridade do volume sem modificar seus arquivos.";
 "ui.ntfs_sheet.safety" = "O MountBridge verifica a integridade do volume, journals pendentes do Windows e o estado de hibernação. Sessões interrompidas do Windows são recuperadas com suporte a reversão, enquanto discos hibernados ou marcados para chkdsk permanecem somente leitura.";
 "ui.ntfs_sheet.subtitle" = "Leitura, gravação e formatação seguras para discos Windows NTFS";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Formato não reconhecido";
 "volume.linux_driver_needed" = "Linux · driver necessário";
 "volume.no_data_partitions" = "Sem partições de dados";
-"ui.ntfs.auto_mode" = "Montagem automática de NTFS";
-"ui.ntfs.this_session" = "Somente nesta sessão";
-"ui.ntfs.manual" = "Manual";
-"ui.ntfs.unmount" = "Desmontar volume";
-"maintenance.legacy.title" = "Uma conexão do DiskPilot bloqueia este volume";
-"maintenance.legacy.detail" = "Há um conflito de conexões. Nenhum erro de NTFS foi confirmado.";
-"maintenance.legacy.rec" = "Feche os arquivos abertos e ejete o disco com segurança no DiskPilot. Se você removeu o DiskPilot, salve seu trabalho e reinicie o Mac. Em seguida, atualize a lista de discos.";
-"ui.button.drive_diagnostics" = "Diagnóstico…";
-"maintenance_ui.drive_diagnostics" = "Diagnóstico do disco";
-"ui.access.not_responding" = "Sem resposta";
-"ui.ntfs.no_response" = "O macOS não recebeu resposta deste volume. Pause as transferências e salve os documentos abertos no Mac.";

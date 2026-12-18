@@ -4,15 +4,35 @@ All notable changes to **MountBridge** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.1] - 2026-12-18
 
-### Fixed
-- Show **No Response** when macOS reports a stalled local NFS mount. Keep the access mode separate from connection health so the app can still identify and safely eject the volume.
-- Dismiss successful mount messages after eight seconds and clear obsolete messages when a volume changes state. Keep warnings associated with the original drive.
-- Retain manual refresh requests during an active scan and clear inventory notices when a complete scan succeeds.
+Stable release · Build 13 · macOS 14 or later · Apple Silicon and Intel
+
+### Added
+- **Single-use helper format authorization (Protocol 10):** Ad-hoc / open-source builds now authorize NTFS formatting via a root-owned, single-use 256-bit ticket (`mb-installer authorize-format`, 60-second TTL, atomically unlinked before validation) so `MountBridge NTFS.app` executes the format directly. This reuses the service's existing Full Disk Access without opening raw `/dev/disk*` nodes from temporary `mb-installer` copies or leaving stale entries in System Settings.
+- **One-click Copy Path for Full Disk Access:** Added **Copy Path** buttons and `+` / `Shift+Cmd+G` guidance across Onboarding Step 3, NTFS Details, and Format FDA error cards to avoid the macOS Sequoia/Tahoe Privacy & Security drag-and-drop extension crash.
+- **Direct-linked write cache in `mb-nfs`:** Built `mb-nfs` with `-DMBCACHE_DIRECT_LINK` so writable local NFSv3 mounts use MountBridge's Safe write cache directly without `DYLD_INSERT_LIBRARIES` (compatible with Hardened Runtime as well as ad-hoc builds).
 
 ### Changed
-- Include the build number in the window footer, About and diagnostics.
+- Update the NTFS helper service to **protocol 10** (safe upgrade through the setup wizard after ejecting volumes managed by older builds).
+- Include the marketing version and build number (`1.1.1 (13)`) in the window footer, Settings footer, About window, and `--diagnostics`.
+- Enforce strict rollback (`ntfs-undo` without `--resume`) if a volume was externally cleaned and modified (e.g., by Windows `chkdsk`) after an interrupted journal replay, preventing stale undo records from overwriting new Windows data.
+
+### Fixed
+- **Local NFSv3 reliability & throughput (`mb-nfs` / `mb-guard`):**
+  - Enlarged `AF_UNIX` socket send/receive buffers (up to 1 MiB instead of macOS's 8 KiB default), raised RPC socket timeouts to 30 seconds, and replaced single-slot client eviction with an 8-client `poll()` pool so concurrent kernel connections never sever active I/O.
+  - Tuned Darwin `mount_nfs` attributes (`timeo=30`, `retrans=10`, `deadtimeout=0`, `readahead=4`, `sec=sys`, dropped `MNTQUICK`) to prevent premature "No Response" / server-disconnect errors under heavy disk loads.
+  - Added real NFSv3 WCC `pre_op_attr` on all mutating RPCs for XNU directory/vnode cache coherence and RFC 1813 §3.3.8 `CREATE(EXCLUSIVE)` `createverf3` idempotency.
+  - Eliminated redundant back-to-back `DKIOCSYNCHRONIZECACHE` / `F_FULLFSYNC` flushes in `NTFS3GVolumeEngine.c` and `mbcache.c`, added `DKIOCSYNCHRONIZECACHE` in uncached `FSKitBlockIO.c`, and ensured `ntfs_attr_pclose()` always closes compressed attributes.
+  - Installed clean `SIGTERM`/`SIGINT` shutdown handling in `mb-nfs` (flushing dirty pages and removing `/private/var/run/mbnfs.*`) and fixed `mb-guard` to keep stop requests latched during busy unmounts and grant UUID-less sessions the full 90-second drain budget.
+- **Connection health, ejection & sleep safety:**
+  - Show **No Response** when macOS reports a stalled local NFS mount, surface it as an orange warning in Drive Diagnostics, and guard `Open`, `Open in Terminal`, double-click, drag-and-drop path matching, and File Rescue from touching stalled mounts on the main thread.
+  - Made `.DS_Store` / `._*` pre-eject cleanup inspect the non-blocking kernel mount table (`MNT_NOWAIT`) and skip stalled NFS mounts instead of calling blocking `statfs()`.
+  - Fixed sleep auto-eject to unmount single-store non-startup synthesized APFS containers before unmounting their physical backing disk.
+- **Full Disk Access & UI polish:**
+  - Fixed `MountBridgeHelper` status polling clearing `permissionRequired` when an external NTFS drive was mounted read-only (`EBUSY`), and preserved `permissionRequired` peer-verification replies in `ntfsServiceStatus()`.
+  - Fixed Onboarding Step 3 vertical layout and adaptive `ViewThatFits` button rows so headers and localized buttons never clip or truncate across all 50 languages.
+  - Dismiss successful mount messages after 8 seconds, preserve write-protected media read-only banners, show a neutral message when setup authentication is cancelled, and retain manual refresh requests during active scans.
 
 ## [1.1.0] - 2026-12-16
 

@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge English Localization (Canonical Source) */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Universal)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Built-in NTFS formatting components were not found. Reinstall MountBridge.";
 "format.error.scheme_unsupported" = "Partition scheme %@ is not supported for the selected format or drive size.";
 "format.error.unmount_failed" = "Could not safely unmount “%@” before formatting: %@";
+"format.helper.auth_invalid" = "Administrator authorization expired or did not match the selected drive. Please try again.";
 "format.helper.devid_required" = "Administrator authorization is required to format a drive as NTFS.";
 "format.helper.invalid_args" = "Invalid NTFS formatting parameters.";
 "format.helper.mkntfs_missing" = "The NTFS formatting component is missing or damaged in the NTFS service. Reinstall the NTFS service.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Safely unmounting “%@” via the NTFS service…";
 "format.result.cancelled" = "Formatting canceled. The drive was not modified.";
 "format.result.failed" = "Formatting failed: %@";
-"format.result.fda_required" = "macOS denied direct disk access for NTFS formatting. Enable Full Disk Access for MountBridge (or the MountBridge NTFS service) in System Settings → Privacy & Security → Full Disk Access, then try again.";
+"format.result.fda_required" = "macOS denied direct disk access for NTFS formatting. Set up the MountBridge NTFS service and enable Full Disk Access for MountBridge NTFS (or MountBridge) in System Settings → Privacy & Security → Full Disk Access, then try again.";
+"format.result.fda_required_service" = "macOS denied MountBridge NTFS helper access to the drive for formatting. Open System Settings → Privacy & Security → Full Disk Access, click “+”, select MountBridge NTFS.app (use Shift+Cmd+G or Copy Path), enable it, and try again.";
 "format.result.native_ok" = "Drive “%@” (%@) formatted as %@ (%@).";
 "format.result.ntfs_ok" = "Drive “%@” (%@) formatted as NTFS (%@) and passed safety verification.";
 "format.result.unconfirmed_part" = "NTFS formatting finished without confirming the new partition. Check the log and drive list.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Safe state is not confirmed. Refresh the drive list.";
 "maintenance.changed_after.title" = "Drive changed after operation";
 "maintenance.error.create_log" = "Could not create operation log.";
+"maintenance.legacy.detail" = "This is a connection conflict. No NTFS errors have been confirmed.";
+"maintenance.legacy.rec" = "Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.";
+"maintenance.legacy.title" = "DiskPilot connection is blocking this volume";
 "maintenance.locked.detail" = "A password or recovery key is required first.";
 "maintenance.locked.rec" = "Unlock the volume in Disk Utility. MountBridge never stores your password.";
 "maintenance.locked.title" = "Volume is locked";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Deleted files, unreadable drive, or clicking noises?";
 "maintenance_ui.disclosure_data_loss_body" = "Do not write new data to the affected drive or run repair before backing up important files. File rescue copies readable files only; it cannot recover deleted files or failed sectors. For physical hardware failure, contact a data recovery specialist. Formatting is not recovery.";
 "maintenance_ui.disk_busy" = "Another operation is currently running on this drive; checks are temporarily unavailable.";
+"maintenance_ui.drive_diagnostics" = "Drive Diagnostics";
 "maintenance_ui.open_repair_log" = "Open Repair Report";
 "maintenance_ui.open_saved_files" = "Open Saved Files & Report";
 "maintenance_ui.open_verify_log" = "Open Verification Report";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows did not cleanly finish writing to this drive. MountBridge replayed its pending NTFS journal entries (blocks updated: %lld) and verified the volume. A rollback recovery backup was saved.";
 "ntfs.journal.progress" = "Clearing the NTFS journal… Continuing automatically.";
 "ntfs.journal.progress_detail" = "Clearing the NTFS journal… %@";
+"ntfs.legacy.conflict" = "DiskPilot still has an NTFS connection for this volume. Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.";
 "ntfs.mount.already_rw" = "This NTFS volume is already mounted for reading and writing.";
 "ntfs.mount.changed_before_mount" = "Drive state changed before mounting NTFS.";
 "ntfs.mount.changed_during_check" = "The drive changed during the NTFS safety check.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nThe NTFS driver is still running; remount paused.";
 "ntfs.mount.invalid_target" = "NTFS: the drive changed or is not eligible for write access.";
 "ntfs.mount.no_token" = "Could not verify a safe NTFS mount identifier.";
-"ntfs.legacy.conflict" = "DiskPilot still has an NTFS connection for this volume. Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.";
 "ntfs.mount.path_busy" = "The previous NTFS connection is still in use. Close its files and windows, refresh the drive list, then try again.";
 "ntfs.mount.preflight_blocked" = "NTFS write access was blocked by the safety check. %@";
 "ntfs.mount.prepare_failed" = "Could not prepare the NTFS mount folder.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "The background service safely handles NTFS mounting, journal recovery, and disk formatting without repeated password prompts.";
 "onboarding.step2.title" = "Background Service";
 "onboarding.step2.update_btn" = "Update NTFS Service…";
-"onboarding.step3.inst1" = "1. Click “Reveal Service” to locate MountBridge NTFS.app in Finder.";
-"onboarding.step3.inst2" = "2. Click “Open Full Disk Access” to open Privacy & Security settings.";
-"onboarding.step3.inst3" = "3. Drag the MountBridge NTFS.app icon into the list and enable its switch.";
+"onboarding.step3.inst1" = "1. Click “Copy Path” (or “Reveal Service”) to get MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. Click “Open Full Disk Access” to open Privacy & Security settings, then click “+” at the bottom of the list.";
+"onboarding.step3.inst3" = "3. Press Shift+Cmd+G, paste the path, select MountBridge NTFS.app, and enable its switch.";
 "onboarding.step3.live_granted" = "The NTFS write driver is ready. Access is checked separately for each volume.";
 "onboarding.step3.live_not_running" = "Start or install the Background Service in Step 2 to verify Full Disk Access.";
 "onboarding.step3.live_service_ready" = "The background service is active. Grant Full Disk Access below so macOS allows direct access to external drives.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Attention needed";
 "ui.a11y.storage_usage" = "Storage usage";
 "ui.a11y.storage_value" = "%@ free of %@, %d%% used";
+"ui.access.not_responding" = "No Response";
 "ui.app.tagline" = "External Drives & Safe NTFS for macOS";
 "ui.badge.hardware_risk" = "Hardware Risk";
 "ui.badge.needs_repair" = "Needs Repair";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Copied";
 "ui.button.copy_diagnostics" = "Copy Diagnostics";
 "ui.button.copy_log" = "Copy Log";
+"ui.button.copy_path" = "Copy Path";
 "ui.button.disable" = "Disable";
 "ui.button.disk_utility" = "Disk Utility";
 "ui.button.dismiss" = "Dismiss";
 "ui.button.done" = "Done";
+"ui.button.drive_diagnostics" = "Drive Diagnostics…";
 "ui.button.eject" = "Eject Drive";
 "ui.button.eject_all" = "Eject All";
 "ui.button.ejecting" = "Ejecting…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Mounting “%@”…";
 "ui.msg.ntfs_installer_missing" = "NTFS service installer not found. Reinstall MountBridge.";
 "ui.msg.ntfs_setting_up" = "Setting up the NTFS service. macOS may ask for your administrator password…";
+"ui.msg.ntfs_setup_cancelled" = "NTFS service setup was cancelled.";
 "ui.msg.ntfs_write_enabled" = "“%@”: NTFS write access enabled.";
 "ui.msg.operation_in_progress" = "Wait for the current operation on this drive to finish.";
 "ui.msg.path_copied" = "Mount path copied to clipboard.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Safe to Unplug";
 "ui.notif.format_fail.title" = "Formatting Failed";
 "ui.notif.format_ok.title" = "Drive Formatted";
-"ui.ntfs_sheet.fda_hint" = "Open System Settings → Privacy & Security → Full Disk Access, drag MountBridge NTFS into the list, and enable it. Then refresh the drive list in MountBridge and choose “Enable Write”.";
+"ui.ntfs.auto_mode" = "NTFS automount";
+"ui.ntfs.manual" = "Manual";
+"ui.ntfs.no_response" = "macOS received no reply from this volume. Pause transfers and save open documents to your Mac.";
+"ui.ntfs.this_session" = "This session only";
+"ui.ntfs.unmount" = "Unmount volume";
+"ui.ntfs_sheet.fda_hint" = "Open System Settings → Privacy & Security → Full Disk Access, click “+”, select MountBridge NTFS.app (use Shift+Cmd+G or Copy Path), and enable it. Then refresh the drive list in MountBridge and choose “Enable Write”.";
 "ui.ntfs_sheet.overview" = "Write access is enabled automatically once a drive passes safety checks and displays “Read & Write”. Before enabling writes, MountBridge verifies volume health without modifying your files.";
 "ui.ntfs_sheet.safety" = "MountBridge checks volume cleanliness, pending Windows journals, and hibernation state. Interrupted Windows sessions are recovered with rollback support, while hibernated or chkdsk-flagged drives stay read-only.";
 "ui.ntfs_sheet.subtitle" = "Safe reading, writing, and formatting for Windows NTFS drives";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Unrecognized format";
 "volume.linux_driver_needed" = "Linux · driver required";
 "volume.no_data_partitions" = "No data partitions";
-"ui.ntfs.auto_mode" = "NTFS automount";
-"ui.ntfs.this_session" = "This session only";
-"ui.ntfs.manual" = "Manual";
-"ui.ntfs.unmount" = "Unmount volume";
-"maintenance.legacy.title" = "DiskPilot connection is blocking this volume";
-"maintenance.legacy.detail" = "This is a connection conflict. No NTFS errors have been confirmed.";
-"maintenance.legacy.rec" = "Close open files and safely eject the drive in DiskPilot. If DiskPilot is gone, save your work and restart your Mac. Then refresh the drive list.";
-"ui.button.drive_diagnostics" = "Drive Diagnostics…";
-"maintenance_ui.drive_diagnostics" = "Drive Diagnostics";
-"ui.access.not_responding" = "No Response";
-"ui.ntfs.no_response" = "macOS received no reply from this volume. Pause transfers and save open documents to your Mac.";

@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Russian Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (универсальная сборка)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Не найдены встроенные компоненты форматирования NTFS. Переустановите MountBridge.";
 "format.error.scheme_unsupported" = "Схема разделов %@ не поддерживается для выбранного формата или объёма диска.";
 "format.error.unmount_failed" = "Не удалось безопасно отключить «%@» перед форматированием: %@";
+"format.helper.auth_invalid" = "Подтверждение администратора истекло или не соответствует выбранному диску. Повторите попытку.";
 "format.helper.devid_required" = "Для форматирования диска в NTFS требуется пароль администратора.";
 "format.helper.invalid_args" = "Некорректные параметры форматирования NTFS.";
 "format.helper.mkntfs_missing" = "Компонент форматирования NTFS отсутствует или повреждён в службе NTFS. Переустановите службу NTFS.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Безопасное отключение тома «%@» через службу NTFS…";
 "format.result.cancelled" = "Форматирование отменено. Диск не был изменён.";
 "format.result.failed" = "Форматирование не выполнено: %@";
-"format.result.fda_required" = "macOS запретила прямой доступ к диску для форматирования в NTFS. Включите «Полный доступ к диску» для MountBridge (или службы MountBridge NTFS) в «Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску» и повторите попытку.";
+"format.result.fda_required" = "macOS запретила прямой доступ к диску для форматирования в NTFS. Установите службу MountBridge NTFS и включите «Полный доступ к диску» для MountBridge NTFS (или MountBridge) в «Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску», затем повторите попытку.";
+"format.result.fda_required_service" = "macOS запретила службе MountBridge NTFS доступ к диску для форматирования. Откройте «Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску», нажмите «+», выберите MountBridge NTFS.app (через Shift+Cmd+G или «Скопировать путь»), включите переключатель и повторите попытку.";
 "format.result.native_ok" = "Диск «%@» (%@) отформатирован в %@ (%@).";
 "format.result.ntfs_ok" = "Диск «%@» (%@) отформатирован в NTFS (%@) и прошёл проверку безопасности.";
 "format.result.unconfirmed_part" = "Форматирование в NTFS завершилось без подтверждения нового раздела. Проверьте журнал и список дисков.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Безопасное состояние не подтверждено. Обновите список дисков.";
 "maintenance.changed_after.title" = "Диск изменился после операции";
 "maintenance.error.create_log" = "Не удалось создать отчёт об операции.";
+"maintenance.legacy.detail" = "Обнаружен конфликт подключений. Ошибки NTFS не подтверждены.";
+"maintenance.legacy.rec" = "Закройте файлы и безопасно извлеките диск в DiskPilot. Если DiskPilot уже удалён, сохраните работу и перезагрузите Mac. Затем обновите список дисков.";
+"maintenance.legacy.title" = "Старое подключение DiskPilot мешает работе с томом";
 "maintenance.locked.detail" = "Сначала требуется пароль или ключ восстановления.";
 "maintenance.locked.rec" = "Разблокируйте том в Дисковой утилите. MountBridge никогда не сохраняет ваш пароль.";
 "maintenance.locked.title" = "Том заблокирован";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Файлы удалены, диск не читается или слышны щелчки?";
 "maintenance_ui.disclosure_data_loss_body" = "Не записывайте новые данные на проблемный диск и не запускайте исправление до создания резервной копии важных файлов. Эта функция копирует только читаемые файлы — она не возвращает удалённые файлы и не восстанавливает повреждённые секторы. При аппаратной неисправности обратитесь в центр восстановления данных. Форматирование не является восстановлением.";
 "maintenance_ui.disk_busy" = "На этом диске сейчас выполняется другая операция; проверка временно недоступна.";
+"maintenance_ui.drive_diagnostics" = "Диагностика диска";
 "maintenance_ui.open_repair_log" = "Открыть отчёт об исправлении";
 "maintenance_ui.open_saved_files" = "Открыть сохранённые файлы и отчёт";
 "maintenance_ui.open_verify_log" = "Открыть отчёт проверки";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows не завершила работу с этим диском корректно. MountBridge применил незавершённые изменения журнала NTFS (обновлено блоков: %lld) и проверил том. Сохранена резервная копия для отката.";
 "ntfs.journal.progress" = "Очистка журнала NTFS продолжается. Операция продолжится автоматически…";
 "ntfs.journal.progress_detail" = "Очистка журнала NTFS продолжается. %@";
+"ntfs.legacy.conflict" = "Для этого тома осталось подключение DiskPilot. Закройте файлы и безопасно извлеките диск в DiskPilot. Если DiskPilot уже удалён, сохраните работу и перезагрузите Mac. Затем обновите список дисков.";
 "ntfs.mount.already_rw" = "Том NTFS уже подключён для чтения и записи.";
 "ntfs.mount.changed_before_mount" = "Состояние диска изменилось перед подключением NTFS.";
 "ntfs.mount.changed_during_check" = "Диск изменился во время проверки безопасности NTFS.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nДрайвер NTFS ещё работает; повторное подключение приостановлено.";
 "ntfs.mount.invalid_target" = "NTFS: диск изменился или не подходит для записи.";
 "ntfs.mount.no_token" = "Не удалось подтвердить идентификатор подключения NTFS.";
-"ntfs.legacy.conflict" = "Для этого тома осталось подключение DiskPilot. Закройте файлы и безопасно извлеките диск в DiskPilot. Если DiskPilot уже удалён, сохраните работу и перезагрузите Mac. Затем обновите список дисков.";
 "ntfs.mount.path_busy" = "Предыдущее подключение NTFS ещё занято. Закройте его файлы и окна, обновите список дисков и повторите попытку.";
 "ntfs.mount.preflight_blocked" = "Запись на NTFS заблокирована проверкой безопасности. %@";
 "ntfs.mount.prepare_failed" = "Не удалось подготовить папку подключения NTFS.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "Фоновая служба безопасно выполняет подключение NTFS, восстановление журнала и форматирование дисков без повторных запросов пароля.";
 "onboarding.step2.title" = "Фоновая служба";
 "onboarding.step2.update_btn" = "Обновить службу NTFS…";
-"onboarding.step3.inst1" = "1. Нажмите «Показать службу», чтобы открыть MountBridge NTFS.app в Finder.";
-"onboarding.step3.inst2" = "2. Нажмите «Открыть „Полный доступ к диску“», чтобы перейти в системные настройки.";
-"onboarding.step3.inst3" = "3. Перетащите значок MountBridge NTFS.app в список и включите переключатель.";
+"onboarding.step3.inst1" = "1. Нажмите «Скопировать путь» (или «Показать службу»), чтобы получить путь к MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. Нажмите «Открыть „Полный доступ к диску“», а затем кнопку «+» внизу списка.";
+"onboarding.step3.inst3" = "3. Нажмите Shift+Cmd+G, вставьте путь, выберите MountBridge NTFS.app и включите переключатель.";
 "onboarding.step3.live_granted" = "Драйвер записи NTFS готов. Доступ проверяется отдельно для каждого тома.";
 "onboarding.step3.live_not_running" = "Сначала установите или запустите фоновую службу на шаге 2, чтобы проверить доступ.";
 "onboarding.step3.live_service_ready" = "Фоновая служба активна. Предоставьте «Полный доступ к диску» ниже, чтобы macOS разрешила прямой доступ к внешним дискам.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — требуется внимание";
 "ui.a11y.storage_usage" = "Заполнение диска";
 "ui.a11y.storage_value" = "Свободно %@ из %@, занято %d%%";
+"ui.access.not_responding" = "Нет ответа";
 "ui.app.tagline" = "Безопасная работа с внешними дисками и NTFS";
 "ui.badge.hardware_risk" = "Риск сбоя";
 "ui.badge.needs_repair" = "Требуется исправление";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Скопировано";
 "ui.button.copy_diagnostics" = "Скопировать диагностику";
 "ui.button.copy_log" = "Скопировать журнал";
+"ui.button.copy_path" = "Скопировать путь";
 "ui.button.disable" = "Выключить";
 "ui.button.disk_utility" = "Дисковая утилита";
 "ui.button.dismiss" = "Скрыть";
 "ui.button.done" = "Готово";
+"ui.button.drive_diagnostics" = "Диагностика…";
 "ui.button.eject" = "Извлечь диск";
 "ui.button.eject_all" = "Извлечь все";
 "ui.button.ejecting" = "Извлечение…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Подключение «%@»…";
 "ui.msg.ntfs_installer_missing" = "Установщик службы NTFS не найден. Переустановите MountBridge.";
 "ui.msg.ntfs_setting_up" = "Настройка службы NTFS. macOS может запросить пароль администратора…";
+"ui.msg.ntfs_setup_cancelled" = "Настройка службы NTFS отменена.";
 "ui.msg.ntfs_write_enabled" = "«%@»: запись на NTFS включена.";
 "ui.msg.operation_in_progress" = "Дождитесь завершения текущей операции с этим диском.";
 "ui.msg.path_copied" = "Путь подключения скопирован в буфер обмена.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Диск можно отключить";
 "ui.notif.format_fail.title" = "Ошибка форматирования";
 "ui.notif.format_ok.title" = "Форматирование завершено";
-"ui.ntfs_sheet.fda_hint" = "Откройте «Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску», перетащите службу MountBridge NTFS в список и включите её. Затем обновите список дисков в MountBridge и выберите «Включить запись».";
+"ui.ntfs.auto_mode" = "Автоподключение NTFS";
+"ui.ntfs.manual" = "Вручную";
+"ui.ntfs.no_response" = "macOS не получила ответ от этого тома. Приостановите копирование. Сохраните открытые документы на Mac.";
+"ui.ntfs.this_session" = "Только в этом сеансе";
+"ui.ntfs.unmount" = "Отключить том";
+"ui.ntfs_sheet.fda_hint" = "Откройте «Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску», нажмите «+», выберите MountBridge NTFS.app (через Shift+Cmd+G или «Скопировать путь») и включите переключатель. Затем обновите список дисков в MountBridge и нажмите «Включить запись».";
 "ui.ntfs_sheet.overview" = "Запись включается автоматически, как только том проходит проверку безопасности и получает статус «Чтение и запись». Перед включением записи MountBridge проверяет состояние тома, не изменяя файлы.";
 "ui.ntfs_sheet.safety" = "MountBridge проверяет целостность тома, незавершённый журнал Windows и состояние гибернации. Незавершённые сеансы Windows восстанавливаются с возможностью отката, а тома с гибернацией или флагом chkdsk остаются только для чтения.";
 "ui.ntfs_sheet.subtitle" = "Безопасное чтение, запись и форматирование дисков Windows NTFS";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Формат не распознан";
 "volume.linux_driver_needed" = "Linux · требуется драйвер";
 "volume.no_data_partitions" = "Нет разделов с данными";
-"ui.ntfs.auto_mode" = "Автоподключение NTFS";
-"ui.ntfs.this_session" = "Только в этом сеансе";
-"ui.ntfs.manual" = "Вручную";
-"ui.ntfs.unmount" = "Отключить том";
-"maintenance.legacy.title" = "Старое подключение DiskPilot мешает работе с томом";
-"maintenance.legacy.detail" = "Обнаружен конфликт подключений. Ошибки NTFS не подтверждены.";
-"maintenance.legacy.rec" = "Закройте файлы и безопасно извлеките диск в DiskPilot. Если DiskPilot уже удалён, сохраните работу и перезагрузите Mac. Затем обновите список дисков.";
-"ui.button.drive_diagnostics" = "Диагностика…";
-"maintenance_ui.drive_diagnostics" = "Диагностика диска";
-"ui.access.not_responding" = "Нет ответа";
-"ui.ntfs.no_response" = "macOS не получила ответ от этого тома. Приостановите копирование. Сохраните открытые документы на Mac.";

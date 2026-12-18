@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Dutch Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Universeel)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Ingebouwde NTFS-formatteeronderdelen zijn niet gevonden. Installeer MountBridge opnieuw.";
 "format.error.scheme_unsupported" = "Partitieschema %@ wordt niet ondersteund voor de gekozen structuur of schijfgrootte.";
 "format.error.unmount_failed" = "Kon \"%@\" niet veilig deactiveren vóór het formatteren: %@";
+"format.helper.auth_invalid" = "De beheerdersautorisatie is verlopen of komt niet overeen met de geselecteerde schijf. Probeer het opnieuw.";
 "format.helper.devid_required" = "Beheerdersautorisatie is vereist om een schijf als NTFS te formatteren.";
 "format.helper.invalid_args" = "Ongeldige NTFS-formatteerparameters.";
 "format.helper.mkntfs_missing" = "Het NTFS-formatteeronderdeel ontbreekt of is beschadigd in de NTFS-service. Installeer de NTFS-service opnieuw.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "\"%@\" veilig deactiveren via de NTFS-service…";
 "format.result.cancelled" = "Formatteren geannuleerd. De schijf is niet gewijzigd.";
 "format.result.failed" = "Formatteren mislukt: %@";
-"format.result.fda_required" = "macOS heeft directe schijftoegang voor NTFS-formatteren geweigerd. Schakel Volledige schijftoegang in voor MountBridge (of de MountBridge NTFS-service) in Systeeminstellingen → Privacy en beveiliging → Volledige schijftoegang en probeer het opnieuw.";
+"format.result.fda_required" = "macOS heeft directe schijftoegang voor NTFS-formatteren geweigerd. Stel de MountBridge NTFS-service in en schakel Volledige schijftoegang in voor MountBridge NTFS (of MountBridge) in Systeeminstellingen → Privacy en beveiliging → Volledige schijftoegang en probeer het opnieuw.";
+"format.result.fda_required_service" = "macOS heeft de MountBridge NTFS-service toegang tot de schijf voor formatteren geweigerd. Open Systeeminstellingen → Privacy en beveiliging → Volledige schijftoegang, klik op ‘+’, kies MountBridge NTFS.app (via Shift+Cmd+G of Kopieer pad), schakel het in en probeer opnieuw.";
 "format.result.native_ok" = "Schijf \"%@\" (%@) geformatteerd als %@ (%@).";
 "format.result.ntfs_ok" = "Schijf \"%@\" (%@) geformatteerd als NTFS (%@) en geslaagd voor de veiligheidscontrole.";
 "format.result.unconfirmed_part" = "NTFS-formatteren is voltooid zonder de nieuwe partitie te bevestigen. Controleer het logboek en de schijvenlijst.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Veilige status is niet bevestigd. Werk de schijvenlijst bij.";
 "maintenance.changed_after.title" = "Schijf gewijzigd na bewerking";
 "maintenance.error.create_log" = "Kan geen bewerkingslogboek aanmaken.";
+"maintenance.legacy.detail" = "Er is een conflict tussen verbindingen. Er zijn geen NTFS-fouten bevestigd.";
+"maintenance.legacy.rec" = "Sluit geopende bestanden en werp de schijf veilig uit in DiskPilot. Als je DiskPilot hebt verwijderd, bewaar dan je werk en herstart je Mac. Vernieuw vervolgens de lijst met schijven.";
+"maintenance.legacy.title" = "Een DiskPilot-verbinding blokkeert dit volume";
 "maintenance.locked.detail" = "Er is eerst een wachtwoord of herstelsleutel vereist.";
 "maintenance.locked.rec" = "Ontgrendel het volume in Schijfhulpprogramma. MountBridge bewaart je wachtwoord nooit.";
 "maintenance.locked.title" = "Volume is vergrendeld";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Verwijderde bestanden, onleesbare schijf of klikkende geluiden?";
 "maintenance_ui.disclosure_data_loss_body" = "Schrijf geen nieuwe gegevens naar de getroffen schijf en voer geen herstel uit voordat belangrijke bestanden zijn veiliggesteld. Bestandsherstel kopieert alleen leesbare bestanden; verwijderde bestanden of defecte sectoren kunnen niet worden hersteld. Neem bij fysieke hardwarestoring contact op met een specialist in gegevensherstel. Formatteren is geen gegevensherstel.";
 "maintenance_ui.disk_busy" = "Er loopt momenteel een andere bewerking op deze schijf; controles zijn tijdelijk niet beschikbaar.";
+"maintenance_ui.drive_diagnostics" = "Schijfdiagnose";
 "maintenance_ui.open_repair_log" = "Open herstelrapport";
 "maintenance_ui.open_saved_files" = "Open bewaarde bestanden en rapport";
 "maintenance_ui.open_verify_log" = "Open controlerapport";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows heeft het schrijven naar deze schijf niet netjes afgerond. MountBridge heeft de openstaande NTFS-journaalvermeldingen afgespeeld (bijgewerkte blokken: %lld) en het volume geverifieerd. Er is een herstelreservekopie bewaard.";
 "ntfs.journal.progress" = "NTFS-journaal opschonen… Gaat automatisch verder.";
 "ntfs.journal.progress_detail" = "NTFS-journaal opschonen… %@";
+"ntfs.legacy.conflict" = "DiskPilot heeft nog een verbinding met dit volume. Sluit geopende bestanden en werp de schijf veilig uit in DiskPilot. Als je DiskPilot hebt verwijderd, bewaar dan je werk en herstart je Mac. Vernieuw vervolgens de lijst met schijven.";
 "ntfs.mount.already_rw" = "Dit NTFS-volume is al geactiveerd voor lezen en schrijven.";
 "ntfs.mount.changed_before_mount" = "Schijfstatus gewijzigd vóór NTFS-activering.";
 "ntfs.mount.changed_during_check" = "De schijf is gewijzigd tijdens de NTFS-veiligheidscontrole.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nHet NTFS-stuurprogramma is nog actief; opnieuw activeren gepauzeerd.";
 "ntfs.mount.invalid_target" = "NTFS: de schijf is gewijzigd of komt niet in aanmerking voor schrijftoegang.";
 "ntfs.mount.no_token" = "Kon geen veilige NTFS-activerings-ID verifiëren.";
-"ntfs.legacy.conflict" = "DiskPilot heeft nog een verbinding met dit volume. Sluit geopende bestanden en werp de schijf veilig uit in DiskPilot. Als je DiskPilot hebt verwijderd, bewaar dan je werk en herstart je Mac. Vernieuw vervolgens de lijst met schijven.";
 "ntfs.mount.path_busy" = "Het NTFS-activeringspad is al in gebruik; er is niets overschreven.";
 "ntfs.mount.preflight_blocked" = "NTFS-schrijftoegang is geblokkeerd door de veiligheidscontrole. %@";
 "ntfs.mount.prepare_failed" = "Kon de NTFS-activeringsmap niet voorbereiden.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "De achtergrondservice verzorgt veilig NTFS-activering, journaalherstel en schijfformattering zonder herhaalde wachtwoordvragen.";
 "onboarding.step2.title" = "Achtergrondservice";
 "onboarding.step2.update_btn" = "Werk NTFS-service bij…";
-"onboarding.step3.inst1" = "1. Klik op \"Toon service\" om MountBridge NTFS.app in Finder te vinden.";
-"onboarding.step3.inst2" = "2. Klik op \"Open Volledige schijftoegang\" om de instellingen voor Privacy en beveiliging te openen.";
-"onboarding.step3.inst3" = "3. Sleep het symbool van MountBridge NTFS.app naar de lijst en zet de schakelaar aan.";
+"onboarding.step3.inst1" = "1. Klik op ‘Kopieer pad’ (of ‘Toon service’) om het pad naar MountBridge NTFS.app te krijgen.";
+"onboarding.step3.inst2" = "2. Klik op ‘Open Volledige schijftoegang’ en klik daarna onderaan de lijst op ‘+’.";
+"onboarding.step3.inst3" = "3. Druk op Shift+Cmd+G, plak het pad, selecteer MountBridge NTFS.app en zet de schakelaar aan.";
 "onboarding.step3.live_granted" = "Het NTFS-schrijfstuurprogramma is gereed. De toegang wordt per volume gecontroleerd.";
 "onboarding.step3.live_not_running" = "Start of installeer de achtergrondservice in Stap 2 om Volledige schijftoegang te verifiëren.";
 "onboarding.step3.live_service_ready" = "De achtergrondservice is actief. Verleen hieronder Volledige schijftoegang zodat macOS directe toegang tot externe schijven toestaat.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Aandacht vereist";
 "ui.a11y.storage_usage" = "Opslaggebruik";
 "ui.a11y.storage_value" = "%@ beschikbaar van %@, %d%% gebruikt";
+"ui.access.not_responding" = "Geen reactie";
 "ui.app.tagline" = "Externe schijven en veilig NTFS voor macOS";
 "ui.badge.hardware_risk" = "Hardwarerisico";
 "ui.badge.needs_repair" = "Herstel nodig";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Gekopieerd";
 "ui.button.copy_diagnostics" = "Kopieer diagnostiek";
 "ui.button.copy_log" = "Kopieer logboek";
+"ui.button.copy_path" = "Kopieer pad";
 "ui.button.disable" = "Schakel uit";
 "ui.button.disk_utility" = "Schijfhulpprogramma";
 "ui.button.dismiss" = "Sluit";
 "ui.button.done" = "Gereed";
+"ui.button.drive_diagnostics" = "Schijfdiagnose…";
 "ui.button.eject" = "Verwijder schijf";
 "ui.button.eject_all" = "Verwijder alles";
 "ui.button.ejecting" = "Verwijderen…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "\"%@\" activeren…";
 "ui.msg.ntfs_installer_missing" = "Installatieprogramma voor NTFS-service niet gevonden. Installeer MountBridge opnieuw.";
 "ui.msg.ntfs_setting_up" = "NTFS-service configureren. macOS vraagt mogelijk om je beheerderswachtwoord…";
+"ui.msg.ntfs_setup_cancelled" = "Configuratie van de NTFS-service is geannuleerd.";
 "ui.msg.ntfs_write_enabled" = "\"%@\": NTFS-schrijftoegang ingeschakeld.";
 "ui.msg.operation_in_progress" = "Wacht tot de huidige bewerking op deze schijf is voltooid.";
 "ui.msg.path_copied" = "Koppelpad gekopieerd naar klembord.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Veilig loskoppelen";
 "ui.notif.format_fail.title" = "Formatteren mislukt";
 "ui.notif.format_ok.title" = "Schijf geformatteerd";
-"ui.ntfs_sheet.fda_hint" = "Open Systeeminstellingen → Privacy en beveiliging → Volledige schijftoegang, sleep MountBridge NTFS naar de lijst en schakel het in. Vernieuw vervolgens de lijst met schijven in MountBridge en kies ‘Schakel schrijven in’.";
+"ui.ntfs.auto_mode" = "NTFS automatisch activeren";
+"ui.ntfs.manual" = "Handmatig";
+"ui.ntfs.no_response" = "macOS heeft geen reactie van dit volume ontvangen. Pauzeer de overdrachten en bewaar geopende documenten op je Mac.";
+"ui.ntfs.this_session" = "Alleen deze sessie";
+"ui.ntfs.unmount" = "Deactiveer volume";
+"ui.ntfs_sheet.fda_hint" = "Open Systeeminstellingen → Privacy en beveiliging → Volledige schijftoegang, klik op ‘+’, selecteer MountBridge NTFS.app (via Shift+Cmd+G of Kopieer pad) en schakel het in. Vernieuw daarna de schijvenlijst en kies ‘Schrijven inschakelen’.";
 "ui.ntfs_sheet.overview" = "Schrijftoegang wordt automatisch ingeschakeld zodra een schijf slaagt voor de veiligheidscontroles en \"Lezen en schrijven\" toont. Voordat schrijven wordt toegestaan, controleert MountBridge de volumegezondheid zonder je bestanden te wijzigen.";
 "ui.ntfs_sheet.safety" = "MountBridge controleert de integriteit van het volume, openstaande Windows-journalen en sluimerstatus. Onderbroken Windows-sessies worden hersteld met terugdraaibeveiliging, terwijl schijven in sluimerstand of met een chkdsk-markering alleen-lezen blijven.";
 "ui.ntfs_sheet.subtitle" = "Veilig lezen, schrijven en formatteren voor Windows NTFS-schijven";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Niet-herkende structuur";
 "volume.linux_driver_needed" = "Linux · stuurprogramma vereist";
 "volume.no_data_partitions" = "Geen gegevenspartities";
-"ui.ntfs.auto_mode" = "NTFS automatisch activeren";
-"ui.ntfs.this_session" = "Alleen deze sessie";
-"ui.ntfs.manual" = "Handmatig";
-"ui.ntfs.unmount" = "Deactiveer volume";
-"maintenance.legacy.title" = "Een DiskPilot-verbinding blokkeert dit volume";
-"maintenance.legacy.detail" = "Er is een conflict tussen verbindingen. Er zijn geen NTFS-fouten bevestigd.";
-"maintenance.legacy.rec" = "Sluit geopende bestanden en werp de schijf veilig uit in DiskPilot. Als je DiskPilot hebt verwijderd, bewaar dan je werk en herstart je Mac. Vernieuw vervolgens de lijst met schijven.";
-"ui.button.drive_diagnostics" = "Schijfdiagnose…";
-"maintenance_ui.drive_diagnostics" = "Schijfdiagnose";
-"ui.access.not_responding" = "Geen reactie";
-"ui.ntfs.no_response" = "macOS heeft geen reactie van dit volume ontvangen. Pauzeer de overdrachten en bewaar geopende documenten op je Mac.";

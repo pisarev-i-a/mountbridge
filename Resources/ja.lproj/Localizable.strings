@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Japanese Localization (日本語) */
-
 "about.arch.apple_silicon" = "Apple シリコン";
 "about.arch.apple_silicon_universal" = "Apple シリコン（ユニバーサル）";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "内蔵の NTFS フォーマットコンポーネントが見つかりませんでした。MountBridge を再インストールしてください。";
 "format.error.scheme_unsupported" = "パーティション方式 %@ は、選択したフォーマットまたはドライブ容量ではサポートされていません。";
 "format.error.unmount_failed" = "フォーマット前に「%@」を安全にマウント解除できませんでした: %@";
+"format.helper.auth_invalid" = "管理者認証の有効期限が切れたか、選択したドライブと一致しませんでした。もう一度お試しください。";
 "format.helper.devid_required" = "ドライブを NTFS としてフォーマットするには、管理者認証が必要です。";
 "format.helper.invalid_args" = "NTFS フォーマットのパラメータが無効です。";
 "format.helper.mkntfs_missing" = "NTFS サービス内の NTFS フォーマットコンポーネントが見つからないか破損しています。NTFS サービスを再インストールしてください。";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "NTFS サービス経由で「%@」を安全にマウント解除中…";
 "format.result.cancelled" = "フォーマットがキャンセルされました。ドライブは変更されていません。";
 "format.result.failed" = "フォーマットに失敗しました: %@";
-"format.result.fda_required" = "NTFS フォーマットに必要なディスクへの直接アクセスが macOS によって拒否されました。「システム設定」→「プライバシーとセキュリティ」→「フルディスクアクセス」で MountBridge（または MountBridge NTFS サービス）を有効にしてからもう一度お試しください。";
+"format.result.fda_required" = "macOS により NTFS フォーマット用の直接ディスクアクセスが拒否されました。システム設定 → プライバシーとセキュリティ → フルディスクアクセスで MountBridge NTFS サービスを設定し、MountBridge NTFS（または MountBridge）を有効にして再試行してください。";
+"format.result.fda_required_service" = "macOS により MountBridge NTFS サービスのフォーマット用ディスクアクセスが拒否されました。システム設定 → プライバシーとセキュリティ → フルディスクアクセスを開き、「+」をクリックして Shift+Cmd+G または「パスをコピー」で MountBridge NTFS.app を選択し有効にしてから再試行してください。";
 "format.result.native_ok" = "ドライブ「%@」（%@）を %@（%@）でフォーマットしました。";
 "format.result.ntfs_ok" = "ドライブ「%@」（%@）を NTFS（%@）でフォーマットし、安全性検証に合格しました。";
 "format.result.unconfirmed_part" = "NTFS フォーマットは完了しましたが、新しいパーティションを確認できませんでした。ログとドライブ一覧を確認してください。";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "安全な状態を確認できません。ドライブ一覧を更新してください。";
 "maintenance.changed_after.title" = "操作後にドライブが変更されました";
 "maintenance.error.create_log" = "操作ログを作成できませんでした。";
+"maintenance.legacy.detail" = "接続が競合しています。NTFS のエラーは確認されていません。";
+"maintenance.legacy.rec" = "開いているファイルを閉じ、DiskPilot でドライブを安全に取り出してください。DiskPilot を削除済みの場合は、作業内容を保存して Mac を再起動してください。その後、ドライブ一覧を更新してください。";
+"maintenance.legacy.title" = "DiskPilot の接続により、このボリュームを使用できません";
 "maintenance.locked.detail" = "先にパスワードまたは復旧キーの入力が必要です。";
 "maintenance.locked.rec" = "ディスクユーティリティでボリュームのロックを解除してください。MountBridge がパスワードを保存することはありません。";
 "maintenance.locked.title" = "ボリュームがロックされています";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "ファイルを削除した、ドライブが読めない、または異音がしますか？";
 "maintenance_ui.disclosure_data_loss_body" = "重要なファイルをバックアップする前に、影響を受けているドライブへ新しいデータを書き込んだり、修復を実行したりしないでください。ファイル救出は読み取り可能なファイルのみをコピーします。削除されたファイルや不良セクタは復元できません。物理的なハードウェア障害の場合はデータ復旧の専門業者へご相談ください。フォーマットは復旧ではありません。";
 "maintenance_ui.disk_busy" = "このドライブで別の操作が実行中のため、一時的に検査できません。";
+"maintenance_ui.drive_diagnostics" = "ディスク診断";
 "maintenance_ui.open_repair_log" = "修復レポートを開く";
 "maintenance_ui.open_saved_files" = "救出したファイルとレポートを開く";
 "maintenance_ui.open_verify_log" = "検証レポートを開く";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows がこのドライブへの書き込みを正常に完了しませんでした。MountBridge が保留中の NTFS ジャーナルエントリを再生し（更新ブロック数: %lld）、ボリュームを検証しました。ロールバック用の復旧バックアップが保存されています。";
 "ntfs.journal.progress" = "NTFS ジャーナルをクリア中… 自動的に続行します。";
 "ntfs.journal.progress_detail" = "NTFS ジャーナルをクリア中… %@";
+"ntfs.legacy.conflict" = "このボリュームには DiskPilot の接続が残っています。開いているファイルを閉じ、DiskPilot でドライブを安全に取り出してください。DiskPilot を削除済みの場合は、作業内容を保存して Mac を再起動してください。その後、ドライブ一覧を更新してください。";
 "ntfs.mount.already_rw" = "この NTFS ボリュームはすでに読み／書きモードでマウントされています。";
 "ntfs.mount.changed_before_mount" = "NTFS マウント前にドライブの状態が変更されました。";
 "ntfs.mount.changed_during_check" = "NTFS 安全性チェック中にドライブが変更されました。";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nNTFS ドライバがまだ実行中のため、再マウントを一時停止しました。";
 "ntfs.mount.invalid_target" = "NTFS: ドライブが変更されたか、書き込みアクセスの対象外です。";
 "ntfs.mount.no_token" = "安全な NTFS マウント識別子を確認できませんでした。";
-"ntfs.legacy.conflict" = "このボリュームには DiskPilot の接続が残っています。開いているファイルを閉じ、DiskPilot でドライブを安全に取り出してください。DiskPilot を削除済みの場合は、作業内容を保存して Mac を再起動してください。その後、ドライブ一覧を更新してください。";
 "ntfs.mount.path_busy" = "NTFS のマウント先パスがすでに使用中です。上書きは行っていません。";
 "ntfs.mount.preflight_blocked" = "安全性チェックにより NTFS 書き込みアクセスがブロックされました。%@";
 "ntfs.mount.prepare_failed" = "NTFS マウントフォルダを準備できませんでした。";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "バックグラウンドサービスにより、パスワードを何度も入力することなく NTFS マウント、ジャーナル復旧、ディスクフォーマットを安全に処理できます。";
 "onboarding.step2.title" = "バックグラウンドサービス";
 "onboarding.step2.update_btn" = "NTFS サービスを更新…";
-"onboarding.step3.inst1" = "1.「サービスを表示」をクリックして、Finder で MountBridge NTFS.app を表示します。";
-"onboarding.step3.inst2" = "2.「フルディスクアクセスを開く」をクリックして「プライバシーとセキュリティ」設定を開きます。";
-"onboarding.step3.inst3" = "3. MountBridge NTFS.app のアイコンを一覧にドラッグし、スイッチをオンにします。";
+"onboarding.step3.inst1" = "1. 「パスをコピー」（または「サービスを表示」）をクリックして MountBridge NTFS.app のパスを取得します。";
+"onboarding.step3.inst2" = "2. 「フルディスクアクセスを開く」をクリックし、リスト下部の「+」をクリックします。";
+"onboarding.step3.inst3" = "3. Shift+Cmd+G を押してパスを貼り付け、MountBridge NTFS.app を選択してスイッチをオンにします。";
 "onboarding.step3.live_granted" = "NTFS 書き込みドライバの準備ができました。アクセス権はボリュームごとに確認されます。";
 "onboarding.step3.live_not_running" = "フルディスクアクセスを確認するには、ステップ 2 でバックグラウンドサービスを起動またはインストールしてください。";
 "onboarding.step3.live_service_ready" = "バックグラウンドサービスは実行中です。macOS が外付けドライブへの直接アクセスを許可するよう、以下からフルディスクアクセスを付与してください。";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — 確認が必要です";
 "ui.a11y.storage_usage" = "ストレージ使用量";
 "ui.a11y.storage_value" = "空き容量 %@（合計 %@）、%d%% 使用済み";
+"ui.access.not_responding" = "応答なし";
 "ui.app.tagline" = "macOS 向け外付けドライブ管理と安全な NTFS";
 "ui.badge.hardware_risk" = "ハードウェア異常";
 "ui.badge.needs_repair" = "要修復";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "コピー済み";
 "ui.button.copy_diagnostics" = "診断情報をコピー";
 "ui.button.copy_log" = "ログをコピー";
+"ui.button.copy_path" = "パスをコピー";
 "ui.button.disable" = "無効にする";
 "ui.button.disk_utility" = "ディスクユーティリティ";
 "ui.button.dismiss" = "閉じる";
 "ui.button.done" = "完了";
+"ui.button.drive_diagnostics" = "ディスク診断…";
 "ui.button.eject" = "ドライブを取り出す";
 "ui.button.eject_all" = "すべて取り出す";
 "ui.button.ejecting" = "取り出し中…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "「%@」をマウント中…";
 "ui.msg.ntfs_installer_missing" = "NTFS サービスインストーラが見つかりません。MountBridge を再インストールしてください。";
 "ui.msg.ntfs_setting_up" = "NTFS サービスをセットアップしています。macOS から管理者パスワードの入力を求められる場合があります…";
+"ui.msg.ntfs_setup_cancelled" = "NTFS サービスの設定がキャンセルされました。";
 "ui.msg.ntfs_write_enabled" = "「%@」: NTFS 書き込みアクセスを有効にしました。";
 "ui.msg.operation_in_progress" = "このドライブで実行中の操作が完了するまでお待ちください。";
 "ui.msg.path_copied" = "マウントパスをクリップボードにコピーしました。";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "安全に取り外せます";
 "ui.notif.format_fail.title" = "フォーマットに失敗しました";
 "ui.notif.format_ok.title" = "ドライブをフォーマットしました";
-"ui.ntfs_sheet.fda_hint" = "「システム設定」→「プライバシーとセキュリティ」→「フルディスクアクセス」を開き、MountBridge NTFS を一覧へドラッグして有効にしてください。次に、MountBridge でドライブ一覧を再読み込みし、「書き込みを有効化」を選択してください。";
+"ui.ntfs.auto_mode" = "NTFS の自動マウント";
+"ui.ntfs.manual" = "手動";
+"ui.ntfs.no_response" = "このボリュームから macOS への応答がありません。転送を一時停止し、開いている書類を Mac に保存してください。";
+"ui.ntfs.this_session" = "このセッションのみ";
+"ui.ntfs.unmount" = "ボリュームのマウントを解除";
+"ui.ntfs_sheet.fda_hint" = "システム設定 → プライバシーとセキュリティ → フルディスクアクセスを開き、「+」をクリックして Shift+Cmd+G または「パスをコピー」で MountBridge NTFS.app を選択しオンにしてください。その後ドライブ一覧を更新し「書き込みを有効化」を選びます。";
 "ui.ntfs_sheet.overview" = "ドライブが安全性チェックを通過し「読み／書き」と表示されると、書き込みアクセスが自動的に有効になります。書き込みを有効にする前に、MountBridge はファイルを変更することなくボリュームの健全性を検証します。";
 "ui.ntfs_sheet.safety" = "MountBridge はボリュームの整合性、保留中の Windows ジャーナル、休止状態をチェックします。中断された Windows セッションはロールバック対応で復旧され、休止状態または chkdsk フラグのあるドライブは読み出しのみのまま保持されます。";
 "ui.ntfs_sheet.subtitle" = "Windows NTFS ドライブの安全な読み取り、書き込み、フォーマット";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "認識されないフォーマット";
 "volume.linux_driver_needed" = "Linux · ドライバが必要";
 "volume.no_data_partitions" = "データパーティションなし";
-"ui.ntfs.auto_mode" = "NTFS の自動マウント";
-"ui.ntfs.this_session" = "このセッションのみ";
-"ui.ntfs.manual" = "手動";
-"ui.ntfs.unmount" = "ボリュームのマウントを解除";
-"maintenance.legacy.title" = "DiskPilot の接続により、このボリュームを使用できません";
-"maintenance.legacy.detail" = "接続が競合しています。NTFS のエラーは確認されていません。";
-"maintenance.legacy.rec" = "開いているファイルを閉じ、DiskPilot でドライブを安全に取り出してください。DiskPilot を削除済みの場合は、作業内容を保存して Mac を再起動してください。その後、ドライブ一覧を更新してください。";
-"ui.button.drive_diagnostics" = "ディスク診断…";
-"maintenance_ui.drive_diagnostics" = "ディスク診断";
-"ui.access.not_responding" = "応答なし";
-"ui.ntfs.no_response" = "このボリュームから macOS への応答がありません。転送を一時停止し、開いている書類を Mac に保存してください。";

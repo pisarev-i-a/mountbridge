@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Hebrew Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (אוניברסלי)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "רכיבי אתחול ה-NTFS המובנים לא נמצאו. התקן את MountBridge מחדש.";
 "format.error.scheme_unsupported" = "מבנה המחיצות %@ אינו נתמך עבור המבנה שנבחר או גודל הכונן.";
 "format.error.unmount_failed" = "לא ניתן לבטל טעינה בטוחה של \"%@\" לפני הפרמוט: %@";
+"format.helper.auth_invalid" = "אישור המנהל פג או לא תאם לכונן שנבחר. נסה שוב.";
 "format.helper.devid_required" = "נדרש אישור מנהל מערכת כדי לאתחל כונן ל-NTFS.";
 "format.helper.invalid_args" = "פרמטרי אתחול NTFS אינם חוקיים.";
 "format.helper.mkntfs_missing" = "רכיב אתחול ה-NTFS חסר או פגום בשירות NTFS. התקן מחדש את שירות NTFS.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "מבטל בבטחה את הטעינה של «%@» באמצעות שירות NTFS…";
 "format.result.cancelled" = "האתחול בוטל. הכונן לא שונה.";
 "format.result.failed" = "הפרמוט נכשל: %@";
-"format.result.fda_required" = "macOS דחה גישה ישירה לכונן עבור אתחול NTFS. הפעל גישה מלאה לכונן עבור MountBridge (או שירות MountBridge NTFS) בהגדרות המערכת ← פרטיות ואבטחה ← גישה מלאה לכונן, ולאחר מכן נסה שוב.";
+"format.result.fda_required" = "‏macOS דחתה גישה ישירה לכונן לצורך פרמוט NTFS. הגדר את שירות MountBridge NTFS והפעל גישה מלאה לכונן עבור MountBridge NTFS (או MountBridge) בהגדרות המערכת ← פרטיות ואבטחה ← גישה מלאה לכונן, ולאחר מכן נסה שוב.";
+"format.result.fda_required_service" = "‏macOS דחתה את גישת שירות MountBridge NTFS לכונן לצורך פרמוט. פתח הגדרות המערכת ← פרטיות ואבטחה ← גישה מלאה לכונן, לחץ על ״+״, בחר את MountBridge NTFS.app (בעזרת Shift+Cmd+G או העתק נתיב), הפעל אותו ונסה שוב.";
 "format.result.native_ok" = "הכונן \"%@\" (%@) פורמט כ-%@ (%@).";
 "format.result.ntfs_ok" = "הכונן \"%@\" (%@) פורמט כ-NTFS ‏(%@) ועבר אימות בטיחות.";
 "format.result.unconfirmed_part" = "אתחול ה-NTFS הסתיים ללא אימות המחיצה החדשה. בדוק את היומן ואת רשימת הכוננים.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "מצב בטוח לא אומת. רענן את רשימת הכוננים.";
 "maintenance.changed_after.title" = "הכונן השתנה לאחר הפעולה";
 "maintenance.error.create_log" = "לא ניתן היה ליצור יומן פעולה.";
+"maintenance.legacy.detail" = "יש התנגשות בין חיבורים. לא אושרו שגיאות ב־NTFS.";
+"maintenance.legacy.rec" = "סגור קבצים פתוחים והוצא את הכונן בבטחה דרך DiskPilot. אם הסרת את DiskPilot, שמור את עבודתך והפעל מחדש את ה־Mac. לאחר מכן רענן את רשימת הכוננים.";
+"maintenance.legacy.title" = "חיבור של DiskPilot חוסם את אמצעי האחסון הזה";
 "maintenance.locked.detail" = "נדרש תחילה סיסמה או מפתח שחזור.";
 "maintenance.locked.rec" = "בטל את נעילת אמצעי האחסון בכלי העזר לכוננים. MountBridge לעולם אינו שומר את הסיסמה שלך.";
 "maintenance.locked.title" = "אמצעי האחסון נעול";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "קבצים מחוקים, כונן לא קריא או קולות תקתוק?";
 "maintenance_ui.disclosure_data_loss_body" = "אל תכתוב נתונים חדשים לכונן הפגוע ואל תריץ תיקון לפני גיבוי קבצים חשובים. חילוץ קבצים מעתיק קבצים קריאים בלבד; אין ביכולתו לשחזר קבצים שנמחקו או סקטורים פגומים. במקרה של כשל חומרה פיזי, פנה למומחה לשחזור נתונים. אתחול אינו שחזור.";
 "maintenance_ui.disk_busy" = "פעולה אחרת רצה כעת בכונן זה; הבדיקות אינן זמינות זמנית.";
+"maintenance_ui.drive_diagnostics" = "אבחון הכונן";
 "maintenance_ui.open_repair_log" = "פתח דוח תיקון";
 "maintenance_ui.open_saved_files" = "פתח קבצים שמורים ודוח";
 "maintenance_ui.open_verify_log" = "פתח דוח אימות";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows לא סיים לכתוב לכונן זה בצורה תקינה. MountBridge שחזר את רשומות יומן ה-NTFS הממתינות (בלוקים שעודכנו: %lld) ואימת את אמצעי האחסון. נשמר גיבוי שחזור לביטול.";
 "ntfs.journal.progress" = "מנקה את יומן ה-NTFS… ממשיך אוטומטית.";
 "ntfs.journal.progress_detail" = "מנקה את יומן ה-NTFS… %@";
+"ntfs.legacy.conflict" = "עדיין קיים חיבור של DiskPilot לאמצעי אחסון זה. סגור קבצים פתוחים והוצא את הכונן בבטחה דרך DiskPilot. אם הסרת את DiskPilot, שמור את עבודתך והפעל מחדש את ה־Mac. לאחר מכן רענן את רשימת הכוננים.";
 "ntfs.mount.already_rw" = "אמצעי אחסון NTFS זה כבר טעון לקריאה וכתיבה.";
 "ntfs.mount.changed_before_mount" = "מצב הכונן השתנה לפני טעינת NTFS.";
 "ntfs.mount.changed_during_check" = "הכונן השתנה במהלך בדיקת הבטיחות של NTFS.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nמנהל ההתקן של NTFS עדיין פועל; הטעינה מחדש הושהתה.";
 "ntfs.mount.invalid_target" = "NTFS: הכונן השתנה או שאינו זכאי לגישת כתיבה.";
 "ntfs.mount.no_token" = "לא ניתן היה לאמת מזהה טעינת NTFS בטוח.";
-"ntfs.legacy.conflict" = "עדיין קיים חיבור של DiskPilot לאמצעי אחסון זה. סגור קבצים פתוחים והוצא את הכונן בבטחה דרך DiskPilot. אם הסרת את DiskPilot, שמור את עבודתך והפעל מחדש את ה־Mac. לאחר מכן רענן את רשימת הכוננים.";
 "ntfs.mount.path_busy" = "נתיב הטעינה של NTFS כבר בשימוש; דבר לא נדרס.";
 "ntfs.mount.preflight_blocked" = "גישת הכתיבה ל-NTFS נחסמה על ידי בדיקת הבטיחות. %@";
 "ntfs.mount.prepare_failed" = "לא ניתן היה להכין את תיקיית הטעינה של NTFS.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "שירות הרקע מטפל בבטחה בטעינת NTFS, בשחזור יומנים ובאתחול כוננים ללא בקשות סיסמה חוזרות.";
 "onboarding.step2.title" = "שירות רקע";
 "onboarding.step2.update_btn" = "עדכן שירות NTFS…";
-"onboarding.step3.inst1" = "1. לחץ על «הצג שירות» כדי לאתר את MountBridge NTFS.app ב-Finder.";
-"onboarding.step3.inst2" = "2. לחץ על «פתח גישה מלאה לכונן» כדי לפתוח את הגדרות הפרטיות והאבטחה.";
-"onboarding.step3.inst3" = "3. גרור את הסמל של MountBridge NTFS.app לרשימה והפעל את המתג שלו.";
+"onboarding.step3.inst1" = "1. לחץ על ״העתק נתיב״ (או ״הצג שירות״) כדי לקבל את הנתיב של MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. לחץ על ״פתח גישה מלאה לכונן״, ולאחר מכן על ״+״ בתחתית הרשימה.";
+"onboarding.step3.inst3" = "3. לחץ Shift+Cmd+G, הדבק את הנתיב, בחר את MountBridge NTFS.app והפעל את המתג.";
 "onboarding.step3.live_granted" = "מנהל ההתקן לכתיבה ב־NTFS מוכן. הגישה נבדקת בנפרד לכל אמצעי אחסון.";
 "onboarding.step3.live_not_running" = "הפעל או התקן את שירות הרקע בשלב 2 כדי לאמת גישה מלאה לכונן.";
 "onboarding.step3.live_service_ready" = "שירות הרקע פעיל. הענק גישה מלאה לכונן למטה כדי ש-macOS יאפשר גישה ישירה לכוננים חיצוניים.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — נדרשת תשומת לב";
 "ui.a11y.storage_usage" = "שימוש באחסון";
 "ui.a11y.storage_value" = "%@ פנויים מתוך %@, ‏%d%% בשימוש";
+"ui.access.not_responding" = "אין תגובה";
 "ui.app.tagline" = "כוננים חיצוניים ו-NTFS בטוח ל-macOS";
 "ui.badge.hardware_risk" = "סיכון חומרה";
 "ui.badge.needs_repair" = "דרוש תיקון";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "הועתק";
 "ui.button.copy_diagnostics" = "העתק אבחון";
 "ui.button.copy_log" = "העתק יומן";
+"ui.button.copy_path" = "העתק נתיב";
 "ui.button.disable" = "כבה";
 "ui.button.disk_utility" = "כלי העזר לכוננים";
 "ui.button.dismiss" = "סגור";
 "ui.button.done" = "סיום";
+"ui.button.drive_diagnostics" = "אבחון הכונן…";
 "ui.button.eject" = "הוצא כונן";
 "ui.button.eject_all" = "הוצא הכול";
 "ui.button.ejecting" = "מוציא…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "טוען את \"%@\"…";
 "ui.msg.ntfs_installer_missing" = "מתקין שירות NTFS לא נמצא. התקן את MountBridge מחדש.";
 "ui.msg.ntfs_setting_up" = "מגדיר את שירות NTFS. ייתכן ש-macOS יבקש את סיסמת המנהל…";
+"ui.msg.ntfs_setup_cancelled" = "הגדרת שירות NTFS בוטלה.";
 "ui.msg.ntfs_write_enabled" = "\"%@\": גישת כתיבה ל-NTFS הופעלה.";
 "ui.msg.operation_in_progress" = "המתן לסיום הפעולה הנוכחית בכונן זה.";
 "ui.msg.path_copied" = "נתיב העיגון הועתק ללוח.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "בטוח לניתוק";
 "ui.notif.format_fail.title" = "הפרמוט נכשל";
 "ui.notif.format_ok.title" = "הכונן פורמט";
-"ui.ntfs_sheet.fda_hint" = "פתח הגדרות המערכת ← פרטיות ואבטחה ← גישה מלאה לכונן, גרור את MountBridge NTFS לרשימה והפעל אותו. לאחר מכן רענן את רשימת הכוננים ב־MountBridge ובחר באפשרות ״הפעל כתיבה״.";
+"ui.ntfs.auto_mode" = "טעינה אוטומטית של NTFS";
+"ui.ntfs.manual" = "ידני";
+"ui.ntfs.no_response" = "macOS לא קיבלה מענה מאמצעי אחסון זה. השהה את העברות הקבצים ושמור את המסמכים הפתוחים ב־Mac.";
+"ui.ntfs.this_session" = "בהפעלה זו בלבד";
+"ui.ntfs.unmount" = "ביטול טעינת אמצעי האחסון";
+"ui.ntfs_sheet.fda_hint" = "פתח הגדרות המערכת ← פרטיות ואבטחה ← גישה מלאה לכונן, לחץ על ״+״, בחר את MountBridge NTFS.app (בעזרת Shift+Cmd+G או העתק נתיב) והפעל אותו. לאחר מכן רענן את רשימת הכוננים ובחר ״הפעל כתיבה״.";
 "ui.ntfs_sheet.overview" = "גישת כתיבה מופעלת אוטומטית ברגע שהכונן עובר בדיקות בטיחות ומציג «קריאה וכתיבה». לפני הפעלת כתיבה, MountBridge מאמת את תקינות אמצעי האחסון מבלי לשנות את הקבצים שלך.";
 "ui.ntfs_sheet.safety" = "MountBridge בודק את ניקיון אמצעי האחסון, יומני Windows ממתינים ומצב שינה עמוק. הפעלות Windows שנקטעו משוחזרות עם תמיכת ביטול, בעוד כוננים במצב שינה עמוק או מסומנים ל-chkdsk נשארים לקריאה בלבד.";
 "ui.ntfs_sheet.subtitle" = "קריאה, כתיבה ופרמוט בטוחים לכונני Windows NTFS";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "פורמט לא מזוהה";
 "volume.linux_driver_needed" = "Linux · דרוש דרייבר";
 "volume.no_data_partitions" = "אין מחיצות נתונים";
-"ui.ntfs.auto_mode" = "טעינה אוטומטית של NTFS";
-"ui.ntfs.this_session" = "בהפעלה זו בלבד";
-"ui.ntfs.manual" = "ידני";
-"ui.ntfs.unmount" = "ביטול טעינת אמצעי האחסון";
-"maintenance.legacy.title" = "חיבור של DiskPilot חוסם את אמצעי האחסון הזה";
-"maintenance.legacy.detail" = "יש התנגשות בין חיבורים. לא אושרו שגיאות ב־NTFS.";
-"maintenance.legacy.rec" = "סגור קבצים פתוחים והוצא את הכונן בבטחה דרך DiskPilot. אם הסרת את DiskPilot, שמור את עבודתך והפעל מחדש את ה־Mac. לאחר מכן רענן את רשימת הכוננים.";
-"ui.button.drive_diagnostics" = "אבחון הכונן…";
-"maintenance_ui.drive_diagnostics" = "אבחון הכונן";
-"ui.access.not_responding" = "אין תגובה";
-"ui.ntfs.no_response" = "macOS לא קיבלה מענה מאמצעי אחסון זה. השהה את העברות הקבצים ושמור את המסמכים הפתוחים ב־Mac.";

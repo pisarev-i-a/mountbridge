@@ -189,10 +189,75 @@ def exercise_apfs_to_ntfs_unset_lang(label):
                 subprocess.run(['/usr/bin/hdiutil', 'detach', f'/dev/{device}'], check=False, capture_output=True)
 
 
+def exercise_authorize_helper():
+    """Verifies format-disk.sh --authorize-helper creates a valid 0600 single-use JSON ticket
+    without erasing or opening the disk device, and enforces session/size validation."""
+    import json
+    import os
+    with tempfile.TemporaryDirectory(prefix='mountbridge-format-auth-test-') as folder:
+        root = pathlib.Path(folder)
+        img = root / 'fixture-auth.sparseimage'
+        auth_parent = root / 'run'
+        auth_parent.mkdir(mode=0o755)
+        auth_dir = auth_parent / 'format-auth'
+        device = None
+        try:
+            run_cmd(['/usr/bin/hdiutil', 'create', '-size', '64m', '-type', 'SPARSE', '-fs', 'HFS+', '-volname', 'KeepMe', str(img)])
+            device = attach_raw(img)
+            info = plistlib.loads(subprocess.check_output(['/usr/sbin/diskutil', 'info', '-plist', f'/dev/{device}']))
+            size = str(info['TotalSize'])
+            media_name = info.get('IORegistryEntryName') or info.get('MediaName', '')
+            session = get_media_session(device)
+            uid = str(os.getuid())
+            env = dict(
+                PATH='/usr/bin:/bin:/usr/sbin:/sbin',
+                LANG='en_US.UTF-8',
+                MOUNTBRIDGE_FORMAT_ALLOW_TEST_IMAGE='1',
+                MOUNTBRIDGE_FORMAT_AUTH_DIR=str(auth_dir),
+            )
+            bad = run_cmd(
+                ['/bin/bash', str(SCRIPT), '--authorize-helper', uid, device, 'AuthTest', 'GPT', size, media_name, '999999999999'],
+                env=env,
+                check=False,
+            )
+            assert bad.returncode != 0 and 'session changed' in bad.stderr, bad.stderr
+            res = run_cmd(
+                ['/bin/bash', str(SCRIPT), '--authorize-helper', uid, device, 'AuthTest', 'GPT', size, media_name, session],
+                env=env,
+                check=True,
+            )
+            m = re.search(r'MOUNTBRIDGE_FORMAT_AUTH token=([0-9a-f]{64})\b', res.stdout)
+            assert m, f'missing format auth token in output:\n{res.stdout}\n{res.stderr}'
+            token = m.group(1)
+            ticket_path = auth_dir / f'token-{token}.json'
+            assert ticket_path.is_file(), f'missing ticket file {ticket_path}'
+            assert (os.stat(auth_dir).st_mode & 0o777) == 0o700
+            assert (os.stat(ticket_path).st_mode & 0o777) == 0o600
+            ticket = json.loads(ticket_path.read_text())
+            assert ticket['token'] == token
+            assert ticket['uid'] == int(uid)
+            assert ticket['whole'] == device
+            assert ticket['label'] == 'AuthTest'
+            assert ticket['scheme'] == 'GPT'
+            assert ticket['size'] == int(size)
+            assert ticket['mediaName'] == media_name
+            assert ticket['mediaSession'] == session
+            assert ticket['expiresAt'] - ticket['issuedAt'] == 60
+            # Verify original HFS+ partition table was completely untouched.
+            after_info = plistlib.loads(subprocess.check_output(['/usr/sbin/diskutil', 'info', '-plist', f'/dev/{device}']))
+            assert after_info.get('Content') == info.get('Content')
+            print('PASS: format-disk.sh --authorize-helper creates 0600 single-use JSON ticket without touching disk')
+        finally:
+            if device is not None:
+                subprocess.run(['/usr/bin/hdiutil', 'detach', f'/dev/{device}'], check=False, capture_output=True)
+
+
 def main():
     assert SCRIPT.is_file(), f'missing {SCRIPT}'
     assert MKNTFS.is_file(), f'missing {MKNTFS}'
     assert PREFLIGHT.is_file(), f'missing {PREFLIGHT}'
+    # 0. Single-use helper authorization ticket generation
+    exercise_authorize_helper()
     # 1. GPT + standard ASCII label
     exercise_scheme('GPT', 'MountBridgeData')
     # 2. GPT + long UTF-8 Cyrillic label (>11 chars, proves staging label works!)

@@ -65,7 +65,7 @@ fi
 
 start() { if [ -n "$launch" ]; then exec "$launch" "$@"; fi; exec "$@"; }
 
-case ",$4," in *,ro,*) start "$real" "$@";; esac
+case ",$4," in *,ro,*|*,rdonly,*) start "$real" "$@";; esac
 if [ -n "$MOUNTBRIDGE_NO_CACHE" ]; then start "$real" "$@"; fi
 
 cache_mode="safe"
@@ -73,7 +73,13 @@ if [ "$MB_CACHE_MODE" = "fast" ]; then
   cache_mode="fast"
 fi
 
-if [ -f "$cache" ] && [ ! -L "$cache" ]; then
+if [ "$real" = "$here/mb-nfs" ]; then
+  # mb-nfs links mbcache directly (-DMBCACHE_DIRECT_LINK) so Hardened Runtime never strips caching.
+  if [ -n "$launch" ]; then
+    exec "$launch" --env MB_CACHE_DEVICE="$1" --env MB_CACHE_MODE="$cache_mode" "$real" "$@"
+  fi
+  MB_CACHE_DEVICE="$1" MB_CACHE_MODE="$cache_mode" exec "$real" "$@"
+elif [ -f "$cache" ] && [ ! -L "$cache" ]; then
   if [ -n "$launch" ]; then
     exec "$launch" --env DYLD_INSERT_LIBRARIES="$cache" --env MB_CACHE_DEVICE="$1" --env MB_CACHE_MODE="$cache_mode" "$real" "$@"
   fi

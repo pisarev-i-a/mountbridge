@@ -198,7 +198,7 @@ private func makeShowcaseModel() -> Model {
                     preview.ntfsStatus = L("ntfs.service.setup_required", "NTFS setup required")
                     renderRetinaPNG(
                         OnboardingView(model: preview, initialStep: step, previewSnapshot: state),
-                        size: NSSize(width: 600, height: 540), appearance: NSAppearance(named: .aqua)!,
+                        size: NSSize(width: 600, height: step == 2 ? 645 : 540), appearance: NSAppearance(named: .aqua)!,
                         scale: 2, to: output.appendingPathComponent("setup-\(language.rawValue)-\(step + 1).png").path
                     )
                 }
@@ -307,14 +307,14 @@ private func makeShowcaseModel() -> Model {
             )
             renderRetinaPNG(
                 SettingsView(model: showcaseModel, initialTab: .ejection, showCloseButton: false),
-                size: NSSize(width: 600, height: 560),
+                size: NSSize(width: 600, height: 600),
                 appearance: NSAppearance(named: .darkAqua)!,
                 scale: 2,
                 to: outDir.appendingPathComponent("settings-dark.png").path
             )
             renderRetinaPNG(
                 SettingsView(model: showcaseModel, initialTab: .ejection, showCloseButton: false),
-                size: NSSize(width: 600, height: 560),
+                size: NSSize(width: 600, height: 600),
                 appearance: NSAppearance(named: .aqua)!,
                 scale: 2,
                 to: outDir.appendingPathComponent("settings-light.png").path
@@ -331,6 +331,13 @@ private func makeShowcaseModel() -> Model {
                 appearance: NSAppearance(named: .darkAqua)!,
                 scale: 2,
                 to: outDir.appendingPathComponent("onboarding-dark.png").path
+            )
+            renderRetinaPNG(
+                OnboardingView(model: showcaseModel, initialStep: 0, previewSnapshot: readyEnv),
+                size: NSSize(width: 600, height: 540),
+                appearance: NSAppearance(named: .aqua)!,
+                scale: 2,
+                to: outDir.appendingPathComponent("onboarding-light.png").path
             )
             renderRetinaPNG(
                 HelpView(model: showcaseModel, initialTab: .guide, showCloseButton: false),
@@ -378,7 +385,8 @@ private func makeShowcaseModel() -> Model {
             precondition(stalled.mounted && stalled.accessKnown && !stalled.readOnly)
             precondition(stalled.accessLabel == "No Response" && stalled.connectionAdvice != nil)
             precondition(AppDelegate.menuDriveSubtitle(stalled).contains(stalled.accessLabel))
-            precondition(overview(stalled, info: [:]).title.contains(stalled.accessLabel))
+            let stalledOverview = overview(stalled, info: [:])
+            precondition(stalledOverview.kind == .uncertain && stalledOverview.title.contains(stalled.accessLabel))
             precondition(writableAgain([stalled.identity: "test"], volumes: [stalled]).isEmpty)
             precondition(feedback.maintenancePresentation(stalled).button == "Drive Diagnostics…")
             feedback.setLanguage(.ru)
@@ -1441,6 +1449,25 @@ private func makeShowcaseModel() -> Model {
         precondition(executableOnVolume("/Volumes/HDD1/Game/python3", mounts: ["/Volumes/HDD1"]))
         precondition(!executableOnVolume("/Volumes/HDD10/Game/python3", mounts: ["/Volumes/HDD1"]))
         precondition(!executableOnVolume("/usr/bin/python3", mounts: ["/Volumes/HDD1"]))
+
+        // 10. Lexical drop-target matching (must never stat stalled /Volumes/MountBridge-* paths)
+        do {
+            let syntheticNFS = Volume([
+                "DeviceIdentifier": "disk9s1",
+                "VolumeName": "ArchiveNTFS",
+                "FilesystemType": "nfs",
+                "MountPoint": "/Volumes/MountBridge-deadbeef-0000",
+                "Internal": false,
+                "WritableVolume": true,
+                "MountAccessKnown": true,
+            ], whole: "disk9")
+            let exactMatch = Model.volumeForDroppedURL(URL(fileURLWithPath: "/Volumes/MountBridge-deadbeef-0000"), volumes: [syntheticNFS])
+            let childMatch = Model.volumeForDroppedURL(URL(fileURLWithPath: "/Volumes/MountBridge-deadbeef-0000/Photos/pic.jpg"), volumes: [syntheticNFS])
+            let prefixMiss = Model.volumeForDroppedURL(URL(fileURLWithPath: "/Volumes/MountBridge-deadbeef-00002/other"), volumes: [syntheticNFS])
+            precondition(exactMatch?.id == "disk9s1", "exact lexical drop on /Volumes/MountBridge-* must match")
+            precondition(childMatch?.id == "disk9s1", "child path lexical drop must match volume")
+            precondition(prefixMiss == nil, "sibling prefix path must not falsely match volume")
+        }
 
         print("PASS: UI render, EN/RU localization, per-disk busy locking, Onboarding, Settings, Eject All & reconnect checks")
     }

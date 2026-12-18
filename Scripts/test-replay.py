@@ -491,6 +491,35 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-replay-', dir=ROOT / '.buil
     check(r.returncode == 0 and um_mode == 0o644,
           f'replay-<dev>.lock is explicitly 0644 even under umask 0077 (got {oct(um_mode)})')
 
+    # 10c. Interrupted replay followed by Windows chkdsk / clean mount + extraneous writes:
+    #      ntfs-preflight must run strict ntfs-undo (no --resume) and refuse to overwrite Windows data (exit 28).
+    win_img = case('windows-clean-after-interrupt')  # clean NTFS volume
+    win_fp = boot_fp(win_img)
+    win_run = win_img.parent / 'run'
+    win_db = win_img.parent / 'db'
+    win_run.mkdir(mode=0o755)
+    win_db.mkdir(mode=0o700)
+    win_j = win_db / f'undo-{win_fp}-win.dpundo'
+    win_off = 10 * 1024 * 1024
+    with win_img.open('r+b') as img_f, win_j.open('wb') as jf:
+        hdr = f'{win_img}\x00FP={win_fp}'.encode()
+        jf.write(b'MBUNDO1\n' + struct.pack('<I', len(hdr)) + hdr)
+        img_f.seek(win_off)
+        bef = img_f.read(512)
+        aft = bytes((b ^ 0x55) for b in bef)
+        jf.write(b'MBREC1\n\x00' + struct.pack('<qI', win_off, 512) + bef + aft)
+        # Simulate Windows writing unrelated bytes (neither before nor after) on the clean volume.
+        ext = bytes((b ^ 0xAA) for b in bef)
+        img_f.seek(win_off)
+        img_f.write(ext)
+    (win_db / f'replay-{win_fp}.json').write_text(
+        json.dumps({'state': 'running', 'undo': str(win_j), 'fp': win_fp}) + '\n'
+    )
+    win_before = sha(win_img)
+    code, _, err = preflight(win_img, state=win_run, db=win_db)
+    check(code == 28 and sha(win_img) == win_before,
+          f'clean volume modified externally after interrupted replay refuses --resume overwrite (exit {code}): {err.strip()}')
+
     # 11. The production /dev path, through an attached test image.
     image = case('device', ('restart', 1, 1, 'dirty'))
     before = sha(image)

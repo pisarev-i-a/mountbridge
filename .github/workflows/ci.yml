@@ -141,8 +141,30 @@ jobs:
         run: |
           python3 Scripts/test-format-image.py
           python3 Scripts/test-image.py
+          python3 Scripts/test-da-unmount.py
           python3 Scripts/test-maintenance-image.py
           python3 Scripts/test-backup-archive.py
+
+      - name: Run offscreen SwiftUI regression tests
+        run: |
+          set -euo pipefail
+          HOST_ARCH=$(uname -m)
+          APP_SOURCES=(
+            Sources/Localization.swift Sources/Core.swift Sources/Ejection.swift
+            Sources/NTFS.swift Sources/Recovery.swift Sources/Maintenance.swift
+            Sources/Rescue.swift Sources/Format.swift Sources/NTFSHandoff.swift
+            Sources/BlockerRelease.swift Sources/OnboardingUI.swift Sources/SettingsUI.swift
+            Sources/HelpUI.swift Sources/App.swift Sources/MaintenanceUI.swift
+            Sources/FormatUI.swift
+          )
+          for suite in UITests FormatUITests MaintenanceUITests; do
+            /usr/bin/swiftc -warnings-as-errors -parse-as-library -D UI_TEST \
+              -target "${HOST_ARCH}-apple-macosx14.0" \
+              "${APP_SOURCES[@]}" "Tests/${suite}.swift" \
+              -framework Security -framework ServiceManagement -framework UserNotifications \
+              -o ".build/${suite}"
+            ".build/${suite}"
+          done
 
       - name: Build & test native NTFS reader (when FSKit SDK is available)
         run: |

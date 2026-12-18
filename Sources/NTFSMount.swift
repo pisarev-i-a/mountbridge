@@ -889,6 +889,12 @@ func mountNTFS(
         )
     }
 
+    permissionDeniedLock.lock()
+    if permissionDeniedVolume?.identity == current.identity {
+        permissionDeniedVolume = nil
+    }
+    permissionDeniedLock.unlock()
+
     guard let checked = refreshed(), canRelease(checked), destinationIsFree(checked) else {
         return Reply(ok: false, message: L("ntfs.mount.changed_during_check", "Drive changed during NTFS safety check."))
     }
@@ -1005,7 +1011,7 @@ private func handleFormatInHelper(_ request: Request) -> Reply {
         if err == EPERM || err == EACCES {
             return Reply(
                 ok: false,
-                message: "MOUNTBRIDGE_FORMAT_FDA_REQUIRED: " + ntfsPermissionMessage,
+                message: "MOUNTBRIDGE_FORMAT_HELPER_FDA_REQUIRED: " + ntfsPermissionMessage,
                 protocolVersion: ntfsProtocolVersion,
                 permissionRequired: true,
                 code: ReplyCode.permissionRequired
@@ -1477,21 +1483,47 @@ private func handleLocalized(_ request: Request, _ peer: VerifiedPeer) -> Reply 
 
         if let denied {
             if let current = sameVolume(denied), validNTFSTarget(current) {
+                var accessConfirmed = false
+                var accessDenied = false
                 let fd = Darwin.open("/dev/" + current.id, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
-                if fd < 0 {
+                if fd >= 0 {
+                    close(fd)
+                    accessConfirmed = true
+                } else {
                     let err = errno
                     if err == EPERM || err == EACCES {
-                        return Reply(
-                            ok: false,
-                            message: ntfsPermissionMessage,
-                            protocolVersion: ntfsProtocolVersion,
-                            permissionRequired: true,
-                            code: ReplyCode.permissionRequired,
-                            backendKind: detectedNTFSBackendKind()
-                        )
+                        accessDenied = true
+                    } else if err == EBUSY {
+                        // A read-only macOS mount holds the partition busy after fallback.
+                        // Probe the parent whole-disk node and TCC database so EBUSY never
+                        // falsely clears an active Full Disk Access denial.
+                        let wholeFD = Darwin.open("/dev/" + current.whole, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
+                        if wholeFD >= 0 {
+                            close(wholeFD)
+                            accessConfirmed = true
+                        } else {
+                            let wholeErr = errno
+                            if wholeErr == EPERM || wholeErr == EACCES {
+                                accessDenied = true
+                            } else if helperHasFullDiskAccess() {
+                                accessConfirmed = true
+                            } else {
+                                accessDenied = true
+                            }
+                        }
                     }
-                } else {
-                    close(fd)
+                }
+                if accessDenied {
+                    return Reply(
+                        ok: false,
+                        message: ntfsPermissionMessage,
+                        protocolVersion: ntfsProtocolVersion,
+                        permissionRequired: true,
+                        code: ReplyCode.permissionRequired,
+                        backendKind: detectedNTFSBackendKind()
+                    )
+                }
+                if accessConfirmed {
                     permissionDeniedLock.lock()
                     permissionDeniedVolume = nil
                     permissionDeniedLock.unlock()
@@ -1532,17 +1564,30 @@ private func handleLocalized(_ request: Request, _ peer: VerifiedPeer) -> Reply 
     }
 
     if request.action == "format" {
-        guard peer.isDeveloperIDSigned else {
-            return Reply(
-                ok: false,
-                message: L(
-                    "format.helper.devid_required",
-                    "Administrator authorization is required to format a drive as NTFS."
-                ),
-                protocolVersion: ntfsProtocolVersion,
-                notStarted: true,
-                code: ReplyCode.notStarted
-            )
+        if !peer.isDeveloperIDSigned {
+            guard let token = request.formatAuthToken else {
+                return Reply(
+                    ok: false,
+                    message: L(
+                        "format.helper.devid_required",
+                        "Administrator authorization is required to format a drive as NTFS."
+                    ),
+                    protocolVersion: ntfsProtocolVersion,
+                    notStarted: true,
+                    code: ReplyCode.notStarted
+                )
+            }
+            guard consumeFormatAuthorizationTicket(token: token, request: request, peerUID: peer.uid) else {
+                return Reply(
+                    ok: false,
+                    message: L(
+                        "format.helper.auth_invalid",
+                        "Administrator authorization expired or did not match the selected drive. Please try again."
+                    ),
+                    protocolVersion: ntfsProtocolVersion,
+                    code: ReplyCode.permissionRequired
+                )
+            }
         }
         guard validWholeDisk(request.device) else {
             return Reply(
@@ -1586,7 +1631,9 @@ private func handleLocalized(_ request: Request, _ peer: VerifiedPeer) -> Reply 
             return unmountLocalNTFS(volume, timeoutSeconds: request.unmountTimeout)
         }
         if whole["WritableMedia"] as? Bool != true {
-            return mountNative(volume, readOnly: true)
+            var roReply = mountNative(volume, readOnly: true)
+            if roReply.ok { roReply.code = ReplyCode.readOnlyFallback }
+            return roReply
         }
 
         // Refuse unsupported builds before touching an already usable macOS mount.

@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Indonesian Localization (Bahasa Indonesia) */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Universal)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Komponen pemformatan NTFS bawaan tidak ditemukan. Instal ulang MountBridge.";
 "format.error.scheme_unsupported" = "Skema partisi %@ tidak didukung untuk format atau kapasitas drive yang dipilih.";
 "format.error.unmount_failed" = "Tidak dapat melepas \"%@\" dengan aman sebelum pemformatan: %@";
+"format.helper.auth_invalid" = "Otorisasi administrator kedaluwarsa atau tidak cocok dengan drive yang dipilih. Silakan coba lagi.";
 "format.helper.devid_required" = "Otorisasi administrator diperlukan untuk memformat drive sebagai NTFS.";
 "format.helper.invalid_args" = "Parameter pemformatan NTFS tidak valid.";
 "format.helper.mkntfs_missing" = "Komponen pemformatan NTFS hilang atau rusak di layanan NTFS. Instal ulang layanan NTFS.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Melepas \"%@\" dengan aman melalui layanan NTFS…";
 "format.result.cancelled" = "Pemformatan dibatalkan. Drive tidak diubah.";
 "format.result.failed" = "Pemformatan gagal: %@";
-"format.result.fda_required" = "macOS menolak akses disk langsung untuk pemformatan NTFS. Aktifkan Akses Disk Penuh untuk MountBridge (atau layanan MountBridge NTFS) di Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh, lalu coba lagi.";
+"format.result.fda_required" = "macOS menolak akses disk langsung untuk pemformatan NTFS. Siapkan layanan MountBridge NTFS dan aktifkan Akses Disk Penuh untuk MountBridge NTFS (atau MountBridge) di Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh, lalu coba lagi.";
+"format.result.fda_required_service" = "macOS menolak akses layanan MountBridge NTFS ke drive untuk pemformatan. Buka Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh, klik “+”, pilih MountBridge NTFS.app (gunakan Shift+Cmd+G atau Salin Jalur), aktifkan, lalu coba lagi.";
 "format.result.native_ok" = "Drive \"%@\" (%@) diformat sebagai %@ (%@).";
 "format.result.ntfs_ok" = "Drive \"%@\" (%@) diformat sebagai NTFS (%@) dan lolos verifikasi keamanan.";
 "format.result.unconfirmed_part" = "Pemformatan NTFS selesai tanpa mengonfirmasi partisi baru. Periksa log dan daftar drive.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Status aman belum dikonfirmasi. Segarkan daftar drive.";
 "maintenance.changed_after.title" = "Drive berubah setelah operasi";
 "maintenance.error.create_log" = "Tidak dapat membuat log operasi.";
+"maintenance.legacy.detail" = "Terjadi konflik koneksi. Belum ada kesalahan NTFS yang terkonfirmasi.";
+"maintenance.legacy.rec" = "Tutup file yang terbuka dan keluarkan disk dengan aman melalui DiskPilot. Jika DiskPilot sudah dihapus, simpan pekerjaan Anda dan mulai ulang Mac. Lalu segarkan daftar drive.";
+"maintenance.legacy.title" = "Koneksi DiskPilot memblokir volume ini";
 "maintenance.locked.detail" = "Diperlukan kata sandi atau kunci pemulihan terlebih dahulu.";
 "maintenance.locked.rec" = "Buka kunci volume di Utilitas Disk. MountBridge tidak pernah menyimpan kata sandi Anda.";
 "maintenance.locked.title" = "Volume terkunci";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "File terhapus, drive tidak terbaca, atau terdengar bunyi klik?";
 "maintenance_ui.disclosure_data_loss_body" = "Jangan tulis data baru ke drive yang bermasalah atau jalankan perbaikan sebelum mencadangkan file penting. Penyelamatan file hanya menyalin file yang dapat dibaca; tidak dapat memulihkan file terhapus atau sektor rusak. Untuk kerusakan perangkat keras fisik, hubungi spesialis pemulihan data. Pemformatan bukan pemulihan.";
 "maintenance_ui.disk_busy" = "Operasi lain sedang berjalan di drive ini; pemeriksaan tidak tersedia sementara.";
+"maintenance_ui.drive_diagnostics" = "Diagnostik drive";
 "maintenance_ui.open_repair_log" = "Buka Laporan Perbaikan";
 "maintenance_ui.open_saved_files" = "Buka File Tersimpan & Laporan";
 "maintenance_ui.open_verify_log" = "Buka Laporan Verifikasi";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows tidak menyelesaikan penulisan ke drive ini dengan bersih. MountBridge memutar ulang entri jurnal NTFS yang tertunda (blok diperbarui: %lld) dan memverifikasi volume. Cadangan pemulihan untuk pembatalan telah disimpan.";
 "ntfs.journal.progress" = "Membersihkan jurnal NTFS… Melanjutkan otomatis.";
 "ntfs.journal.progress_detail" = "Membersihkan jurnal NTFS… %@";
+"ntfs.legacy.conflict" = "DiskPilot masih memiliki koneksi ke volume ini. Tutup file yang terbuka dan keluarkan disk dengan aman melalui DiskPilot. Jika DiskPilot sudah dihapus, simpan pekerjaan Anda dan mulai ulang Mac. Lalu segarkan daftar drive.";
 "ntfs.mount.already_rw" = "Volume NTFS ini sudah terpasang dalam mode Baca & Tulis.";
 "ntfs.mount.changed_before_mount" = "Status drive berubah sebelum memasang NTFS.";
 "ntfs.mount.changed_during_check" = "Drive berubah selama pemeriksaan keamanan NTFS.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nDriver NTFS masih berjalan; pemasangan ulang dijeda.";
 "ntfs.mount.invalid_target" = "NTFS: drive berubah atau tidak memenuhi syarat untuk akses tulis.";
 "ntfs.mount.no_token" = "Tidak dapat memverifikasi pengenal pemasangan NTFS yang aman.";
-"ntfs.legacy.conflict" = "DiskPilot masih memiliki koneksi ke volume ini. Tutup file yang terbuka dan keluarkan disk dengan aman melalui DiskPilot. Jika DiskPilot sudah dihapus, simpan pekerjaan Anda dan mulai ulang Mac. Lalu segarkan daftar drive.";
 "ntfs.mount.path_busy" = "Jalur pemasangan NTFS sudah digunakan; tidak ada yang ditimpa.";
 "ntfs.mount.preflight_blocked" = "Akses tulis NTFS diblokir oleh pemeriksaan keamanan. %@";
 "ntfs.mount.prepare_failed" = "Tidak dapat menyiapkan folder pemasangan NTFS.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "Layanan latar belakang menangani pemasangan NTFS, pemulihan jurnal, dan pemformatan disk dengan aman tanpa permintaan kata sandi berulang.";
 "onboarding.step2.title" = "Layanan Latar Belakang";
 "onboarding.step2.update_btn" = "Perbarui Layanan NTFS…";
-"onboarding.step3.inst1" = "1. Klik \"Tampilkan Layanan\" untuk menemukan MountBridge NTFS.app di Finder.";
-"onboarding.step3.inst2" = "2. Klik \"Buka Akses Disk Penuh\" untuk membuka pengaturan Privasi & Keamanan.";
-"onboarding.step3.inst3" = "3. Seret ikon MountBridge NTFS.app ke daftar lalu nyalakan sakelarnya.";
+"onboarding.step3.inst1" = "1. Klik “Salin Jalur” (atau “Tampilkan Layanan”) untuk mendapatkan jalur MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. Klik “Buka Akses Disk Penuh”, lalu klik “+” di bagian bawah daftar.";
+"onboarding.step3.inst3" = "3. Tekan Shift+Cmd+G, tempel jalur, pilih MountBridge NTFS.app, lalu aktifkan sakelarnya.";
 "onboarding.step3.live_granted" = "Driver untuk menulis ke NTFS siap digunakan. Akses diperiksa secara terpisah untuk setiap volume.";
 "onboarding.step3.live_not_running" = "Mulai atau instal Layanan Latar Belakang pada Langkah 2 untuk memverifikasi Akses Disk Penuh.";
 "onboarding.step3.live_service_ready" = "Layanan latar belakang aktif. Berikan Akses Disk Penuh di bawah agar macOS mengizinkan akses langsung ke drive eksternal.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Perlu perhatian";
 "ui.a11y.storage_usage" = "Penggunaan penyimpanan";
 "ui.a11y.storage_value" = "%@ kosong dari %@, %d%% terpakai";
+"ui.access.not_responding" = "Tidak merespons";
 "ui.app.tagline" = "Drive Eksternal & NTFS Aman untuk macOS";
 "ui.badge.hardware_risk" = "Risiko Perangkat Keras";
 "ui.badge.needs_repair" = "Perlu Perbaikan";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Disalin";
 "ui.button.copy_diagnostics" = "Salin Diagnostik";
 "ui.button.copy_log" = "Salin Log";
+"ui.button.copy_path" = "Salin Jalur";
 "ui.button.disable" = "Nonaktifkan";
 "ui.button.disk_utility" = "Utilitas Disk";
 "ui.button.dismiss" = "Tutup";
 "ui.button.done" = "Selesai";
+"ui.button.drive_diagnostics" = "Diagnostik drive…";
 "ui.button.eject" = "Keluarkan Drive";
 "ui.button.eject_all" = "Keluarkan Semua";
 "ui.button.ejecting" = "Mengeluarkan…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Memasang \"%@\"…";
 "ui.msg.ntfs_installer_missing" = "Penginstal layanan NTFS tidak ditemukan. Instal ulang MountBridge.";
 "ui.msg.ntfs_setting_up" = "Menyiapkan layanan NTFS. macOS mungkin meminta kata sandi administrator Anda…";
+"ui.msg.ntfs_setup_cancelled" = "Penyiapan layanan NTFS dibatalkan.";
 "ui.msg.ntfs_write_enabled" = "\"%@\": akses tulis NTFS diaktifkan.";
 "ui.msg.operation_in_progress" = "Tunggu operasi saat ini pada drive ini selesai.";
 "ui.msg.path_copied" = "Jalur mount disalin ke papan klip.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Aman untuk Dicabut";
 "ui.notif.format_fail.title" = "Pemformatan Gagal";
 "ui.notif.format_ok.title" = "Drive Diformat";
-"ui.ntfs_sheet.fda_hint" = "Buka Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh, seret MountBridge NTFS ke daftar, lalu aktifkan. Lalu segarkan daftar drive di MountBridge dan pilih “Aktifkan Tulis”.";
+"ui.ntfs.auto_mode" = "Pemasangan NTFS otomatis";
+"ui.ntfs.manual" = "Manual";
+"ui.ntfs.no_response" = "macOS tidak menerima tanggapan dari volume ini. Jeda transfer dan simpan dokumen yang terbuka di Mac Anda.";
+"ui.ntfs.this_session" = "Hanya untuk sesi ini";
+"ui.ntfs.unmount" = "Lepas volume";
+"ui.ntfs_sheet.fda_hint" = "Buka Pengaturan Sistem → Privasi & Keamanan → Akses Disk Penuh, klik “+”, pilih MountBridge NTFS.app (gunakan Shift+Cmd+G atau Salin Jalur), lalu aktifkan. Kemudian segarkan daftar drive dan pilih “Aktifkan Tulis”.";
 "ui.ntfs_sheet.overview" = "Akses tulis aktif otomatis setelah drive lolos pemeriksaan keamanan dan menampilkan \"Baca & Tulis\". Sebelum mengaktifkan penulisan, MountBridge memverifikasi kesehatan volume tanpa mengubah file Anda.";
 "ui.ntfs_sheet.safety" = "MountBridge memeriksa kebersihan volume, jurnal Windows tertunda, dan status hibernasi. Sesi Windows yang terputus dipulihkan dengan dukungan pemulihan balik, sementara drive yang dihibernasi atau ditandai chkdsk tetap hanya baca.";
 "ui.ntfs_sheet.subtitle" = "Membaca, menulis, dan memformat drive Windows NTFS dengan aman";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Format tidak dikenali";
 "volume.linux_driver_needed" = "Linux · perlu driver";
 "volume.no_data_partitions" = "Tidak ada partisi data";
-"ui.ntfs.auto_mode" = "Pemasangan NTFS otomatis";
-"ui.ntfs.this_session" = "Hanya untuk sesi ini";
-"ui.ntfs.manual" = "Manual";
-"ui.ntfs.unmount" = "Lepas volume";
-"maintenance.legacy.title" = "Koneksi DiskPilot memblokir volume ini";
-"maintenance.legacy.detail" = "Terjadi konflik koneksi. Belum ada kesalahan NTFS yang terkonfirmasi.";
-"maintenance.legacy.rec" = "Tutup file yang terbuka dan keluarkan disk dengan aman melalui DiskPilot. Jika DiskPilot sudah dihapus, simpan pekerjaan Anda dan mulai ulang Mac. Lalu segarkan daftar drive.";
-"ui.button.drive_diagnostics" = "Diagnostik drive…";
-"maintenance_ui.drive_diagnostics" = "Diagnostik drive";
-"ui.access.not_responding" = "Tidak merespons";
-"ui.ntfs.no_response" = "macOS tidak menerima tanggapan dari volume ini. Jeda transfer dan simpan dokumen yang terbuka di Mac Anda.";

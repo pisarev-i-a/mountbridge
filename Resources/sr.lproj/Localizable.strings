@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Serbian Localization (Српски) */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Универзално)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Уграђене компоненте за NTFS форматирање нису пронађене. Поново инсталирајте MountBridge.";
 "format.error.scheme_unsupported" = "Шема партиција %@ није подржана за изабрани формат или величину диска.";
 "format.error.unmount_failed" = "Није могуће безбедно демонтирати „%@“ пре форматирања: %@";
+"format.helper.auth_invalid" = "Администраторско овлашћење је истекло или не одговара изабраном диску. Покушајте поново.";
 "format.helper.devid_required" = "Потребно је овлашћење администратора за форматирање диска као NTFS.";
 "format.helper.invalid_args" = "Неважећи параметри за NTFS форматирање.";
 "format.helper.mkntfs_missing" = "Компонента за NTFS форматирање недостаје или је оштећена у NTFS услузи. Поново инсталирајте NTFS услугу.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Безбедно демонтирање волумена „%@“ путем NTFS услуге…";
 "format.result.cancelled" = "Форматирање је отказано. Диск није измењен.";
 "format.result.failed" = "Форматирање није успело: %@";
-"format.result.fda_required" = "macOS је одбио директан приступ диску за NTFS форматирање. Омогућите Пун приступ диску за MountBridge (или услугу MountBridge NTFS) у Системска подешавања → Приватност и безбедност → Пун приступ диску, затим покушајте поново.";
+"format.result.fda_required" = "macOS је одбио директан приступ диску за NTFS форматирање. Подесите услугу MountBridge NTFS и укључите Потпуни приступ диску за MountBridge NTFS (или MountBridge) у Системска подешавања → Приватност и безбедност → Потпуни приступ диску, па покушајте поново.";
+"format.result.fda_required_service" = "macOS је одбио услузи MountBridge NTFS приступ диску за форматирање. Отворите Системска подешавања → Приватност и безбедност → Потпуни приступ диску, кликните „+“, изаберите MountBridge NTFS.app (помоћу Shift+Cmd+G или Копирај путању), укључите је и покушајте поново.";
 "format.result.native_ok" = "Диск „%@“ (%@) форматиран је као %@ (%@).";
 "format.result.ntfs_ok" = "Диск „%@“ (%@) форматиран је као NTFS (%@) и прошао је безбедносну проверу.";
 "format.result.unconfirmed_part" = "NTFS форматирање је завршено без потврде нове партиције. Проверите дневник и листу дискова.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Безбедно стање није потврђено. Освежите листу дискова.";
 "maintenance.changed_after.title" = "Диск се променио након операције";
 "maintenance.error.create_log" = "Креирање дневника операције није успело.";
+"maintenance.legacy.detail" = "Дошло је до сукоба веза. Нису потврђене грешке у NTFS-у.";
+"maintenance.legacy.rec" = "Затворите отворене датотеке и безбедно избаците диск у апликацији DiskPilot. Ако сте уклонили DiskPilot, сачувајте рад и поново покрените Mac. Затим освежите листу дискова.";
+"maintenance.legacy.title" = "Веза са апликацијом DiskPilot блокира овај волумен";
 "maintenance.locked.detail" = "Прво је потребна лозинка или кључ за опоравак.";
 "maintenance.locked.rec" = "Откључајте волумен у Услужном програму диска. MountBridge никада не чува вашу лозинку.";
 "maintenance.locked.title" = "Волумен је закључан";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Обрисане датотеке, нечитљив диск или звуци шкљоцања?";
 "maintenance_ui.disclosure_data_loss_body" = "Немојте писати нове податке на захваћени диск нити покретати поправку пре израде резервне копије важних датотека. Спасавање датотека копира само читљиве датотеке; не може опоравити обрисане датотеке или неисправне секторе. У случају физичког квара хардвера обратите се стручњаку за опоравак података. Форматирање није опоравак.";
 "maintenance_ui.disk_busy" = "На овом диску се тренутно извршава друга операција; провере су привремено недоступне.";
+"maintenance_ui.drive_diagnostics" = "Дијагностика диска";
 "maintenance_ui.open_repair_log" = "Отвори извештај о поправци";
 "maintenance_ui.open_saved_files" = "Отвори сачуване датотеке и извештај";
 "maintenance_ui.open_verify_log" = "Отвори извештај о провери";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows није уредно завршио писање на овај диск. MountBridge је поново репродуковао незавршене уносе NTFS дневника (ажурирани блокови: %lld) и проверио волумен. Сачувана је резервна копија за враћање.";
 "ntfs.journal.progress" = "Чишћење NTFS дневника… Аутоматски наставак.";
 "ntfs.journal.progress_detail" = "Чишћење NTFS дневника… %@";
+"ntfs.legacy.conflict" = "DiskPilot још има везу са овим волуменом. Затворите отворене датотеке и безбедно избаците диск у апликацији DiskPilot. Ако сте уклонили DiskPilot, сачувајте рад и поново покрените Mac. Затим освежите листу дискова.";
 "ntfs.mount.already_rw" = "Овај NTFS волумен је већ монтиран за читање и писање.";
 "ntfs.mount.changed_before_mount" = "Стање диска се променило пре NTFS монтирања.";
 "ntfs.mount.changed_during_check" = "Диск се променио током безбедносне провере NTFS-а.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nNTFS драјвер се још извршава; поновно монтирање је паузирано.";
 "ntfs.mount.invalid_target" = "NTFS: диск се променио или не испуњава услове за приступ за писање.";
 "ntfs.mount.no_token" = "Није могуће потврдити безбедан идентификатор NTFS монтирања.";
-"ntfs.legacy.conflict" = "DiskPilot још има везу са овим волуменом. Затворите отворене датотеке и безбедно избаците диск у апликацији DiskPilot. Ако сте уклонили DiskPilot, сачувајте рад и поново покрените Mac. Затим освежите листу дискова.";
 "ntfs.mount.path_busy" = "Путања за NTFS монтирање је већ у употреби; ништа није преписано.";
 "ntfs.mount.preflight_blocked" = "Безбедносна провера је блокирала приступ за NTFS писање. %@";
 "ntfs.mount.prepare_failed" = "Није могуће припремити фасциклу за NTFS монтирање.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "Позадинска услуга безбедно обрађује NTFS монтирање, опоравак дневника и форматирање диска без поновљених упита за лозинку.";
 "onboarding.step2.title" = "Позадинска услуга";
 "onboarding.step2.update_btn" = "Ажурирај NTFS услугу…";
-"onboarding.step3.inst1" = "1. Кликните на „Прикажи услугу“ да пронађете MountBridge NTFS.app у Finder-у.";
-"onboarding.step3.inst2" = "2. Кликните на „Отвори Пун приступ диску“ да бисте отворили подешавања Приватност и безбедност.";
-"onboarding.step3.inst3" = "3. Превуците иконицу MountBridge NTFS.app на листу и укључите њен прекидач.";
+"onboarding.step3.inst1" = "1. Кликните „Копирај путању“ (или „Прикажи услугу“) да добијете путању до MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. Кликните „Отвори Потпуни приступ диску“, а затим кликните „+“ на дну листе.";
+"onboarding.step3.inst3" = "3. Притисните Shift+Cmd+G, налепите путању, изаберите MountBridge NTFS.app и укључите прекидач.";
 "onboarding.step3.live_granted" = "Драјвер за писање на NTFS је спреман. Приступ се проверава засебно за сваки волумен.";
 "onboarding.step3.live_not_running" = "Покрените или инсталирајте Позадинску услугу у 2. кораку да бисте проверили Пун приступ диску.";
 "onboarding.step3.live_service_ready" = "Позадинска услуга је активна. Доделите Пун приступ диску испод како би macOS дозволио директан приступ спољним дисковима.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Потребна пажња";
 "ui.a11y.storage_usage" = "Искоришћеност складишта";
 "ui.a11y.storage_value" = "%@ слободно од %@, %d%% заузето";
+"ui.access.not_responding" = "Нема одговора";
 "ui.app.tagline" = "Спољни дискови и безбедни NTFS за macOS";
 "ui.badge.hardware_risk" = "Хардверски ризик";
 "ui.badge.needs_repair" = "Потребна поправка";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Копирано";
 "ui.button.copy_diagnostics" = "Копирај дијагностику";
 "ui.button.copy_log" = "Копирај дневник";
+"ui.button.copy_path" = "Копирај путању";
 "ui.button.disable" = "Онемогући";
 "ui.button.disk_utility" = "Услужни програм диска";
 "ui.button.dismiss" = "Одбаци";
 "ui.button.done" = "Готово";
+"ui.button.drive_diagnostics" = "Дијагностика…";
 "ui.button.eject" = "Избаци диск";
 "ui.button.eject_all" = "Избаци све";
 "ui.button.ejecting" = "Избацивање…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Монтирање „%@“…";
 "ui.msg.ntfs_installer_missing" = "Инсталациони програм NTFS услуге није пронађен. Поново инсталирајте MountBridge.";
 "ui.msg.ntfs_setting_up" = "Подешавање NTFS услуге. macOS може затражити администраторску лозинку…";
+"ui.msg.ntfs_setup_cancelled" = "Подешавање NTFS услуге је отказано.";
 "ui.msg.ntfs_write_enabled" = "„%@“: омогућен је приступ за NTFS писање.";
 "ui.msg.operation_in_progress" = "Сачекајте да се тренутна операција на овом диску заврши.";
 "ui.msg.path_copied" = "Putanja montiranja je kopirana u privremenu memoriju.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Безбедно за искључивање";
 "ui.notif.format_fail.title" = "Форматирање није успело";
 "ui.notif.format_ok.title" = "Диск је форматиран";
-"ui.ntfs_sheet.fda_hint" = "Отворите Системска подешавања → Приватност и безбедност → Пун приступ диску, превуците MountBridge NTFS на листу и омогућите га. Затим освежите списак дискова у апликацији MountBridge и изаберите „Омогући писање“.";
+"ui.ntfs.auto_mode" = "Аутоматско монтирање NTFS волумена";
+"ui.ntfs.manual" = "Ручно";
+"ui.ntfs.no_response" = "macOS није добио одговор од овог волумена. Паузирајте пренос датотека и сачувајте отворене документе на Mac рачунару.";
+"ui.ntfs.this_session" = "Само у овој сесији";
+"ui.ntfs.unmount" = "Демонтирај волумен";
+"ui.ntfs_sheet.fda_hint" = "Отворите Системска подешавања → Приватност и безбедност → Потпуни приступ диску, кликните „+“, изаберите MountBridge NTFS.app (помоћу Shift+Cmd+G или Копирај путању) и укључите је. Затим освежите листу и изаберите „Омогући писање“.";
 "ui.ntfs_sheet.overview" = "Приступ за писање аутоматски се укључује након што диск прође безбедносне провере и прикаже „Читање и писање“. Пре укључивања писања MountBridge проверава исправност волумена без измене ваших датотека.";
 "ui.ntfs_sheet.safety" = "MountBridge проверава исправност волумена, чекајуће Windows дневнике и стање хибернације. Прекинуте Windows сесије се опорављају уз подршку за опозив, док дискови у хибернацији или означени за chkdsk остају само за читање.";
 "ui.ntfs_sheet.subtitle" = "Безбедно читање, писање и форматирање за Windows NTFS дискове";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Непрепознат формат";
 "volume.linux_driver_needed" = "Linux · потребан драјвер";
 "volume.no_data_partitions" = "Нема партиција са подацима";
-"ui.ntfs.auto_mode" = "Аутоматско монтирање NTFS волумена";
-"ui.ntfs.this_session" = "Само у овој сесији";
-"ui.ntfs.manual" = "Ручно";
-"ui.ntfs.unmount" = "Демонтирај волумен";
-"maintenance.legacy.title" = "Веза са апликацијом DiskPilot блокира овај волумен";
-"maintenance.legacy.detail" = "Дошло је до сукоба веза. Нису потврђене грешке у NTFS-у.";
-"maintenance.legacy.rec" = "Затворите отворене датотеке и безбедно избаците диск у апликацији DiskPilot. Ако сте уклонили DiskPilot, сачувајте рад и поново покрените Mac. Затим освежите листу дискова.";
-"ui.button.drive_diagnostics" = "Дијагностика…";
-"maintenance_ui.drive_diagnostics" = "Дијагностика диска";
-"ui.access.not_responding" = "Нема одговора";
-"ui.ntfs.no_response" = "macOS није добио одговор од овог волумена. Паузирајте пренос датотека и сачувајте отворене документе на Mac рачунару.";

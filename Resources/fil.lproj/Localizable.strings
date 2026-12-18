@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Filipino Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Universal)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Hindi nahanap ang mga built-in na bahagi ng pag-format ng NTFS. I-install muli ang MountBridge.";
 "format.error.scheme_unsupported" = "Hindi sinusuportahan ang partition scheme na %@ para sa napiling format o laki ng drive.";
 "format.error.unmount_failed" = "Hindi ligtas na ma-unmount ang \"%@\" bago i-format: %@";
+"format.helper.auth_invalid" = "Nag-expire ang awtorisasyon ng administrator o hindi tugma sa napiling drive. Pakisubukan muli.";
 "format.helper.devid_required" = "Kailangan ng pahintulot ng administrator upang i-format ang isang drive bilang NTFS.";
 "format.helper.invalid_args" = "Hindi wastong mga parameter sa pag-format ng NTFS.";
 "format.helper.mkntfs_missing" = "Nawawala o sira ang bahagi sa pag-format ng NTFS sa serbisyo ng NTFS. I-install muli ang serbisyo ng NTFS.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Ligtas na ina-unmount ang “%@” sa pamamagitan ng serbisyo ng NTFS…";
 "format.result.cancelled" = "Kinansela ang pag-format. Hindi binago ang drive.";
 "format.result.failed" = "Nabigo ang pag-format: %@";
-"format.result.fda_required" = "Tinanggihan ng macOS ang direktang access sa disk para sa pag-format ng NTFS. I-enable ang Buong Access sa Disk para sa MountBridge (o sa serbisyo ng MountBridge NTFS) sa Mga Setting ng System → Privacy at Seguridad → Buong Access sa Disk, pagkatapos ay subukan muli.";
+"format.result.fda_required" = "Tinanggihan ng macOS ang direktang access sa disk para sa NTFS formatting. I-set up ang serbisyong MountBridge NTFS at i-enable ang Full Disk Access para sa MountBridge NTFS (o MountBridge) sa System Settings → Privacy & Security → Full Disk Access, at subukan muli.";
+"format.result.fda_required_service" = "Tinanggihan ng macOS ang access ng serbisyong MountBridge NTFS sa drive para sa pag-format. Buksan ang System Settings → Privacy & Security → Full Disk Access, i-click ang “+”, piliin ang MountBridge NTFS.app (gamitin ang Shift+Cmd+G o Kopyahin ang Path), i-enable ito, at subukan muli.";
 "format.result.native_ok" = "Na-format ang drive na \"%@\" (%@) bilang %@ (%@).";
 "format.result.ntfs_ok" = "Na-format ang drive na \"%@\" (%@) bilang NTFS (%@) at pumasa sa pagsusuri ng kaligtasan.";
 "format.result.unconfirmed_part" = "Natapos ang pag-format ng NTFS nang hindi nakumpirma ang bagong partition. Suriin ang log at listahan ng mga drive.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Hindi nakumpirma ang ligtas na estado. I-refresh ang listahan ng mga drive.";
 "maintenance.changed_after.title" = "Nagbago ang drive pagkatapos ng operasyon";
 "maintenance.error.create_log" = "Hindi magawa ang log ng operasyon.";
+"maintenance.legacy.detail" = "May salungatan sa mga koneksyon. Walang nakumpirmang error sa NTFS.";
+"maintenance.legacy.rec" = "Isara ang mga nakabukas na file at ligtas na i-eject ang disk sa DiskPilot. Kung naalis na ang DiskPilot, i-save ang trabaho mo at i-restart ang iyong Mac. Pagkatapos, i-refresh ang listahan ng mga drive.";
+"maintenance.legacy.title" = "Hinaharangan ng koneksyon ng DiskPilot ang volume na ito";
 "maintenance.locked.detail" = "Kailangan muna ng password o recovery key.";
 "maintenance.locked.rec" = "I-unlock ang volume sa Disk Utility. Hindi kailanman nagse-save ng password mo ang MountBridge.";
 "maintenance.locked.title" = "Naka-lock ang volume";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Mga naburang file, hindi mabasang drive, o mga tunog na pag-click?";
 "maintenance_ui.disclosure_data_loss_body" = "Huwag magsulat ng bagong data sa apektadong drive o magpatakbo ng pag-aayos bago i-backup ang mahahalagang file. Nababasang mga file lang ang kinokopya ng file rescue; hindi nito mare-recover ang mga naburang file o sirang sector. Para sa pisikal na pagkasira ng hardware, makipag-ugnayan sa espesyalista sa data recovery. Hindi recovery ang pag-format.";
 "maintenance_ui.disk_busy" = "May ibang operasyon na kasalukuyang tumatakbo sa drive na ito; pansamantalang hindi magagamit ang mga pagsusuri.";
+"maintenance_ui.drive_diagnostics" = "Pagsusuri ng drive";
 "maintenance_ui.open_repair_log" = "Buksan ang Ulat ng Pag-aayos";
 "maintenance_ui.open_saved_files" = "Buksan ang mga Na-save na File at Ulat";
 "maintenance_ui.open_verify_log" = "Buksan ang Ulat ng Pag-verify";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Hindi maayos na natapos ng Windows ang pagsulat sa drive na ito. Ni-replay ng MountBridge ang nakabinbing mga entry ng NTFS journal nito (mga na-update na block: %lld) at na-verify ang volume. Nag-save ng rollback recovery backup.";
 "ntfs.journal.progress" = "Nililinis ang NTFS journal… Awtomatikong magpapatuloy.";
 "ntfs.journal.progress_detail" = "Nililinis ang NTFS journal… %@";
+"ntfs.legacy.conflict" = "May koneksyon pa ang DiskPilot sa volume na ito. Isara ang mga nakabukas na file at ligtas na i-eject ang disk sa DiskPilot. Kung naalis na ang DiskPilot, i-save ang trabaho mo at i-restart ang iyong Mac. Pagkatapos, i-refresh ang listahan ng mga drive.";
 "ntfs.mount.already_rw" = "Naka-mount na ang NTFS volume na ito para sa pagbasa at pagsulat.";
 "ntfs.mount.changed_before_mount" = "Nagbago ang estado ng drive bago i-mount ang NTFS.";
 "ntfs.mount.changed_during_check" = "Nagbago ang drive habang ginagawa ang pagsusuri ng kaligtasan ng NTFS.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nTumatakbo pa rin ang NTFS driver; naka-pause ang muling pag-mount.";
 "ntfs.mount.invalid_target" = "NTFS: nagbago ang drive o hindi karapat-dapat sa write access.";
 "ntfs.mount.no_token" = "Hindi ma-verify ang ligtas na identifier ng NTFS mount.";
-"ntfs.legacy.conflict" = "May koneksyon pa ang DiskPilot sa volume na ito. Isara ang mga nakabukas na file at ligtas na i-eject ang disk sa DiskPilot. Kung naalis na ang DiskPilot, i-save ang trabaho mo at i-restart ang iyong Mac. Pagkatapos, i-refresh ang listahan ng mga drive.";
 "ntfs.mount.path_busy" = "Ginagamit na ang NTFS mount path; walang na-overwrite.";
 "ntfs.mount.preflight_blocked" = "Hinarang ng pagsusuri ng kaligtasan ang NTFS write access. %@";
 "ntfs.mount.prepare_failed" = "Hindi maihanda ang folder ng NTFS mount.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "Ligtas na pinangangasiwaan ng serbisyo sa background ang pag-mount ng NTFS, journal recovery, at pag-format ng disk nang walang paulit-ulit na paghingi ng password.";
 "onboarding.step2.title" = "Serbisyo sa Background";
 "onboarding.step2.update_btn" = "I-update ang Serbisyo ng NTFS…";
-"onboarding.step3.inst1" = "1. I-click ang \"Ipakita ang Serbisyo\" para mahanap ang MountBridge NTFS.app sa Finder.";
-"onboarding.step3.inst2" = "2. I-click ang “Buksan ang Buong Access sa Disk” upang buksan ang mga setting ng Privacy at Seguridad.";
-"onboarding.step3.inst3" = "3. I-drag ang icon ng MountBridge NTFS.app sa listahan at i-on ang switch nito.";
+"onboarding.step3.inst1" = "1. I-click ang “Kopyahin ang Path” (o “Ipakita ang Serbisyo”) upang makuha ang MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. I-click ang “Buksan ang Full Disk Access”, pagkatapos ay i-click ang “+” sa ibaba ng listahan.";
+"onboarding.step3.inst3" = "3. Pindutin ang Shift+Cmd+G, i-paste ang path, piliin ang MountBridge NTFS.app, at i-on ang switch nito.";
 "onboarding.step3.live_granted" = "Handa na ang NTFS write driver. Hiwalay na sinusuri ang access sa bawat volume.";
 "onboarding.step3.live_not_running" = "Simulan o i-install ang Serbisyo sa Background sa Hakbang 2 para ma-verify ang Buong Access sa Disk.";
 "onboarding.step3.live_service_ready" = "Aktibo ang serbisyo sa background. Magbigay ng Buong Access sa Disk sa ibaba upang payagan ng macOS ang direktang access sa mga external drive.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Kailangan ng atensyon";
 "ui.a11y.storage_usage" = "Paggamit ng storage";
 "ui.a11y.storage_value" = "%@ bakante sa %@, %d%% ang nagamit";
+"ui.access.not_responding" = "Walang tugon";
 "ui.app.tagline" = "Mga External Drive at Ligtas na NTFS para sa macOS";
 "ui.badge.hardware_risk" = "Panganib sa Hardware";
 "ui.badge.needs_repair" = "Kailangang Ayusin";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Nakopya";
 "ui.button.copy_diagnostics" = "Kopyahin ang Diagnostics";
 "ui.button.copy_log" = "Kopyahin ang Log";
+"ui.button.copy_path" = "Kopyahin ang Path";
 "ui.button.disable" = "I-disable";
 "ui.button.disk_utility" = "Disk Utility";
 "ui.button.dismiss" = "Isara";
 "ui.button.done" = "Tapos na";
+"ui.button.drive_diagnostics" = "Pagsusuri ng drive…";
 "ui.button.eject" = "I-eject ang Drive";
 "ui.button.eject_all" = "I-eject Lahat";
 "ui.button.ejecting" = "Nag-e-eject…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Mino-mount ang \"%@\"…";
 "ui.msg.ntfs_installer_missing" = "Hindi nahanap ang installer ng serbisyo ng NTFS. I-install muli ang MountBridge.";
 "ui.msg.ntfs_setting_up" = "Sine-setup ang serbisyo ng NTFS. Maaaring hingin ng macOS ang iyong password ng administrator…";
+"ui.msg.ntfs_setup_cancelled" = "Kinansela ang pag-set up ng serbisyong NTFS.";
 "ui.msg.ntfs_write_enabled" = "\"%@\": naka-enable ang access sa pagsulat ng NTFS.";
 "ui.msg.operation_in_progress" = "Hintaying matapos ang kasalukuyang operasyon sa drive na ito.";
 "ui.msg.path_copied" = "Nakopya ang mount path sa clipboard.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Ligtas nang Hugutin";
 "ui.notif.format_fail.title" = "Nabigo ang Pag-format";
 "ui.notif.format_ok.title" = "Na-format ang Drive";
-"ui.ntfs_sheet.fda_hint" = "Buksan ang Mga Setting ng System → Privacy at Seguridad → Buong Access sa Disk, i-drag ang MountBridge NTFS sa listahan, at i-enable ito. Pagkatapos, i-refresh ang listahan ng mga drive sa MountBridge at piliin ang “I-enable ang Pagsulat”.";
+"ui.ntfs.auto_mode" = "Awtomatikong pag-mount ng NTFS";
+"ui.ntfs.manual" = "Manu-mano";
+"ui.ntfs.no_response" = "Walang natanggap na tugon ang macOS mula sa volume na ito. I-pause ang mga paglilipat at i-save sa Mac ang mga bukas na dokumento.";
+"ui.ntfs.this_session" = "Sa session na ito lang";
+"ui.ntfs.unmount" = "I-unmount ang volume";
+"ui.ntfs_sheet.fda_hint" = "Buksan ang System Settings → Privacy & Security → Full Disk Access, i-click ang “+”, piliin ang MountBridge NTFS.app (gamitin ang Shift+Cmd+G o Kopyahin ang Path) at i-enable ito. Pagkatapos ay i-refresh ang listahan at piliin ang “I-enable ang Pagsulat”.";
 "ui.ntfs_sheet.overview" = "Awtomatikong nae-enable ang pagsulat kapag pumasa ang drive sa mga pagsusuri ng kaligtasan at nagpakita ng \"Basahin at Sulatan\". Bago i-enable ang pagsulat, vine-verify muna ng MountBridge ang kalusugan ng volume nang hindi binabago ang iyong mga file.";
 "ui.ntfs_sheet.safety" = "Sinusuri ng MountBridge ang kalinisan ng volume, nakabinbing Windows journal, at estado ng hibernation. Nare-recover ang mga naputol na session ng Windows na may suporta sa rollback, habang nananatiling basahin lang ang mga drive na naka-hibernate o nakamarka para sa chkdsk.";
 "ui.ntfs_sheet.subtitle" = "Ligtas na pagbasa, pagsulat, at pag-format para sa mga Windows NTFS drive";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Hindi makilalang format";
 "volume.linux_driver_needed" = "Linux · kailangan ng driver";
 "volume.no_data_partitions" = "Walang mga data partition";
-"ui.ntfs.auto_mode" = "Awtomatikong pag-mount ng NTFS";
-"ui.ntfs.this_session" = "Sa session na ito lang";
-"ui.ntfs.manual" = "Manu-mano";
-"ui.ntfs.unmount" = "I-unmount ang volume";
-"maintenance.legacy.title" = "Hinaharangan ng koneksyon ng DiskPilot ang volume na ito";
-"maintenance.legacy.detail" = "May salungatan sa mga koneksyon. Walang nakumpirmang error sa NTFS.";
-"maintenance.legacy.rec" = "Isara ang mga nakabukas na file at ligtas na i-eject ang disk sa DiskPilot. Kung naalis na ang DiskPilot, i-save ang trabaho mo at i-restart ang iyong Mac. Pagkatapos, i-refresh ang listahan ng mga drive.";
-"ui.button.drive_diagnostics" = "Pagsusuri ng drive…";
-"maintenance_ui.drive_diagnostics" = "Pagsusuri ng drive";
-"ui.access.not_responding" = "Walang tugon";
-"ui.ntfs.no_response" = "Walang natanggap na tugon ang macOS mula sa volume na ito. I-pause ang mga paglilipat at i-save sa Mac ang mga bukas na dokumento.";

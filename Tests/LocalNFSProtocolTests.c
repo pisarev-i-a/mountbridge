@@ -114,8 +114,37 @@ int main(int argc, char **argv) {
     put32(&args, 2);
     put32(&args, 0);
     assert(nfs_result(&e, args) == 70);
+
+    // CREATE(EXCLUSIVE) honors 8-byte createverf3 across fresh XIDs (RFC 1813 §3.3.8)
+    // and emits real WCC pre_op_attr on directory mutations.
+    args = call(11, 8, e.owner);
+    handle(&args, &e, e.root);
+    string(&args, "excl-verf.txt");
+    put32(&args, 2); // EXCLUSIVE
+    put64(&args, 0x6500112265003344ULL);
+    assert(nfs_result(&e, args) == 0);
+    input[3] = 12; // fresh XID, same verifier -> idempotent success
+    assert(nfs_result(&e, args) == 0);
+    args = call(13, 8, e.owner);
+    handle(&args, &e, e.root);
+    string(&args, "excl-verf.txt");
+    put32(&args, 2);
+    put64(&args, 0x6500999965008888ULL); // fresh XID, different verifier -> NFS3ERR_EXIST
+    assert(nfs_result(&e, args) == 17);
+
+    // REMOVE emits pre_op_attr (bool == 1) in WCC directory data.
+    args = call(14, 12, e.owner);
+    handle(&args, &e, e.root);
+    string(&args, "excl-verf.txt");
+    XDR rm_reply = execute(&e, args);
+    rm_reply.pos = 20;
+    assert(get32(&rm_reply) == 0); // RPC accept status SUCCESS
+    assert(get32(&rm_reply) == 0); // NFS3_OK
+    assert(get32(&rm_reply) == 1); // WCC pre_op_attr follows == TRUE
+    assert(!rm_reply.bad);
+
     assert(!mb_ntfs_close(e.vol));
     mb_fskit_io_destroy(io);
-    puts("PASS: local NFS credentials, session handles, stale commits, truncated mutations, replay, read-only and sticky "
+    puts("PASS: local NFS credentials, session handles, stale commits, exclusive create verifier, WCC attrs, truncated mutations, replay, read-only and sticky "
          "I/O errors");
 }

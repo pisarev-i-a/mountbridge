@@ -416,6 +416,7 @@ static int write_back(void) {
 
 static int write_back_full(void) {
     if (write_back()) return -1;
+    if (!sync_wanted) return 0;
     int r = 0;
     if (cfd_is_reg) {
         do {

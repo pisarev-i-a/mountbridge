@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Swahili Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Universal)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Vipengele vilivyojumuishwa vya uumbizaji wa NTFS havikupatikana. Sakinisha tena MountBridge.";
 "format.error.scheme_unsupported" = "Mpango wa ugawaji %@ hautumiki kwa umbizo lililochaguliwa au ukubwa wa kiendeshi.";
 "format.error.unmount_failed" = "Haikuweza kuondoa upachikaji wa \"%@\" kwa usalama kabla ya kuumbiza: %@";
+"format.helper.auth_invalid" = "Idhini ya msimamizi imeisha muda au hailingani na hifadhi iliyochaguliwa. Tafadhali jaribu tena.";
 "format.helper.devid_required" = "Uidhinishaji wa msimamizi unahitajika ili kuumbiza kiendeshi kama NTFS.";
 "format.helper.invalid_args" = "Vigezo vya uumbizaji wa NTFS si sahihi.";
 "format.helper.mkntfs_missing" = "Kipengele cha uumbizaji wa NTFS hakipo au kimeharibika katika huduma ya NTFS. Sakinisha tena huduma ya NTFS.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Inaondoa upachikaji wa “%@” kwa usalama kupitia huduma ya NTFS…";
 "format.result.cancelled" = "Uumbizaji umeghairiwa. Kiendeshi hakikubadilishwa.";
 "format.result.failed" = "Uumbizaji umeshindwa: %@";
-"format.result.fda_required" = "macOS ilikataa ufikiaji wa moja kwa moja wa diski kwa uumbizaji wa NTFS. Washa Ufikiaji Kamili wa Diski kwa MountBridge (au huduma ya MountBridge NTFS) katika Mipangilio ya Mfumo → Faragha na Usalama → Ufikiaji Kamili wa Diski, kisha jaribu tena.";
+"format.result.fda_required" = "macOS imekataa ufikiaji wa moja kwa moja wa diski kwa uundaji wa NTFS. Sanidi huduma ya MountBridge NTFS na uwashe Ufikiaji Kamili wa Diski kwa MountBridge NTFS (au MountBridge) katika Mipangilio ya Mfumo → Faragha na Usalama → Ufikiaji Kamili wa Diski, kisha jaribu tena.";
+"format.result.fda_required_service" = "macOS imekataa ufikiaji wa huduma ya MountBridge NTFS kwenye diski kwa uundaji. Fungua Mipangilio ya Mfumo → Faragha na Usalama → Ufikiaji Kamili wa Diski, bofya “+”, chagua MountBridge NTFS.app (tumia Shift+Cmd+G au Nakili Njia), washa, kisha jaribu tena.";
 "format.result.native_ok" = "Kiendeshi \"%@\" (%@) kimeumbizwa kama %@ (%@).";
 "format.result.ntfs_ok" = "Kiendeshi \"%@\" (%@) kimeumbizwa kama NTFS (%@) na kimepita uthibitishaji wa usalama.";
 "format.result.unconfirmed_part" = "Uumbizaji wa NTFS umekamilika bila kuthibitisha sehemu mpya. Kagua kumbukumbu na orodha ya viendeshi.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Hali salama haijathibitishwa. Onyesha upya orodha ya viendeshi.";
 "maintenance.changed_after.title" = "Kiendeshi kilibadilika baada ya operesheni";
 "maintenance.error.create_log" = "Haikuweza kuunda kumbukumbu ya operesheni.";
+"maintenance.legacy.detail" = "Miunganisho inakinzana. Hakuna hitilafu ya NTFS iliyothibitishwa.";
+"maintenance.legacy.rec" = "Funga faili zilizofunguliwa na uondoe diski kwa usalama kupitia DiskPilot. Ikiwa umeondoa DiskPilot, hifadhi kazi yako na uanzishe Mac upya. Kisha onyesha upya orodha ya viendeshi.";
+"maintenance.legacy.title" = "Muunganisho wa DiskPilot unazuia matumizi ya volyumu hii";
 "maintenance.locked.detail" = "Nenosiri au ufunguo wa urejeshaji unahitajika kwanza.";
 "maintenance.locked.rec" = "Fungua volyumu katika Zana ya Diski. MountBridge haihifadhi kamwe nenosiri lako.";
 "maintenance.locked.title" = "Volyumu imefungwa";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Faili zilizofutwa, kiendeshi kisichosomeka, au sauti za kubofya?";
 "maintenance_ui.disclosure_data_loss_body" = "Usiandike data mpya kwenye kiendeshi kilichoathirika wala kuendesha urekebishaji kabla ya kuhifadhi nakala ya faili muhimu. Uokoaji wa faili hunakili faili zinazosomeka pekee; hauwezi kurejesha faili zilizofutwa au sekta zilizoharibika. Kwa hitilafu halisi ya maunzi, wasiliana na mtaalamu wa kurejesha data. Uumbizaji si urejeshaji.";
 "maintenance_ui.disk_busy" = "Operesheni nyingine inaendelea kwa sasa kwenye kiendeshi hiki; ukaguzi haupatikani kwa muda.";
+"maintenance_ui.drive_diagnostics" = "Uchunguzi wa diski";
 "maintenance_ui.open_repair_log" = "Fungua Ripoti ya Urekebishaji";
 "maintenance_ui.open_saved_files" = "Fungua Faili Zilizohifadhiwa na Ripoti";
 "maintenance_ui.open_verify_log" = "Fungua Ripoti ya Uthibitishaji";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows haikumaliza kuandika vizuri kwenye kiendeshi hiki. MountBridge iliendesha tena maingizo yanayosubiri ya jarida la NTFS (vitalu vilivyosasishwa: %lld) na kuthibitisha volyumu. Nakala rudufu ya urejeshaji wa kurudisha nyuma imehifadhiwa.";
 "ntfs.journal.progress" = "Inasafisha jarida la NTFS… Itaendelea kiotomatiki.";
 "ntfs.journal.progress_detail" = "Inasafisha jarida la NTFS… %@";
+"ntfs.legacy.conflict" = "DiskPilot bado ina muunganisho kwenye hifadhi hii. Funga faili zilizofunguliwa na uondoe diski kwa usalama kupitia DiskPilot. Ikiwa umeondoa DiskPilot, hifadhi kazi yako na uanzishe Mac upya. Kisha onyesha upya orodha ya viendeshi.";
 "ntfs.mount.already_rw" = "Volyumu hii ya NTFS tayari imepachikwa kwa kusoma na kuandika.";
 "ntfs.mount.changed_before_mount" = "Hali ya kiendeshi ilibadilika kabla ya kupachika NTFS.";
 "ntfs.mount.changed_during_check" = "Kiendeshi kilibadilika wakati wa ukaguzi wa usalama wa NTFS.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nKiendesha cha NTFS bado kinaendeshwa; upachikaji upya umesitishwa.";
 "ntfs.mount.invalid_target" = "NTFS: kiendeshi kimebadilika au hakistahili ufikiaji wa kuandika.";
 "ntfs.mount.no_token" = "Haikuweza kuthibitisha kitambulisho salama cha upachikaji wa NTFS.";
-"ntfs.legacy.conflict" = "DiskPilot bado ina muunganisho kwenye hifadhi hii. Funga faili zilizofunguliwa na uondoe diski kwa usalama kupitia DiskPilot. Ikiwa umeondoa DiskPilot, hifadhi kazi yako na uanzishe Mac upya. Kisha onyesha upya orodha ya viendeshi.";
 "ntfs.mount.path_busy" = "Njia ya upachikaji wa NTFS tayari inatumika; hakuna kilichofutwa.";
 "ntfs.mount.preflight_blocked" = "Ufikiaji wa kuandika kwenye NTFS umezuiwa na ukaguzi wa usalama. %@";
 "ntfs.mount.prepare_failed" = "Haikuweza kuandaa folda ya upachikaji wa NTFS.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "Huduma ya chinichini hushughulikia kwa usalama upachikaji wa NTFS, urejeshaji wa jarida, na uumbizaji wa diski bila maombi ya mara kwa mara ya nenosiri.";
 "onboarding.step2.title" = "Huduma ya Chinichini";
 "onboarding.step2.update_btn" = "Sasisha Huduma ya NTFS…";
-"onboarding.step3.inst1" = "1. Bofya \"Onyesha Huduma\" ili kupata MountBridge NTFS.app katika Finder.";
-"onboarding.step3.inst2" = "2. Bofya “Fungua Ufikiaji Kamili wa Diski” ili kufungua mipangilio ya Faragha na Usalama.";
-"onboarding.step3.inst3" = "3. Buruta aikoni ya MountBridge NTFS.app kwenye orodha na uwashe swichi yake.";
+"onboarding.step3.inst1" = "1. Bofya “Nakili Njia” (au “Onyesha Huduma”) ili kupata njia ya MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. Bofya “Fungua Ufikiaji Kamili wa Diski”, kisha bofya “+” chini ya orodha.";
+"onboarding.step3.inst3" = "3. Bonyeza Shift+Cmd+G, bandika njia, chagua MountBridge NTFS.app, na uwashe swichi yake.";
 "onboarding.step3.live_granted" = "Kiendesha cha kuandika kwenye NTFS kiko tayari. Ufikiaji hukaguliwa kwa kila volyumu kivyake.";
 "onboarding.step3.live_not_running" = "Anzisha au sakinisha Huduma ya Chinichini katika Hatua ya 2 ili kuthibitisha Ufikiaji Kamili wa Diski.";
 "onboarding.step3.live_service_ready" = "Huduma ya chinichini inafanya kazi. Toa Ufikiaji Kamili wa Diski hapa chini ili macOS iruhusu ufikiaji wa moja kwa moja kwa viendeshi vya nje.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Tahadhari inahitajika";
 "ui.a11y.storage_usage" = "Matumizi ya hifadhi";
 "ui.a11y.storage_value" = "%@ huru kati ya %@, %d%% imetumika";
+"ui.access.not_responding" = "Hakuna jibu";
 "ui.app.tagline" = "Viendeshi vya Nje na NTFS Salama kwa macOS";
 "ui.badge.hardware_risk" = "Hatari ya Maunzi";
 "ui.badge.needs_repair" = "Inahitaji Urekebishaji";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Imenakiliwa";
 "ui.button.copy_diagnostics" = "Nakili Uchunguzi";
 "ui.button.copy_log" = "Nakili Kumbukumbu";
+"ui.button.copy_path" = "Nakili Njia";
 "ui.button.disable" = "Zima";
 "ui.button.disk_utility" = "Zana ya Diski";
 "ui.button.dismiss" = "Ondoa";
 "ui.button.done" = "Imekamilika";
+"ui.button.drive_diagnostics" = "Uchunguzi wa diski…";
 "ui.button.eject" = "Toa Kiendeshi";
 "ui.button.eject_all" = "Toa Zote";
 "ui.button.ejecting" = "Inatoa…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Inapachika \"%@\"…";
 "ui.msg.ntfs_installer_missing" = "Kisakinishi cha huduma ya NTFS hakikupatikana. Sakinisha tena MountBridge.";
 "ui.msg.ntfs_setting_up" = "Inasanidi huduma ya NTFS. macOS inaweza kuomba nenosiri lako la msimamizi…";
+"ui.msg.ntfs_setup_cancelled" = "Usanidi wa huduma ya NTFS umeghairiwa.";
 "ui.msg.ntfs_write_enabled" = "\"%@\": ufikiaji wa kuandika wa NTFS umewashwa.";
 "ui.msg.operation_in_progress" = "Subiri operesheni inayoendelea kwenye kiendeshi hiki ikamilike.";
 "ui.msg.path_copied" = "Njia ya uunganishaji imenakiliwa kwenye ubao wa kunakili.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Ni Salama Kuchomoa";
 "ui.notif.format_fail.title" = "Uumbizaji Umeshindwa";
 "ui.notif.format_ok.title" = "Kiendeshi Kimeumbizwa";
-"ui.ntfs_sheet.fda_hint" = "Fungua Mipangilio ya Mfumo → Faragha na Usalama → Ufikiaji Kamili wa Diski, buruta MountBridge NTFS kwenye orodha, kisha uwashe. Kisha onyesha upya orodha ya viendeshi katika MountBridge na uchague “Washa Kuandika”.";
+"ui.ntfs.auto_mode" = "Upachikaji wa NTFS kiotomatiki";
+"ui.ntfs.manual" = "Kwa mkono";
+"ui.ntfs.no_response" = "macOS haikupokea jibu kutoka kwenye volyumu hii. Sitisha uhamishaji wa faili kwa muda na uhifadhi hati zilizo wazi kwenye Mac yako.";
+"ui.ntfs.this_session" = "Kwa kipindi hiki tu";
+"ui.ntfs.unmount" = "Ondoa upachikaji wa volyumu";
+"ui.ntfs_sheet.fda_hint" = "Fungua Mipangilio ya Mfumo → Faragha na Usalama → Ufikiaji Kamili wa Diski, bofya “+”, chagua MountBridge NTFS.app (tumia Shift+Cmd+G au Nakili Njia) na uwashe. Kisha sasisha orodha ya hifadhi na uchague “Washa Kuandika”.";
 "ui.ntfs_sheet.overview" = "Ufikiaji wa kuandika huwashwa kiotomatiki mara kiendeshi kinapopita ukaguzi wa usalama na kuonyesha \"Kusoma na Kuandika\". Kabla ya kuwezesha kuandika, MountBridge huthibitisha afya ya volyumu bila kubadilisha faili zako.";
 "ui.ntfs_sheet.safety" = "MountBridge hukagua usafi wa volyumu, majarida ya Windows yanayosubiri, na hali ya usingizi mzito. Vipindi vya Windows vilivyokatizwa hurejeshwa kwa usaidizi wa kurejesha nyuma, ilhali viendeshi vilivyo katika usingizi mzito au vyenye alama ya chkdsk hubaki kusoma pekee.";
 "ui.ntfs_sheet.subtitle" = "Kusoma, kuandika na kuumbiza kwa usalama kwa viendeshi vya Windows NTFS";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Umbizo lisilotambuliwa";
 "volume.linux_driver_needed" = "Linux · kiendesha kinahitajika";
 "volume.no_data_partitions" = "Hakuna sehemu za data";
-"ui.ntfs.auto_mode" = "Upachikaji wa NTFS kiotomatiki";
-"ui.ntfs.this_session" = "Kwa kipindi hiki tu";
-"ui.ntfs.manual" = "Kwa mkono";
-"ui.ntfs.unmount" = "Ondoa upachikaji wa volyumu";
-"maintenance.legacy.title" = "Muunganisho wa DiskPilot unazuia matumizi ya volyumu hii";
-"maintenance.legacy.detail" = "Miunganisho inakinzana. Hakuna hitilafu ya NTFS iliyothibitishwa.";
-"maintenance.legacy.rec" = "Funga faili zilizofunguliwa na uondoe diski kwa usalama kupitia DiskPilot. Ikiwa umeondoa DiskPilot, hifadhi kazi yako na uanzishe Mac upya. Kisha onyesha upya orodha ya viendeshi.";
-"ui.button.drive_diagnostics" = "Uchunguzi wa diski…";
-"maintenance_ui.drive_diagnostics" = "Uchunguzi wa diski";
-"ui.access.not_responding" = "Hakuna jibu";
-"ui.ntfs.no_response" = "macOS haikupokea jibu kutoka kwenye volyumu hii. Sitisha uhamishaji wa faili kwa muda na uhifadhi hati zilizo wazi kwenye Mac yako.";

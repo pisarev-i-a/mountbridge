@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Finnish Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Yleinen)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Sisäänrakennettuja NTFS-alustuskomponentteja ei löytynyt. Asenna MountBridge uudelleen.";
 "format.error.scheme_unsupported" = "Osiointimallia %@ ei tueta valitulle muodolle tai levyn koolle.";
 "format.error.unmount_failed" = "Taltion ”%@” turvallinen irrotus ennen alustusta epäonnistui: %@";
+"format.helper.auth_invalid" = "Ylläpitäjän valtuutus vanheni tai ei vastannut valittua levyä. Yritä uudelleen.";
 "format.helper.devid_required" = "Aseman alustaminen NTFS-muotoon vaatii ylläpitäjän valtuutuksen.";
 "format.helper.invalid_args" = "Virheelliset NTFS-alustusparametrit.";
 "format.helper.mkntfs_missing" = "NTFS-alustuskomponentti puuttuu tai on vioittunut NTFS-palvelussa. Asenna NTFS-palvelu uudelleen.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Irrotetaan ”%@” turvallisesti NTFS-palvelun kautta…";
 "format.result.cancelled" = "Alustus peruttiin. Levyyn ei tehty muutoksia.";
 "format.result.failed" = "Alustus epäonnistui: %@";
-"format.result.fda_required" = "macOS esti suoran levyn käyttöoikeuden NTFS-alustusta varten. Ota käyttöön Levyn täysi käyttöoikeus MountBridgeille (tai MountBridge NTFS -palvelulle) kohdassa Järjestelmäasetukset → Tietosuoja ja suojaus → Levyn täysi käyttöoikeus ja yritä sitten uudelleen.";
+"format.result.fda_required" = "macOS esti suoran levykäytön NTFS-alustusta varten. Määritä MountBridge NTFS -palvelu ja ota Levyn täysi käyttöoikeus käyttöön MountBridge NTFS:lle (tai MountBridgelle) kohdassa Järjestelmäasetukset → Tietosuoja ja suojaus → Levyn täysi käyttöoikeus ja yritä uudelleen.";
+"format.result.fda_required_service" = "macOS esti MountBridge NTFS -palvelun levykäytön alustusta varten. Avaa Järjestelmäasetukset → Tietosuoja ja suojaus → Levyn täysi käyttöoikeus, napsauta ”+”, valitse MountBridge NTFS.app (Shift+Cmd+G tai Kopioi polku), kytke se päälle ja yritä uudelleen.";
 "format.result.native_ok" = "Levy ”%@” (%@) alustettiin muotoon %@ (%@).";
 "format.result.ntfs_ok" = "Levy ”%@” (%@) alustettiin NTFS-muotoon (%@) ja se läpäisi turvatarkistuksen.";
 "format.result.unconfirmed_part" = "NTFS-alustus valmistui ilman uuden osion vahvistusta. Tarkista loki ja levyluettelo.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Turvallista tilaa ei ole vahvistettu. Päivitä levyluettelo.";
 "maintenance.changed_after.title" = "Levy muuttui toiminnon jälkeen";
 "maintenance.error.create_log" = "Toimintolokia ei voitu luoda.";
+"maintenance.legacy.detail" = "Yhteydet ovat ristiriidassa. NTFS-virheitä ei ole vahvistettu.";
+"maintenance.legacy.rec" = "Sulje avoimet tiedostot ja poista levy turvallisesti DiskPilotissa. Jos olet poistanut DiskPilotin, tallenna työsi ja käynnistä Mac uudelleen. Päivitä sitten levyluettelo.";
+"maintenance.legacy.title" = "DiskPilot-yhteys estää tämän taltion käytön";
 "maintenance.locked.detail" = "Salasana tai palautusavain vaaditaan ensin.";
 "maintenance.locked.rec" = "Avaa taltion lukitus Levytyökalussa. MountBridge ei koskaan tallenna salasanaasi.";
 "maintenance.locked.title" = "Taltio on lukittu";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Poistettuja tiedostoja, lukukelvoton levy tai naksuntaa?";
 "maintenance_ui.disclosure_data_loss_body" = "Älä kirjoita uusia tietoja ongelmalliselle levylle äläkä aja korjausta ennen tärkeiden tiedostojen varmuuskopiointia. Tiedostojen pelastus kopioi vain luettavat tiedostot; sillä ei voi palauttaa poistettuja tiedostoja tai viallisia sektoreita. Fyysisessä laitteistoviassa ota yhteyttä tietojen palautuksen asiantuntijaan. Alustaminen ei ole palautusta.";
 "maintenance_ui.disk_busy" = "Tällä levyllä on jo meneillään toinen toiminto; tarkistukset eivät ole nyt käytettävissä.";
+"maintenance_ui.drive_diagnostics" = "Levyn diagnostiikka";
 "maintenance_ui.open_repair_log" = "Avaa korjausraportti";
 "maintenance_ui.open_saved_files" = "Avaa tallennetut tiedostot ja raportti";
 "maintenance_ui.open_verify_log" = "Avaa tarkistusraportti";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows ei viimeistellyt kirjoitusta tälle levylle puhtaasti. MountBridge toisti odottavat NTFS-lokimerkinnät (päivitetyt lohkot: %lld) ja varmisti taltion. Peruutusvarmuuskopio tallennettiin.";
 "ntfs.journal.progress" = "Tyhjennetään NTFS-lokia… Jatketaan automaattisesti.";
 "ntfs.journal.progress_detail" = "Tyhjennetään NTFS-lokia… %@";
+"ntfs.legacy.conflict" = "DiskPilotilla on yhä yhteys tähän taltioon. Sulje avoimet tiedostot ja poista levy turvallisesti DiskPilotissa. Jos olet poistanut DiskPilotin, tallenna työsi ja käynnistä Mac uudelleen. Päivitä sitten levyluettelo.";
 "ntfs.mount.already_rw" = "Tämä NTFS-taltio on jo liitetty luku- ja kirjoitustilassa.";
 "ntfs.mount.changed_before_mount" = "Levyn tila muuttui ennen NTFS-liitosta.";
 "ntfs.mount.changed_during_check" = "Levy muuttui NTFS-turvatarkistuksen aikana.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nNTFS-ajuri on edelleen käynnissä; uudelleenliitos keskeytetty.";
 "ntfs.mount.invalid_target" = "NTFS: levy muuttui tai ei sovellu kirjoitusoikeudelle.";
 "ntfs.mount.no_token" = "Turvallista NTFS-liitostunnistetta ei voitu varmistaa.";
-"ntfs.legacy.conflict" = "DiskPilotilla on yhä yhteys tähän taltioon. Sulje avoimet tiedostot ja poista levy turvallisesti DiskPilotissa. Jos olet poistanut DiskPilotin, tallenna työsi ja käynnistä Mac uudelleen. Päivitä sitten levyluettelo.";
 "ntfs.mount.path_busy" = "NTFS-liitospolku on jo käytössä; mitään ei ylikirjoitettu.";
 "ntfs.mount.preflight_blocked" = "Turvatarkistus esti NTFS-kirjoitusoikeuden. %@";
 "ntfs.mount.prepare_failed" = "NTFS-liitoskansion valmistelu epäonnistui.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "Taustapalvelu hoitaa NTFS-liitoksen, lokin palautuksen ja levyn alustuksen turvallisesti ilman toistuvia salasanapyyntöjä.";
 "onboarding.step2.title" = "Taustapalvelu";
 "onboarding.step2.update_btn" = "Päivitä NTFS-palvelu…";
-"onboarding.step3.inst1" = "1. Osoita ”Näytä palvelu” löytääksesi MountBridge NTFS.app -kohteen Finderissa.";
-"onboarding.step3.inst2" = "2. Avaa Tietosuoja ja suojaus -asetukset osoittamalla ”Avaa Levyn täysi käyttöoikeus”.";
-"onboarding.step3.inst3" = "3. Vedä MountBridge NTFS.app -kuvake luetteloon ja laita sen kytkin päälle.";
+"onboarding.step3.inst1" = "1. Napsauta ”Kopioi polku” (tai ”Näytä palvelu”) saadaksesi MountBridge NTFS.app -polun.";
+"onboarding.step3.inst2" = "2. Napsauta ”Avaa Levyn täysi käyttöoikeus” ja sitten luettelon alareunan ”+”-painiketta.";
+"onboarding.step3.inst3" = "3. Paina Shift+Cmd+G, liitä polku, valitse MountBridge NTFS.app ja kytke valitsin päälle.";
 "onboarding.step3.live_granted" = "NTFS-kirjoitusajuri on valmis. Käyttöoikeus tarkistetaan erikseen jokaiselle taltiolle.";
 "onboarding.step3.live_not_running" = "Käynnistä tai asenna taustapalvelu vaiheessa 2 vahvistaaksesi Levyn täyden käyttöoikeuden.";
 "onboarding.step3.live_service_ready" = "Taustapalvelu on aktiivinen. Myönnä Levyn täysi käyttöoikeus alla, jotta macOS sallii suoran pääsyn ulkoisille levyille.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Vaatii huomiota";
 "ui.a11y.storage_usage" = "Tallennustilan käyttö";
 "ui.a11y.storage_value" = "Vapaana %@ / %@, käytetty %d%%";
+"ui.access.not_responding" = "Ei vastausta";
 "ui.app.tagline" = "Ulkoiset levyt ja turvallinen NTFS macOS:lle";
 "ui.badge.hardware_risk" = "Laitteistoriski";
 "ui.badge.needs_repair" = "Vaatii korjauksen";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Kopioitu";
 "ui.button.copy_diagnostics" = "Kopioi diagnostiikka";
 "ui.button.copy_log" = "Kopioi loki";
+"ui.button.copy_path" = "Kopioi polku";
 "ui.button.disable" = "Poista käytöstä";
 "ui.button.disk_utility" = "Levytyökalu";
 "ui.button.dismiss" = "Sulje";
 "ui.button.done" = "Valmis";
+"ui.button.drive_diagnostics" = "Levyn diagnostiikka…";
 "ui.button.eject" = "Poista levy";
 "ui.button.eject_all" = "Poista kaikki";
 "ui.button.ejecting" = "Poistetaan…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Liitetään ”%@”…";
 "ui.msg.ntfs_installer_missing" = "NTFS-palvelun asennusohjelmaa ei löytynyt. Asenna MountBridge uudelleen.";
 "ui.msg.ntfs_setting_up" = "Otetaan NTFS-palvelua käyttöön. macOS voi pyytää ylläpitäjän salasanaa…";
+"ui.msg.ntfs_setup_cancelled" = "NTFS-palvelun määritys peruttiin.";
 "ui.msg.ntfs_write_enabled" = "”%@”: NTFS-kirjoitusoikeus käytössä.";
 "ui.msg.operation_in_progress" = "Odota, että nykyinen toiminto tällä levyllä päättyy.";
 "ui.msg.path_copied" = "Liitospolku kopioitu leikepöydälle.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Turvallista irrottaa";
 "ui.notif.format_fail.title" = "Alustus epäonnistui";
 "ui.notif.format_ok.title" = "Levy alustettu";
-"ui.ntfs_sheet.fda_hint" = "Avaa Järjestelmäasetukset → Tietosuoja ja suojaus → Levyn täysi käyttöoikeus, vedä MountBridge NTFS luetteloon ja laita se päälle. Päivitä sitten levyluettelo MountBridgessä ja valitse ”Salli kirjoitus”.";
+"ui.ntfs.auto_mode" = "NTFS:n automaattinen liittäminen";
+"ui.ntfs.manual" = "Manuaalisesti";
+"ui.ntfs.no_response" = "macOS ei saanut vastausta tältä taltiolta. Keskeytä siirrot tilapäisesti ja tallenna avoimet asiakirjat Macille.";
+"ui.ntfs.this_session" = "Vain tässä istunnossa";
+"ui.ntfs.unmount" = "Irrota taltio";
+"ui.ntfs_sheet.fda_hint" = "Avaa Järjestelmäasetukset → Tietosuoja ja suojaus → Levyn täysi käyttöoikeus, napsauta ”+”, valitse MountBridge NTFS.app (Shift+Cmd+G tai Kopioi polku) ja kytke se päälle. Päivitä sitten levylista ja valitse ”Ota kirjoitus käyttöön”.";
 "ui.ntfs_sheet.overview" = "Kirjoitusoikeus otetaan automaattisesti käyttöön, kun levy läpäisee turvatarkistukset ja näyttää tilan ”Luku ja kirjoitus”. Ennen kirjoituksen sallimista MountBridge tarkistaa taltion kunnon muuttamatta tiedostojasi.";
 "ui.ntfs_sheet.safety" = "MountBridge tarkistaa taltion eheyden, odottavat Windows-lokit ja horrostilan. Keskeytyneet Windows-istunnot palautetaan kumoustuen avulla, kun taas horrostilassa olevat tai chkdsk-merkityt levyt pysyvät vain lukutilassa.";
 "ui.ntfs_sheet.subtitle" = "Windows NTFS -levyjen turvallinen luku, kirjoitus ja alustus";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Tunnistamaton muoto";
 "volume.linux_driver_needed" = "Linux · ajuri vaaditaan";
 "volume.no_data_partitions" = "Ei dataosioita";
-"ui.ntfs.auto_mode" = "NTFS:n automaattinen liittäminen";
-"ui.ntfs.this_session" = "Vain tässä istunnossa";
-"ui.ntfs.manual" = "Manuaalisesti";
-"ui.ntfs.unmount" = "Irrota taltio";
-"maintenance.legacy.title" = "DiskPilot-yhteys estää tämän taltion käytön";
-"maintenance.legacy.detail" = "Yhteydet ovat ristiriidassa. NTFS-virheitä ei ole vahvistettu.";
-"maintenance.legacy.rec" = "Sulje avoimet tiedostot ja poista levy turvallisesti DiskPilotissa. Jos olet poistanut DiskPilotin, tallenna työsi ja käynnistä Mac uudelleen. Päivitä sitten levyluettelo.";
-"ui.button.drive_diagnostics" = "Levyn diagnostiikka…";
-"maintenance_ui.drive_diagnostics" = "Levyn diagnostiikka";
-"ui.access.not_responding" = "Ei vastausta";
-"ui.ntfs.no_response" = "macOS ei saanut vastausta tältä taltiolta. Keskeytä siirrot tilapäisesti ja tallenna avoimet asiakirjat Macille.";

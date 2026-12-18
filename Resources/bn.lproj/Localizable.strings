@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Bengali Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (সর্বজনীন)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "অন্তর্নির্মিত NTFS ফরম্যাটিং উপাদানগুলো পাওয়া যায়নি। MountBridge পুনরায় ইনস্টল করুন।";
 "format.error.scheme_unsupported" = "নির্বাচিত ফরম্যাট বা ড্রাইভের আকারের জন্য %@ পার্টিশন স্কিম সমর্থিত নয়।";
 "format.error.unmount_failed" = "ফরম্যাট করার আগে \"%@\" নিরাপদে আনমাউন্ট করা যায়নি: %@";
+"format.helper.auth_invalid" = "অ্যাডমিনিস্ট্রেটর অনুমোদনের মেয়াদ শেষ হয়েছে বা নির্বাচিত ড্রাইভের সাথে মেলেনি। আবার চেষ্টা করুন।";
 "format.helper.devid_required" = "ড্রাইভ NTFS হিসেবে ফরম্যাট করতে প্রশাসকের অনুমোদন প্রয়োজন।";
 "format.helper.invalid_args" = "NTFS ফরম্যাটিং প্যারামিটার বৈধ নয়।";
 "format.helper.mkntfs_missing" = "NTFS পরিষেবায় NTFS ফরম্যাটিং উপাদানটি অনুপস্থিত বা ক্ষতিগ্রস্ত। NTFS পরিষেবা পুনরায় ইনস্টল করুন।";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "NTFS পরিষেবার মাধ্যমে \"%@\" নিরাপদে আনমাউন্ট করা হচ্ছে…";
 "format.result.cancelled" = "ফরম্যাটিং বাতিল করা হয়েছে। ড্রাইভে কোনো পরিবর্তন করা হয়নি।";
 "format.result.failed" = "ফরম্যাটিং ব্যর্থ হয়েছে: %@";
-"format.result.fda_required" = "NTFS ফরম্যাটিংয়ের জন্য সরাসরি ডিস্ক অ্যাক্সেস macOS প্রত্যাখ্যান করেছে। সিস্টেম সেটিংস → গোপনীয়তা ও নিরাপত্তা → পূর্ণ ডিস্ক অ্যাক্সেস-এ MountBridge (অথবা MountBridge NTFS পরিষেবা) সক্রিয় করে পুনরায় চেষ্টা করুন।";
+"format.result.fda_required" = "NTFS ফরম্যাটিংয়ের জন্য macOS সরাসরি ডিস্ক অ্যাক্সেস প্রত্যাখ্যান করেছে। সিস্টেম সেটিংস → গোপনীয়তা ও নিরাপত্তা → সম্পূর্ণ ডিস্ক অ্যাক্সেসে MountBridge NTFS পরিষেবা সেট আপ করে MountBridge NTFS (বা MountBridge) চালু করুন এবং আবার চেষ্টা করুন।";
+"format.result.fda_required_service" = "ফরম্যাটিংয়ের জন্য macOS MountBridge NTFS পরিষেবাকে ডিস্ক অ্যাক্সেস দেয়নি। সিস্টেম সেটিংস → গোপনীয়তা ও নিরাপত্তা → সম্পূর্ণ ডিস্ক অ্যাক্সেস খুলুন, “+” ক্লিক করুন, Shift+Cmd+G বা “পাথ কপি করুন” দিয়ে MountBridge NTFS.app নির্বাচন করে চালু করুন এবং আবার চেষ্টা করুন।";
 "format.result.native_ok" = "ড্রাইভ \"%@\" (%@) সফলভাবে %@ (%@) হিসেবে ফরম্যাট হয়েছে।";
 "format.result.ntfs_ok" = "ড্রাইভ \"%@\" (%@) সফলভাবে NTFS (%@) হিসেবে ফরম্যাট হয়েছে এবং নিরাপত্তা যাচাইয়ে উত্তীর্ণ হয়েছে।";
 "format.result.unconfirmed_part" = "নতুন পার্টিশন নিশ্চিত না করেই NTFS ফরম্যাটিং সম্পন্ন হয়েছে। লগ ও ড্রাইভ তালিকা পরীক্ষা করুন।";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "নিরাপদ অবস্থা নিশ্চিত হয়নি। ড্রাইভ তালিকা রিফ্রেশ করুন।";
 "maintenance.changed_after.title" = "কার্যক্রমের পর ড্রাইভ পরিবর্তিত হয়েছে";
 "maintenance.error.create_log" = "অপারেশন লগ তৈরি করা যায়নি।";
+"maintenance.legacy.detail" = "সংযোগগুলোর মধ্যে দ্বন্দ্ব রয়েছে। NTFS-এ কোনো ত্রুটি নিশ্চিত হয়নি।";
+"maintenance.legacy.rec" = "খোলা ফাইলগুলো বন্ধ করে DiskPilot থেকে নিরাপদে ডিস্কটি বের করুন। DiskPilot সরিয়ে থাকলে কাজ সংরক্ষণ করে Mac রিস্টার্ট করুন। তারপর ড্রাইভের তালিকা রিফ্রেশ করুন।";
+"maintenance.legacy.title" = "DiskPilot-এর সংযোগের কারণে এই ভলিউমটি ব্যবহার করা যাচ্ছে না";
 "maintenance.locked.detail" = "প্রথমে একটি পাসওয়ার্ড বা রিকভারি কী প্রয়োজন।";
 "maintenance.locked.rec" = "ডিস্ক ইউটিলিটিতে ভলিউমটি আনলক করুন। MountBridge কখনো আপনার পাসওয়ার্ড সংরক্ষণ করে না।";
 "maintenance.locked.title" = "ভলিউম লক করা আছে";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "মুছে যাওয়া ফাইল, অপঠনযোগ্য ড্রাইভ বা ক্লিক শব্দ?";
 "maintenance_ui.disclosure_data_loss_body" = "গুরুত্বপূর্ণ ফাইলের ব্যাকআপ নেওয়ার আগে ক্ষতিগ্রস্ত ড্রাইভে নতুন ডেটা লিখবেন না বা মেরামত চালাবেন না। ফাইল উদ্ধার কেবল পঠনযোগ্য ফাইল কপি করে; এটি মুছে ফেলা ফাইল বা ক্ষতিগ্রস্ত সেক্টর পুনরুদ্ধার করতে পারে না। হার্ডওয়্যার বিকল হলে ডেটা পুনরুদ্ধার বিশেষজ্ঞের সাথে যোগাযোগ করুন। ফরম্যাট করা পুনরুদ্ধার নয়।";
 "maintenance_ui.disk_busy" = "এই ড্রাইভে বর্তমানে অন্য একটি কার্যক্রম চলছে; পরীক্ষাগুলো সাময়িকভাবে অনুপলব্ধ।";
+"maintenance_ui.drive_diagnostics" = "ড্রাইভ ডায়াগনস্টিকস";
 "maintenance_ui.open_repair_log" = "মেরামত প্রতিবেদন খুলুন";
 "maintenance_ui.open_saved_files" = "সংরক্ষিত ফাইল ও প্রতিবেদন খুলুন";
 "maintenance_ui.open_verify_log" = "যাচাইকরণ প্রতিবেদন খুলুন";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows এই ড্রাইভে লেখা সঠিকভাবে সম্পন্ন করেনি। MountBridge মুলতুবি NTFS জার্নাল এন্ট্রিগুলো রিপ্লে করেছে (হালনাগাদ ব্লক: %lld) এবং ভলিউম যাচাই করেছে। একটি রোলব্যাক পুনরুদ্ধার ব্যাকআপ সংরক্ষণ করা হয়েছে।";
 "ntfs.journal.progress" = "NTFS জার্নাল পরিষ্কার করা হচ্ছে… স্বয়ংক্রিয়ভাবে অগ্রসর হচ্ছে।";
 "ntfs.journal.progress_detail" = "NTFS জার্নাল পরিষ্কার করা হচ্ছে… %@";
+"ntfs.legacy.conflict" = "এই ভলিউমের সঙ্গে DiskPilot-এর সংযোগ এখনও আছে। খোলা ফাইলগুলো বন্ধ করে DiskPilot থেকে নিরাপদে ডিস্কটি বের করুন। DiskPilot সরিয়ে থাকলে কাজ সংরক্ষণ করে Mac রিস্টার্ট করুন। তারপর ড্রাইভের তালিকা রিফ্রেশ করুন।";
 "ntfs.mount.already_rw" = "এই NTFS ভলিউমটি ইতিমধ্যেই পড়া ও লেখার জন্য মাউন্ট করা আছে।";
 "ntfs.mount.changed_before_mount" = "NTFS মাউন্ট করার আগে ড্রাইভের অবস্থা পরিবর্তিত হয়েছে।";
 "ntfs.mount.changed_during_check" = "NTFS নিরাপত্তা যাচাইয়ের সময় ড্রাইভটি পরিবর্তিত হয়েছে।";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nNTFS ড্রাইভার এখনো চালু আছে; পুনরায় মাউন্ট স্থগিত।";
 "ntfs.mount.invalid_target" = "NTFS: ড্রাইভটি পরিবর্তিত হয়েছে অথবা লেখার অ্যাক্সেসের উপযোগী নয়।";
 "ntfs.mount.no_token" = "একটি নিরাপদ NTFS মাউন্ট আইডেন্টিফায়ার যাচাই করা যায়নি।";
-"ntfs.legacy.conflict" = "এই ভলিউমের সঙ্গে DiskPilot-এর সংযোগ এখনও আছে। খোলা ফাইলগুলো বন্ধ করে DiskPilot থেকে নিরাপদে ডিস্কটি বের করুন। DiskPilot সরিয়ে থাকলে কাজ সংরক্ষণ করে Mac রিস্টার্ট করুন। তারপর ড্রাইভের তালিকা রিফ্রেশ করুন।";
 "ntfs.mount.path_busy" = "NTFS মাউন্ট পাথ ইতিমধ্যেই ব্যবহৃত হচ্ছে; কিছু ওভাররাইট করা হয়নি।";
 "ntfs.mount.preflight_blocked" = "নিরাপত্তা যাচাইয়ের মাধ্যমে NTFS লেখার অ্যাক্সেস অবরুদ্ধ করা হয়েছে। %@";
 "ntfs.mount.prepare_failed" = "NTFS মাউন্ট ফোল্ডার প্রস্তুত করা যায়নি।";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "ব্যাকগ্রাউন্ড পরিষেবা বারবার পাসওয়ার্ড ছাড়াই নিরাপদে NTFS মাউন্টিং, জার্নাল পুনরুদ্ধার ও ডিস্ক ফরম্যাটিং পরিচালনা করে।";
 "onboarding.step2.title" = "ব্যাকগ্রাউন্ড পরিষেবা";
 "onboarding.step2.update_btn" = "NTFS পরিষেবা আপডেট করুন…";
-"onboarding.step3.inst1" = "1. Finder-এ MountBridge NTFS.app খুঁজে পেতে \"পরিষেবা দেখান\"-এ ক্লিক করুন।";
-"onboarding.step3.inst2" = "2. গোপনীয়তা ও নিরাপত্তা সেটিংস খুলতে \"পূর্ণ ডিস্ক অ্যাক্সেস খুলুন\"-এ ক্লিক করুন।";
-"onboarding.step3.inst3" = "3. MountBridge NTFS.app আইকনটি তালিকায় টেনে আনুন এবং এর সুইচটি চালু করুন।";
+"onboarding.step3.inst1" = "1. MountBridge NTFS.app-এর পাথ পেতে “পাথ কপি করুন” (বা “পরিষেবা দেখান”) ক্লিক করুন।";
+"onboarding.step3.inst2" = "2. “সম্পূর্ণ ডিস্ক অ্যাক্সেস খুলুন” ক্লিক করুন, তারপর তালিকার নিচে “+” ক্লিক করুন।";
+"onboarding.step3.inst3" = "3. Shift+Cmd+G চাপুন, পাথ পেস্ট করুন, MountBridge NTFS.app নির্বাচন করুন এবং সুইচটি চালু করুন।";
 "onboarding.step3.live_granted" = "NTFS রাইট ড্রাইভার প্রস্তুত। প্রতিটি ভলিউমের অ্যাক্সেস আলাদাভাবে যাচাই করা হয়।";
 "onboarding.step3.live_not_running" = "পূর্ণ ডিস্ক অ্যাক্সেস যাচাই করতে ধাপ 2-এ ব্যাকগ্রাউন্ড পরিষেবা চালু বা ইনস্টল করুন।";
 "onboarding.step3.live_service_ready" = "ব্যাকগ্রাউন্ড পরিষেবা সক্রিয় আছে। macOS যাতে বাহ্যিক ড্রাইভে সরাসরি অ্যাক্সেস অনুমোদন করে, সেজন্য নিচে পূর্ণ ডিস্ক অ্যাক্সেস প্রদান করুন।";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — মনোযোগ প্রয়োজন";
 "ui.a11y.storage_usage" = "স্টোরেজ ব্যবহার";
 "ui.a11y.storage_value" = "%@ খালি (মোট %@), %d%% ব্যবহৃত";
+"ui.access.not_responding" = "সাড়া নেই";
 "ui.app.tagline" = "macOS-এর জন্য বাহ্যিক ড্রাইভ ও নিরাপদ NTFS";
 "ui.badge.hardware_risk" = "হার্ডওয়্যার ঝুঁকি";
 "ui.badge.needs_repair" = "মেরামত প্রয়োজন";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "কপি হয়েছে";
 "ui.button.copy_diagnostics" = "ডায়াগনস্টিকস কপি করুন";
 "ui.button.copy_log" = "লগ কপি করুন";
+"ui.button.copy_path" = "পাথ কপি করুন";
 "ui.button.disable" = "নিষ্ক্রিয় করুন";
 "ui.button.disk_utility" = "ডিস্ক ইউটিলিটি";
 "ui.button.dismiss" = "বাতিল করুন";
 "ui.button.done" = "সম্পন্ন";
+"ui.button.drive_diagnostics" = "ড্রাইভ ডায়াগনস্টিকস…";
 "ui.button.eject" = "ড্রাইভ ইজেক্ট করুন";
 "ui.button.eject_all" = "সব ইজেক্ট করুন";
 "ui.button.ejecting" = "ইজেক্ট হচ্ছে…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "\"%@\" মাউন্ট করা হচ্ছে…";
 "ui.msg.ntfs_installer_missing" = "NTFS পরিষেবা ইনস্টলার পাওয়া যায়নি। MountBridge পুনরায় ইনস্টল করুন।";
 "ui.msg.ntfs_setting_up" = "NTFS পরিষেবা সেটআপ করা হচ্ছে। macOS আপনার প্রশাসক পাসওয়ার্ড চাইতে পারে…";
+"ui.msg.ntfs_setup_cancelled" = "NTFS পরিষেবা সেটআপ বাতিল করা হয়েছে।";
 "ui.msg.ntfs_write_enabled" = "\"%@\": NTFS লেখার অ্যাক্সেস সক্রিয় হয়েছে।";
 "ui.msg.operation_in_progress" = "এই ড্রাইভে চলমান কার্যক্রম শেষ হওয়া পর্যন্ত অপেক্ষা করুন।";
 "ui.msg.path_copied" = "মাউন্ট পাথ ক্লিপবোর্ডে কপি করা হয়েছে।";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "খোলা নিরাপদ";
 "ui.notif.format_fail.title" = "ফরম্যাটিং ব্যর্থ হয়েছে";
 "ui.notif.format_ok.title" = "ড্রাইভ ফরম্যাট হয়েছে";
-"ui.ntfs_sheet.fda_hint" = "সিস্টেম সেটিংস → গোপনীয়তা ও নিরাপত্তা → পূর্ণ ডিস্ক অ্যাক্সেস খুলুন, MountBridge NTFS-কে তালিকায় টেনে আনুন এবং এটি চালু করুন। এরপর MountBridge-এ ড্রাইভের তালিকা রিফ্রেশ করুন এবং “লেখা সক্রিয় করুন” নির্বাচন করুন।";
+"ui.ntfs.auto_mode" = "স্বয়ংক্রিয় NTFS মাউন্ট";
+"ui.ntfs.manual" = "ম্যানুয়ালি";
+"ui.ntfs.no_response" = "macOS এই ভলিউম থেকে কোনো সাড়া পায়নি। ফাইল স্থানান্তর সাময়িকভাবে বন্ধ রাখুন এবং খোলা নথিগুলো আপনার Mac-এ সংরক্ষণ করুন।";
+"ui.ntfs.this_session" = "শুধু এই সেশনে";
+"ui.ntfs.unmount" = "ভলিউম আনমাউন্ট করুন";
+"ui.ntfs_sheet.fda_hint" = "সিস্টেম সেটিংস → গোপনীয়তা ও নিরাপত্তা → সম্পূর্ণ ডিস্ক অ্যাক্সেস খুলুন, “+” ক্লিক করুন, Shift+Cmd+G বা “পাথ কপি করুন” দিয়ে MountBridge NTFS.app নির্বাচন করে চালু করুন। তারপর তালিকা রিফ্রেশ করে “লেখা সক্ষম করুন” বেছে নিন।";
 "ui.ntfs_sheet.overview" = "ড্রাইভ নিরাপত্তা পরীক্ষায় উত্তীর্ণ হয়ে \"পড়া ও লেখা\" দেখালে স্বয়ংক্রিয়ভাবে লেখার অ্যাক্সেস সক্রিয় হয়। লেখা চালু করার আগে MountBridge আপনার ফাইল পরিবর্তন না করেই ভলিউমের স্বাস্থ্য যাচাই করে।";
 "ui.ntfs_sheet.safety" = "MountBridge ভলিউমের পরিচ্ছন্নতা, বাকি থাকা Windows জার্নাল এবং হাইবারনেশন অবস্থা পরীক্ষা করে। বিঘ্নিত Windows সেশন রোলব্যাক সুবিধাসহ পুনরুদ্ধার করা হয়, আর হাইবারনেট করা বা chkdsk-চিহ্নিত ড্রাইভগুলো শুধুমাত্র পঠনযোগ্য থাকে।";
 "ui.ntfs_sheet.subtitle" = "Windows NTFS ড্রাইভের জন্য নিরাপদ পড়া, লেখা এবং ফরম্যাটিং";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "অশনাক্তকৃত ফরম্যাট";
 "volume.linux_driver_needed" = "Linux · ড্রাইভার প্রয়োজন";
 "volume.no_data_partitions" = "কোনো ডেটা পার্টিশন নেই";
-"ui.ntfs.auto_mode" = "স্বয়ংক্রিয় NTFS মাউন্ট";
-"ui.ntfs.this_session" = "শুধু এই সেশনে";
-"ui.ntfs.manual" = "ম্যানুয়ালি";
-"ui.ntfs.unmount" = "ভলিউম আনমাউন্ট করুন";
-"maintenance.legacy.title" = "DiskPilot-এর সংযোগের কারণে এই ভলিউমটি ব্যবহার করা যাচ্ছে না";
-"maintenance.legacy.detail" = "সংযোগগুলোর মধ্যে দ্বন্দ্ব রয়েছে। NTFS-এ কোনো ত্রুটি নিশ্চিত হয়নি।";
-"maintenance.legacy.rec" = "খোলা ফাইলগুলো বন্ধ করে DiskPilot থেকে নিরাপদে ডিস্কটি বের করুন। DiskPilot সরিয়ে থাকলে কাজ সংরক্ষণ করে Mac রিস্টার্ট করুন। তারপর ড্রাইভের তালিকা রিফ্রেশ করুন।";
-"ui.button.drive_diagnostics" = "ড্রাইভ ডায়াগনস্টিকস…";
-"maintenance_ui.drive_diagnostics" = "ড্রাইভ ডায়াগনস্টিকস";
-"ui.access.not_responding" = "সাড়া নেই";
-"ui.ntfs.no_response" = "macOS এই ভলিউম থেকে কোনো সাড়া পায়নি। ফাইল স্থানান্তর সাময়িকভাবে বন্ধ রাখুন এবং খোলা নথিগুলো আপনার Mac-এ সংরক্ষণ করুন।";

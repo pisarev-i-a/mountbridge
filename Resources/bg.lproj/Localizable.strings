@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Bulgarian Localization (Български) */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (универсален)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Вградените компоненти за форматиране в NTFS не са намерени. Преинсталирайте MountBridge.";
 "format.error.scheme_unsupported" = "Схемата на дялове %@ не се поддържа за избрания формат или размер на диска.";
 "format.error.unmount_failed" = "Неуспешно безопасно демонтиране на „%@“ преди форматиране: %@";
+"format.helper.auth_invalid" = "Администраторското потвърждение изтече или не съответства на избрания диск. Опитайте отново.";
 "format.helper.devid_required" = "Необходимо е администраторско удостоверяване за форматиране на диск като NTFS.";
 "format.helper.invalid_args" = "Невалидни параметри за форматиране в NTFS.";
 "format.helper.mkntfs_missing" = "Компонентът за форматиране в NTFS липсва или е повреден в услугата NTFS. Преинсталирайте услугата NTFS.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Безопасно демонтиране на „%@“ чрез услугата NTFS…";
 "format.result.cancelled" = "Форматирането е отменено. Дискът не беше променен.";
 "format.result.failed" = "Форматирането е неуспешно: %@";
-"format.result.fda_required" = "macOS отказа директен достъп до диска за форматиране в NTFS. Активирайте Пълен достъп до диска за MountBridge (или услугата MountBridge NTFS) в Системни настройки → Поверителност и сигурност → Пълен достъп до диска, след което опитайте отново.";
+"format.result.fda_required" = "macOS отказа директен достъп до диска за форматиране в NTFS. Настройте услугата MountBridge NTFS и включете Пълен достъп до диска за MountBridge NTFS (или MountBridge) в Системни настройки → Поверителност и сигурност → Пълен достъп до диска, след което опитайте отново.";
+"format.result.fda_required_service" = "macOS отказа на услугата MountBridge NTFS достъп до диска за форматиране. Отворете Системни настройки → Поверителност и сигурност → Пълен достъп до диска, щракнете върху „+“, изберете MountBridge NTFS.app (с Shift+Cmd+G или Копирай пътя), включете превключвателя и опитайте отново.";
 "format.result.native_ok" = "Дискът „%@“ (%@) е форматиран като %@ (%@).";
 "format.result.ntfs_ok" = "Дискът „%@“ (%@) е форматиран като NTFS (%@) и премина проверката за безопасност.";
 "format.result.unconfirmed_part" = "Форматирането в NTFS приключи без потвърждаване на новия дял. Проверете дневника и списъка с дискове.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Безопасното състояние не е потвърдено. Обновете списъка с дискове.";
 "maintenance.changed_after.title" = "Дискът се промени след операцията";
 "maintenance.error.create_log" = "Не можа да се създаде дневник на операцията.";
+"maintenance.legacy.detail" = "Има конфликт между връзките. Няма потвърдени грешки в NTFS.";
+"maintenance.legacy.rec" = "Затворете отворените файлове и извадете диска безопасно чрез DiskPilot. Ако сте премахнали DiskPilot, запазете работата си и рестартирайте Mac. После обновете списъка с дискове.";
+"maintenance.legacy.title" = "Връзка с DiskPilot блокира този том";
 "maintenance.locked.detail" = "Първо се изисква парола или ключ за възстановяване.";
 "maintenance.locked.rec" = "Отключете тома в Дискова помощна програма. MountBridge никога не запазва паролата ви.";
 "maintenance.locked.title" = "Томът е заключен";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Изтрити файлове, нечетим диск или щракащи звуци?";
 "maintenance_ui.disclosure_data_loss_body" = "Не записвайте нови данни на засегнатия диск и не стартирайте поправка, преди да направите резервно копие на важните файлове. Спасяването на файлове копира само четимите файлове; то не може да възстанови изтрити файлове или повредени сектори. При физическа хардуерна повреда се обърнете към специалист по възстановяване на данни. Форматирането не е възстановяване.";
 "maintenance_ui.disk_busy" = "В момента на този диск тече друга операция; проверките временно не са достъпни.";
+"maintenance_ui.drive_diagnostics" = "Диагностика на диска";
 "maintenance_ui.open_repair_log" = "Отваряне на отчета за поправка";
 "maintenance_ui.open_saved_files" = "Отваряне на запазените файлове и отчета";
 "maintenance_ui.open_verify_log" = "Отваряне на отчета за проверка";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows не приключи чисто записа върху този диск. MountBridge възпроизведе чакащите записи в NTFS журнала (обновени блокове: %lld) и провери тома. Запазено е резервно копие за връщане.";
 "ntfs.journal.progress" = "Изчистване на NTFS журнала… Автоматично продължаване.";
 "ntfs.journal.progress_detail" = "Изчистване на NTFS журнала… %@";
+"ntfs.legacy.conflict" = "DiskPilot все още има връзка с този том. Затворете отворените файлове и извадете диска безопасно чрез DiskPilot. Ако сте премахнали DiskPilot, запазете работата си и рестартирайте Mac. После обновете списъка с дискове.";
 "ntfs.mount.already_rw" = "Този NTFS том вече е монтиран за четене и запис.";
 "ntfs.mount.changed_before_mount" = "Състоянието на диска се промени преди монтирането на NTFS.";
 "ntfs.mount.changed_during_check" = "Дискът се промени по време на проверката за безопасност на NTFS.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nNTFS драйверът все още работи; повторното монтиране е на пауза.";
 "ntfs.mount.invalid_target" = "NTFS: дискът се промени или не отговаря на условията за достъп за запис.";
 "ntfs.mount.no_token" = "Не можа да се удостовери безопасен идентификатор за NTFS монтиране.";
-"ntfs.legacy.conflict" = "DiskPilot все още има връзка с този том. Затворете отворените файлове и извадете диска безопасно чрез DiskPilot. Ако сте премахнали DiskPilot, запазете работата си и рестартирайте Mac. После обновете списъка с дискове.";
 "ntfs.mount.path_busy" = "Пътят за NTFS монтиране вече се използва; нищо не беше презаписано.";
 "ntfs.mount.preflight_blocked" = "Достъпът за запис в NTFS беше блокиран от проверката за безопасност. %@";
 "ntfs.mount.prepare_failed" = "Не можа да се подготви папката за NTFS монтиране.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "Фоновата услуга безопасно обработва NTFS монтирането, възстановяването на журнали и форматирането на дискове без повторни запитвания за парола.";
 "onboarding.step2.title" = "Фонова услуга";
 "onboarding.step2.update_btn" = "Обновяване на NTFS услуга…";
-"onboarding.step3.inst1" = "1. Кликнете върху „Показване на услугата“, за да намерите MountBridge NTFS.app във Finder.";
-"onboarding.step3.inst2" = "2. Кликнете върху „Отваряне на Пълен достъп до диска“, за да отворите настройките Поверителност и сигурност.";
-"onboarding.step3.inst3" = "3. Плъзнете иконата на MountBridge NTFS.app в списъка и включете превключвателя ѝ.";
+"onboarding.step3.inst1" = "1. Щракнете върху „Копирай пътя“ (или „Покажи услугата“), за да вземете пътя на MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. Щракнете върху „Отвори Пълен достъп до диска“, след това върху „+“ в долната част на списъка.";
+"onboarding.step3.inst3" = "3. Натиснете Shift+Cmd+G, поставете пътя, изберете MountBridge NTFS.app и включете превключвателя.";
 "onboarding.step3.live_granted" = "Драйверът за запис върху NTFS е готов. Достъпът се проверява за всеки том поотделно.";
 "onboarding.step3.live_not_running" = "Стартирайте или инсталирайте Фоновата услуга в Стъпка 2, за да проверите Пълен достъп до диска.";
 "onboarding.step3.live_service_ready" = "Фоновата услуга е активна. Предоставете Пълен достъп до диска по-долу, за да разреши macOS директен достъп до външни дискове.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Необходимо е внимание";
 "ui.a11y.storage_usage" = "Използване на хранилището";
 "ui.a11y.storage_value" = "%@ свободни от %@, %d%% заети";
+"ui.access.not_responding" = "Няма отговор";
 "ui.app.tagline" = "Външни дискове и безопасен NTFS за macOS";
 "ui.badge.hardware_risk" = "Хардуерен риск";
 "ui.badge.needs_repair" = "Нуждае се от поправка";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Копирано";
 "ui.button.copy_diagnostics" = "Копиране на диагностиката";
 "ui.button.copy_log" = "Копиране на дневника";
+"ui.button.copy_path" = "Копирай пътя";
 "ui.button.disable" = "Изключване";
 "ui.button.disk_utility" = "Дискова помощна програма";
 "ui.button.dismiss" = "Затвори";
 "ui.button.done" = "Готово";
+"ui.button.drive_diagnostics" = "Диагностика…";
 "ui.button.eject" = "Изваждане на диска";
 "ui.button.eject_all" = "Изваждане на всички";
 "ui.button.ejecting" = "Изваждане…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Монтиране на „%@“…";
 "ui.msg.ntfs_installer_missing" = "Инсталаторът на услугата NTFS не е намерен. Преинсталирайте MountBridge.";
 "ui.msg.ntfs_setting_up" = "Настройване на услугата NTFS. macOS може да поиска администраторската ви парола…";
+"ui.msg.ntfs_setup_cancelled" = "Настройката на услугата NTFS беше отменена.";
 "ui.msg.ntfs_write_enabled" = "„%@“: достъпът за запис на NTFS е активиран.";
 "ui.msg.operation_in_progress" = "Изчакайте текущата операция на този диск да приключи.";
 "ui.msg.path_copied" = "Пътят на монтиране е копиран в клипборда.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Безопасно за изключване";
 "ui.notif.format_fail.title" = "Неуспешно форматиране";
 "ui.notif.format_ok.title" = "Дискът е форматиран";
-"ui.ntfs_sheet.fda_hint" = "Отворете Системни настройки → Поверителност и сигурност → Пълен достъп до диска, плъзнете MountBridge NTFS в списъка и го активирайте. След това обновете списъка с дискове в MountBridge и изберете „Активиране на записа“.";
+"ui.ntfs.auto_mode" = "Автоматично монтиране на NTFS";
+"ui.ntfs.manual" = "Ръчно";
+"ui.ntfs.no_response" = "macOS не получи отговор от този том. Поставете прехвърлянето на пауза и запазете отворените документи на Mac.";
+"ui.ntfs.this_session" = "Само за тази сесия";
+"ui.ntfs.unmount" = "Демонтиране на тома";
+"ui.ntfs_sheet.fda_hint" = "Отворете Системни настройки → Поверителност и сигурност → Пълен достъп до диска, щракнете върху „+“, изберете MountBridge NTFS.app (с Shift+Cmd+G или Копирай пътя) и включете превключвателя. После обновете списъка и изберете „Активирай запис“.";
 "ui.ntfs_sheet.overview" = "Достъпът за запис се активира автоматично, щом дискът премине проверките за безопасност и покаже „Четене и запис“. Преди да включи записа, MountBridge проверява изправността на тома, без да променя файловете ви.";
 "ui.ntfs_sheet.safety" = "MountBridge проверява целостта на тома, чакащите Windows дневници и състоянието на хибернация. Прекъснатите Windows сесии се възстановяват с възможност за отмяна, а хибернираните или маркираните за chkdsk дискове остават само за четене.";
 "ui.ntfs_sheet.subtitle" = "Безопасно четене, запис и форматиране за Windows NTFS дискове";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Неразпознат формат";
 "volume.linux_driver_needed" = "Linux · необходим е драйвер";
 "volume.no_data_partitions" = "Няма дялове за данни";
-"ui.ntfs.auto_mode" = "Автоматично монтиране на NTFS";
-"ui.ntfs.this_session" = "Само за тази сесия";
-"ui.ntfs.manual" = "Ръчно";
-"ui.ntfs.unmount" = "Демонтиране на тома";
-"maintenance.legacy.title" = "Връзка с DiskPilot блокира този том";
-"maintenance.legacy.detail" = "Има конфликт между връзките. Няма потвърдени грешки в NTFS.";
-"maintenance.legacy.rec" = "Затворете отворените файлове и извадете диска безопасно чрез DiskPilot. Ако сте премахнали DiskPilot, запазете работата си и рестартирайте Mac. После обновете списъка с дискове.";
-"ui.button.drive_diagnostics" = "Диагностика…";
-"maintenance_ui.drive_diagnostics" = "Диагностика на диска";
-"ui.access.not_responding" = "Няма отговор";
-"ui.ntfs.no_response" = "macOS не получи отговор от този том. Поставете прехвърлянето на пауза и запазете отворените документи на Mac.";

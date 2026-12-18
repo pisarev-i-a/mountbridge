@@ -6,7 +6,7 @@
 
 **Read and write NTFS files in Finder. Manage and safely eject external drives from one Mac app.**
 
-[**Download MountBridge 1.1.0**][dmg] · [Installation guide (PDF)][guide] · [Release notes and checksums][release] · [Русский](README.ru.md)
+[**Download MountBridge 1.1.1**][dmg] · [Installation guide (PDF)][guide] · [Release notes and checksums][release] · [Русский](README.ru.md)
 
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-126581?style=flat-square)
 ![Universal](https://img.shields.io/badge/Apple%20Silicon%20%26%20Intel-Universal-136e77?style=flat-square)
@@ -16,7 +16,7 @@
 
 MountBridge is a free, open-source macOS app for external drives. Copy, edit, rename and delete files on NTFS volumes in Finder. Choose how each volume connects, see which apps are using a drive and eject all its partitions together.
 
-The **1.1.0 pre-release** includes the NTFS engine and a guided setup in 50 languages. No subscription or kernel extension is required.
+**MountBridge 1.1.1** includes the built-in local NTFS engine, direct-linked safe write cache, and a guided setup in 50 languages. No subscription or kernel extension is required.
 
 <p align="center">
   <img src="docs/assets/ui-light.png" width="680" alt="MountBridge showing two writable NTFS volumes with Drive Diagnostics and one APFS volume with Check &amp; Repair">
@@ -26,8 +26,8 @@ The **1.1.0 pre-release** includes the NTFS engine and a guided setup in 50 lang
 
 1. Download the [universal disk image][dmg]. If upgrading, finish transfers, safely eject managed drives and quit the previous version.
 2. Open the DMG, drag **MountBridge** to **Applications** and launch it from there. For first-open prompts, see [Apple’s guide](https://support.apple.com/102445).
-3. In **Set Up NTFS**, choose **MountBridge NFS · NTFS-3G**. Approve the service installation or update with an administrator account.
-4. If requested, grant **MountBridge NTFS** [Full Disk Access](docs/ntfs-setup.md#3-full-disk-access-tcc). Return to the app and refresh.
+3. In **Set Up NTFS**, confirm **MountBridge NFS · NTFS-3G** and click **Continue**. Approve the service installation or update with an administrator account.
+4. If requested, grant **MountBridge NTFS** [Full Disk Access](docs/ntfs-setup.md#3-full-disk-access-tcc) using **Copy Path** → **Open Full Disk Access** → **+** → **Shift+Cmd+G** → paste path. That single permission covers both NTFS mounting and NTFS formatting. Return to the app and refresh.
 5. Connect an NTFS drive. Choose **Mount** or **Enable Write** and confirm **Read & Write** on the volume. Select **Open** to see your files, then use **Eject Drive** before unplugging.
 
 Automatic mounting is optional and off on a fresh install. Enable it in Settings and choose the policy for each volume under **… → NTFS automount**. Use one NTFS mount manager at a time.
@@ -63,7 +63,7 @@ Finder can group writable volumes under an NFS connection. The group may appear 
 
 ![How Finder connects to the local NTFS driver](docs/assets/architecture-light.svg)
 
-[Setup and troubleshooting](docs/ntfs-setup.md) · [Verification](docs/verification-1.1.0.md) · [Changelog](CHANGELOG.md)
+[Setup and troubleshooting](docs/ntfs-setup.md) · [Verification](docs/verification-1.1.1.md) · [Changelog](CHANGELOG.md)
 
 ## Build from source
 
@@ -77,6 +77,6 @@ The build produces `.build/MountBridge.app` and the disk image in `.build/releas
 
 [GPL-3.0-or-later](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md)
 
-[dmg]: https://github.com/pisarev-i-a/mountbridge/releases/download/v1.1.0/MountBridge-1.1.0-macOS-universal.dmg
-[guide]: https://github.com/pisarev-i-a/mountbridge/releases/download/v1.1.0/MountBridge-Installation-Guide.pdf
-[release]: https://github.com/pisarev-i-a/mountbridge/releases/tag/v1.1.0
+[dmg]: https://github.com/pisarev-i-a/mountbridge/releases/download/v1.1.1/MountBridge-1.1.1-macOS-universal.dmg
+[guide]: https://github.com/pisarev-i-a/mountbridge/releases/download/v1.1.1/MountBridge-Installation-Guide.pdf
+[release]: https://github.com/pisarev-i-a/mountbridge/releases/tag/v1.1.1

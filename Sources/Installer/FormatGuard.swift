@@ -3,6 +3,7 @@
 import Darwin
 import Foundation
 import IOKit
+import Security
 
 private typealias Disk = [String: Any]
 
@@ -117,10 +118,11 @@ struct FormatGuard {
     }
 
     func run() throws {
+        let validActions = ["0", "1", "containers", "partition", "authorize"]
         guard wholeID(whole), ["GPT", "MBRFormat"].contains(arguments[2]),
               let size = Int64(arguments[3]), size > 0, arguments[2] != "MBRFormat" || size <= 2_199_023_255_552,
               arguments[6] == "0" || test, test == (geteuid() != 0),
-              ["0", "1", "containers", "partition"].contains(action) else {
+              validActions.contains(action) else {
             throw SetupFailure("Invalid format target, mode, size or partition scheme.")
         }
         let label = arguments[1]
@@ -151,6 +153,22 @@ struct FormatGuard {
             print(result)
             return
         }
+        if action == "authorize" {
+            guard arguments.count == 10,
+                  let uid = UInt32(arguments[8]),
+                  (test || uid >= 501) else {
+                throw SetupFailure("Invalid format authorization parameters.")
+            }
+            let authDir = arguments[9]
+            if !test {
+                guard authDir == "/var/run/local.mountbridge/format-auth" else {
+                    throw SetupFailure("Unexpected format authorization directory.")
+                }
+            }
+            try checkSession()
+            try writeAuthorizationTicket(uid: uid, authDir: authDir, size: size)
+            return
+        }
         let writable = action == "1"
         let fd = open(device, (writable ? O_RDWR : O_RDONLY) | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
         if fd >= 0 {
@@ -161,5 +179,101 @@ struct FormatGuard {
             throw SetupFailure("Unable to open disk for verification.")
         }
         try checkSession()
+    }
+
+    private func writeAuthorizationTicket(uid: UInt32, authDir: String, size: Int64) throws {
+        let parentDir = (authDir as NSString).deletingLastPathComponent
+        var parentStat = stat()
+        guard lstat(parentDir, &parentStat) == 0,
+              (parentStat.st_mode & S_IFMT) == S_IFDIR,
+              parentStat.st_uid == geteuid(),
+              (parentStat.st_mode & 0o022) == 0 else {
+            throw SetupFailure("Service runtime directory is unavailable or unsafe.")
+        }
+
+        var dirStat = stat()
+        if lstat(authDir, &dirStat) != 0 {
+            guard errno == ENOENT, mkdir(authDir, 0o700) == 0, lstat(authDir, &dirStat) == 0 else {
+                throw SetupFailure("Cannot create format authorization directory.")
+            }
+        }
+        guard (dirStat.st_mode & S_IFMT) == S_IFDIR,
+              dirStat.st_uid == geteuid(),
+              (dirStat.st_mode & 0o077) == 0 else {
+            throw SetupFailure("Unsafe format authorization directory permissions.")
+        }
+
+        let dirFD = open(authDir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard dirFD >= 0 else {
+            throw SetupFailure("Cannot open format authorization directory.")
+        }
+        defer { close(dirFD) }
+
+        var openedDir = stat()
+        guard fstat(dirFD, &openedDir) == 0,
+              openedDir.st_dev == dirStat.st_dev,
+              openedDir.st_ino == dirStat.st_ino,
+              openedDir.st_uid == geteuid(),
+              (openedDir.st_mode & 0o077) == 0 else {
+            throw SetupFailure("Format authorization directory changed during setup.")
+        }
+
+        // Prune stale expired tickets so abandoned requests never accumulate.
+        let now = Int64(Date().timeIntervalSince1970)
+        if let entries = try? FileManager.default.contentsOfDirectory(atPath: authDir) {
+            for entry in entries where entry.hasPrefix("token-") && entry.hasSuffix(".json") {
+                var st = stat()
+                if fstatat(dirFD, entry, &st, AT_SYMLINK_NOFOLLOW) == 0,
+                   (st.st_mode & S_IFMT) == S_IFREG,
+                   now - Int64(st.st_mtimespec.tv_sec) > 120 {
+                    _ = unlinkat(dirFD, entry, 0)
+                }
+            }
+        }
+
+        var randomBytes = [UInt8](repeating: 0, count: 32)
+        guard SecRandomCopyBytes(kSecRandomDefault, randomBytes.count, &randomBytes) == errSecSuccess else {
+            throw SetupFailure("Could not generate format authorization token.")
+        }
+        let token = randomBytes.map { String(format: "%02x", $0) }.joined()
+
+        let ticket: [String: Any] = [
+            "token": token,
+            "uid": uid,
+            "whole": whole,
+            "label": arguments[1],
+            "scheme": arguments[2],
+            "size": size,
+            "mediaName": arguments[4],
+            "mediaSession": arguments[5],
+            "issuedAt": now,
+            "expiresAt": now + 60,
+        ]
+        let payload = try JSONSerialization.data(withJSONObject: ticket, options: [.sortedKeys])
+
+        let tmpName = ".tmp-\(getpid())-\(token.prefix(16))"
+        let finalName = "token-\(token).json"
+        let fd = openat(dirFD, tmpName, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+        guard fd >= 0 else {
+            throw SetupFailure("Could not create format authorization ticket.")
+        }
+        let wroteAll = payload.withUnsafeBytes { raw -> Bool in
+            guard let base = raw.baseAddress else { return false }
+            var sent = 0
+            while sent < raw.count {
+                let n = Darwin.write(fd, base.advanced(by: sent), raw.count - sent)
+                if n < 0 && errno == EINTR { continue }
+                if n <= 0 { return false }
+                sent += n
+            }
+            return true
+        }
+        let modeOK = wroteAll && (fchmod(fd, 0o600) == 0)
+        let closeOK = (close(fd) == 0)
+        guard modeOK && closeOK, renameat(dirFD, tmpName, dirFD, finalName) == 0 else {
+            _ = unlinkat(dirFD, tmpName, 0)
+            throw SetupFailure("Could not persist format authorization ticket.")
+        }
+        print("MOUNTBRIDGE_FORMAT_AUTH token=\(token)")
     }
 }

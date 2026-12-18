@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Persian Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (همگانی)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "اجزای داخلی قالب‌بندی NTFS یافت نشد. MountBridge را دوباره نصب کنید.";
 "format.error.scheme_unsupported" = "طرح پارتیشن %@ برای قالب انتخاب‌شده یا ظرفیت درایو پشتیبانی نمی‌شود.";
 "format.error.unmount_failed" = "جدا کردن ایمن «%@» پیش از فرمت کردن ممکن نشد: %@";
+"format.helper.auth_invalid" = "مجوز مدیر منقضی شده یا با دیسک انتخاب‌شده مطابقت ندارد. دوباره تلاش کنید.";
 "format.helper.devid_required" = "برای قالب‌بندی درایو به NTFS مجوز مدیر سیستم لازم است.";
 "format.helper.invalid_args" = "پارامترهای قالب‌بندی NTFS نامعتبر است.";
 "format.helper.mkntfs_missing" = "جزء قالب‌بندی NTFS در سرویس NTFS وجود ندارد یا آسیب دیده است. سرویس NTFS را دوباره نصب کنید.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "در حال جداسازی ایمن «%@» از طریق سرویس NTFS…";
 "format.result.cancelled" = "قالب‌بندی لغو شد. درایو تغییر نکرد.";
 "format.result.failed" = "فرمت کردن ناموفق بود: %@";
-"format.result.fda_required" = "macOS دسترسی مستقیم به دیسک را برای قالب‌بندی NTFS رد کرد. دسترسی کامل به دیسک را برای MountBridge (یا سرویس MountBridge NTFS) در تنظیمات سیستم ← حریم خصوصی و امنیت ← دسترسی کامل به دیسک فعال کنید، سپس دوباره تلاش کنید.";
+"format.result.fda_required" = "‏macOS دسترسی مستقیم به دیسک را برای قالب‌بندی NTFS رد کرد. سرویس MountBridge NTFS را راه‌اندازی کنید و «دسترسی کامل به دیسک» را برای MountBridge NTFS (یا MountBridge) در تنظیمات سیستم ← حریم خصوصی و امنیت ← دسترسی کامل به دیسک فعال کنید و دوباره تلاش کنید.";
+"format.result.fda_required_service" = "‏macOS دسترسی سرویس MountBridge NTFS به دیسک را برای قالب‌بندی رد کرد. تنظیمات سیستم ← حریم خصوصی و امنیت ← دسترسی کامل به دیسک را باز کنید، روی «+» بزنید، با Shift+Cmd+G یا «کپی مسیر» فایل MountBridge NTFS.app را انتخاب و فعال کنید، سپس دوباره تلاش کنید.";
 "format.result.native_ok" = "درایو «%@» (%@) با سیستم فایل %@ (%@) فرمت شد.";
 "format.result.ntfs_ok" = "درایو «%@» (%@) با سیستم فایل NTFS (%@) فرمت شد و بررسی ایمنی را با موفقیت گذراند.";
 "format.result.unconfirmed_part" = "قالب‌بندی NTFS بدون تأیید پارتیشن جدید پایان یافت. گزارش و فهرست درایوها را بررسی کنید.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "وضعیت ایمن تأیید نشده است. فهرست درایوها را تازه‌سازی کنید.";
 "maintenance.changed_after.title" = "درایو پس از عملیات تغییر کرد";
 "maintenance.error.create_log" = "ایجاد گزارش عملیات ممکن نشد.";
+"maintenance.legacy.detail" = "اتصال‌ها با هم تداخل دارند. هیچ خطایی در NTFS تأیید نشده است.";
+"maintenance.legacy.rec" = "فایل‌های باز را ببندید و دیسک را در DiskPilot به‌طور ایمن خارج کنید. اگر DiskPilot را حذف کرده‌اید، کارتان را ذخیره و Mac را راه‌اندازی مجدد کنید. سپس فهرست درایوها را بازآوری کنید.";
+"maintenance.legacy.title" = "اتصال DiskPilot مانع استفاده از این حجم است";
 "maintenance.locked.detail" = "ابتدا گذرواژه یا کلید بازیابی لازم است.";
 "maintenance.locked.rec" = "قفل حجم را در ابزار دیسک باز کنید. MountBridge هرگز گذرواژه شما را ذخیره نمی‌کند.";
 "maintenance.locked.title" = "حجم قفل است";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "فایل‌های حذف‌شده، درایو غیرقابل خواندن یا صدای تق‌تق؟";
 "maintenance_ui.disclosure_data_loss_body" = "پیش از پشتیبان‌گیری از فایل‌های مهم، داده جدیدی روی درایو آسیب‌دیده ننویسید و تعمیر را اجرا نکنید. نجات فایل تنها فایل‌های قابل خواندن را کپی می‌کند و قادر به بازیابی فایل‌های حذف‌شده یا سکتورهای خراب نیست. برای خرابی فیزیکی سخت‌افزار با متخصص بازیابی داده تماس بگیرید. قالب‌بندی به معنای بازیابی نیست.";
 "maintenance_ui.disk_busy" = "عملیات دیگری در حال حاضر روی این درایو در حال اجراست؛ بررسی‌ها موقتاً در دسترس نیستند.";
+"maintenance_ui.drive_diagnostics" = "عیب‌یابی دیسک";
 "maintenance_ui.open_repair_log" = "باز کردن گزارش تعمیر";
 "maintenance_ui.open_saved_files" = "باز کردن فایل‌های ذخیره‌شده و گزارش";
 "maintenance_ui.open_verify_log" = "باز کردن گزارش بررسی";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows نوشتن روی این درایو را به‌درستی به پایان نرساند. MountBridge ورودی‌های در انتظار ژورنال NTFS را بازپخش کرد (بلوک‌های به‌روزشده: %lld) و حجم را تأیید نمود. یک نسخه پشتیبان بازیابی برای بازگشت ذخیره شد.";
 "ntfs.journal.progress" = "در حال پاک‌سازی ژورنال NTFS… ادامه به‌طور خودکار انجام می‌شود.";
 "ntfs.journal.progress_detail" = "در حال پاک‌سازی ژورنال NTFS… %@";
+"ntfs.legacy.conflict" = "این دیسک هنوز در DiskPilot اتصال دارد. فایل‌های باز را ببندید و دیسک را در DiskPilot به‌طور ایمن خارج کنید. اگر DiskPilot را حذف کرده‌اید، کارتان را ذخیره و Mac را راه‌اندازی مجدد کنید. سپس فهرست درایوها را بازآوری کنید.";
 "ntfs.mount.already_rw" = "این حجم NTFS هم‌اکنون برای خواندن و نوشتن متصل است.";
 "ntfs.mount.changed_before_mount" = "وضعیت درایو پیش از اتصال NTFS تغییر کرد.";
 "ntfs.mount.changed_during_check" = "درایو هنگام بررسی ایمنی NTFS تغییر کرد.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nدرایور NTFS هنوز در حال اجرا است؛ اتصال مجدد متوقف شد.";
 "ntfs.mount.invalid_target" = "NTFS: درایو تغییر کرده یا واجد شرایط دسترسی نوشتن نیست.";
 "ntfs.mount.no_token" = "تأیید شناسه ایمن اتصال NTFS ممکن نشد.";
-"ntfs.legacy.conflict" = "این دیسک هنوز در DiskPilot اتصال دارد. فایل‌های باز را ببندید و دیسک را در DiskPilot به‌طور ایمن خارج کنید. اگر DiskPilot را حذف کرده‌اید، کارتان را ذخیره و Mac را راه‌اندازی مجدد کنید. سپس فهرست درایوها را بازآوری کنید.";
 "ntfs.mount.path_busy" = "مسیر اتصال NTFS از پیش در حال استفاده است؛ چیزی بازنویسی نشد.";
 "ntfs.mount.preflight_blocked" = "دسترسی نوشتن NTFS توسط بررسی ایمنی مسدود شد. %@";
 "ntfs.mount.prepare_failed" = "آماده‌سازی پوشه اتصال NTFS ممکن نشد.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "سرویس پس‌زمینه اتصال NTFS، بازیابی ژورنال و قالب‌بندی دیسک را به‌طور ایمن و بدون درخواست‌های مکرر گذرواژه انجام می‌دهد.";
 "onboarding.step2.title" = "سرویس پس‌زمینه";
 "onboarding.step2.update_btn" = "به‌روزرسانی سرویس NTFS…";
-"onboarding.step3.inst1" = "1. روی «نمایش سرویس» کلیک کنید تا MountBridge NTFS.app در Finder نشان داده شود.";
-"onboarding.step3.inst2" = "2. روی «باز کردن دسترسی کامل به دیسک» کلیک کنید تا تنظیمات حریم خصوصی و امنیت باز شود.";
-"onboarding.step3.inst3" = "3. آیکون MountBridge NTFS.app را به فهرست بکشید و کلید آن را روشن کنید.";
+"onboarding.step3.inst1" = "1. روی «کپی مسیر» (یا «نمایش سرویس») بزنید تا مسیر MountBridge NTFS.app را دریافت کنید.";
+"onboarding.step3.inst2" = "2. روی «باز کردن دسترسی کامل به دیسک» بزنید و سپس دکمه «+» را در پایین فهرست بزنید.";
+"onboarding.step3.inst3" = "3. کلیدهای Shift+Cmd+G را بزنید، مسیر را جای‌گذاری کنید، MountBridge NTFS.app را انتخاب کرده و کلید آن را روشن کنید.";
 "onboarding.step3.live_granted" = "درایور نوشتن روی NTFS آماده است. دسترسی به هر حجم جداگانه بررسی می‌شود.";
 "onboarding.step3.live_not_running" = "برای تأیید دسترسی کامل به دیسک، سرویس پس‌زمینه را در مرحله 2 نصب یا اجرا کنید.";
 "onboarding.step3.live_service_ready" = "سرویس پس‌زمینه فعال است. در زیر دسترسی کامل به دیسک را اعطا کنید تا macOS دسترسی مستقیم به درایوهای خارجی را مجاز کند.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — نیازمند توجه";
 "ui.a11y.storage_usage" = "میزان مصرف فضای ذخیره‌سازی";
 "ui.a11y.storage_value" = "%@ آزاد از %@، %d%% استفاده شده";
+"ui.access.not_responding" = "بدون پاسخ";
 "ui.app.tagline" = "درایوهای خارجی و NTFS ایمن برای macOS";
 "ui.badge.hardware_risk" = "خطر سخت‌افزاری";
 "ui.badge.needs_repair" = "نیازمند تعمیر";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "کپی شد";
 "ui.button.copy_diagnostics" = "کپی عیب‌یابی";
 "ui.button.copy_log" = "کپی گزارش";
+"ui.button.copy_path" = "کپی مسیر";
 "ui.button.disable" = "غیرفعال کردن";
 "ui.button.disk_utility" = "ابزار دیسک";
 "ui.button.dismiss" = "بستن";
 "ui.button.done" = "انجام شد";
+"ui.button.drive_diagnostics" = "عیب‌یابی دیسک…";
 "ui.button.eject" = "خارج کردن درایو";
 "ui.button.eject_all" = "خارج کردن همه";
 "ui.button.ejecting" = "در حال خارج کردن…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "در حال متصل کردن «%@»…";
 "ui.msg.ntfs_installer_missing" = "نصب‌کننده سرویس NTFS یافت نشد. MountBridge را دوباره نصب کنید.";
 "ui.msg.ntfs_setting_up" = "در حال راه‌اندازی سرویس NTFS. macOS ممکن است گذرواژه مدیر را درخواست کند…";
+"ui.msg.ntfs_setup_cancelled" = "راه‌اندازی سرویس NTFS لغو شد.";
 "ui.msg.ntfs_write_enabled" = "«%@»: دسترسی نوشتن NTFS فعال شد.";
 "ui.msg.operation_in_progress" = "صبر کنید عملیات جاری روی این درایو پایان یابد.";
 "ui.msg.path_copied" = "مسیر اتصال در حافظه موقت کپی شد.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "جدا کردن ایمن است";
 "ui.notif.format_fail.title" = "فرمت کردن ناموفق بود";
 "ui.notif.format_ok.title" = "درایو فرمت شد";
-"ui.ntfs_sheet.fda_hint" = "تنظیمات سیستم ← حریم خصوصی و امنیت ← دسترسی کامل به دیسک را باز کنید، MountBridge NTFS را به فهرست بکشید و فعالش کنید. سپس فهرست درایوها را در MountBridge بازآوری کنید و «فعال کردن نوشتن» را انتخاب کنید.";
+"ui.ntfs.auto_mode" = "اتصال خودکار NTFS";
+"ui.ntfs.manual" = "دستی";
+"ui.ntfs.no_response" = "macOS از این حجم پاسخی دریافت نکرد. انتقال فایل‌ها را موقتاً متوقف کنید و سندهای باز را روی Mac خود ذخیره کنید.";
+"ui.ntfs.this_session" = "فقط در این نشست";
+"ui.ntfs.unmount" = "جدا کردن حجم";
+"ui.ntfs_sheet.fda_hint" = "تنظیمات سیستم ← حریم خصوصی و امنیت ← دسترسی کامل به دیسک را باز کنید، روی «+» بزنید، با Shift+Cmd+G یا «کپی مسیر» فایل MountBridge NTFS.app را انتخاب و فعال کنید. سپس فهرست دیسک‌ها را نوسازی کرده و «فعال‌سازی نوشتن» را انتخاب کنید.";
 "ui.ntfs_sheet.overview" = "به‌محض اینکه درایو بررسی‌های ایمنی را بگذراند و وضعیت «خواندن و نوشتن» را نشان دهد، دسترسی نوشتن خودکار فعال می‌شود. پیش از فعال کردن نوشتن، MountBridge سلامت حجم را بدون تغییر در فایل‌های شما بررسی می‌کند.";
 "ui.ntfs_sheet.safety" = "MountBridge پاکیزگی حجم، ژورنال‌های در انتظار Windows و وضعیت خواب زمستانی را بررسی می‌کند. نشست‌های ناتمام Windows با پشتیبانی بازگشت بازیابی می‌شوند، در حالی که درایوهای در حالت خواب زمستانی یا نیازمند chkdsk فقط خواندنی می‌مانند.";
 "ui.ntfs_sheet.subtitle" = "خواندن، نوشتن و فرمت ایمن برای درایوهای Windows NTFS";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "فرمت ناشناخته";
 "volume.linux_driver_needed" = "Linux · نیازمند درایور";
 "volume.no_data_partitions" = "بدون پارتیشن داده";
-"ui.ntfs.auto_mode" = "اتصال خودکار NTFS";
-"ui.ntfs.this_session" = "فقط در این نشست";
-"ui.ntfs.manual" = "دستی";
-"ui.ntfs.unmount" = "جدا کردن حجم";
-"maintenance.legacy.title" = "اتصال DiskPilot مانع استفاده از این حجم است";
-"maintenance.legacy.detail" = "اتصال‌ها با هم تداخل دارند. هیچ خطایی در NTFS تأیید نشده است.";
-"maintenance.legacy.rec" = "فایل‌های باز را ببندید و دیسک را در DiskPilot به‌طور ایمن خارج کنید. اگر DiskPilot را حذف کرده‌اید، کارتان را ذخیره و Mac را راه‌اندازی مجدد کنید. سپس فهرست درایوها را بازآوری کنید.";
-"ui.button.drive_diagnostics" = "عیب‌یابی دیسک…";
-"maintenance_ui.drive_diagnostics" = "عیب‌یابی دیسک";
-"ui.access.not_responding" = "بدون پاسخ";
-"ui.ntfs.no_response" = "macOS از این حجم پاسخی دریافت نکرد. انتقال فایل‌ها را موقتاً متوقف کنید و سندهای باز را روی Mac خود ذخیره کنید.";

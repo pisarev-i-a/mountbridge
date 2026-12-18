@@ -10,19 +10,35 @@ export LC_ALL="en_US.UTF-8"
 unset OPENSSL_CONF OPENSSL_MODULES OPENSSL_ENGINES
 umask 022
 
-if [ "$#" -ne 8 ]; then
-  echo "Usage: format-disk.sh WHOLE LABEL SCHEME EXPECTED_SIZE EXPECTED_MEDIA_NAME MKNTFS PREFLIGHT EXPECTED_SESSION" >&2
-  exit 2
+AUTH_UID=""
+if [ "${1:-}" = "--authorize-helper" ]; then
+  if [ "$#" -ne 8 ]; then
+    echo "Usage: format-disk.sh --authorize-helper UID WHOLE LABEL SCHEME EXPECTED_SIZE EXPECTED_MEDIA_NAME EXPECTED_SESSION" >&2
+    exit 2
+  fi
+  AUTH_UID="$2"
+  WHOLE="$3"
+  LABEL="$4"
+  SCHEME="$5"
+  EXPECTED_SIZE="$6"
+  EXPECTED_MEDIA_NAME="$7"
+  EXPECTED_SESSION="$8"
+  MKNTFS=""
+  PREFLIGHT=""
+else
+  if [ "$#" -ne 8 ]; then
+    echo "Usage: format-disk.sh WHOLE LABEL SCHEME EXPECTED_SIZE EXPECTED_MEDIA_NAME MKNTFS PREFLIGHT EXPECTED_SESSION" >&2
+    exit 2
+  fi
+  WHOLE="$1"
+  LABEL="$2"
+  SCHEME="$3"
+  EXPECTED_SIZE="$4"
+  EXPECTED_MEDIA_NAME="$5"
+  MKNTFS="$6"
+  PREFLIGHT="$7"
+  EXPECTED_SESSION="$8"
 fi
-
-WHOLE="$1"
-LABEL="$2"
-SCHEME="$3"
-EXPECTED_SIZE="$4"
-EXPECTED_MEDIA_NAME="$5"
-MKNTFS="$6"
-PREFLIGHT="$7"
-EXPECTED_SESSION="$8"
 TEST_MODE="${MOUNTBRIDGE_FORMAT_ALLOW_TEST_IMAGE:-0}"
 
 if [ "$TEST_MODE" = "1" ]; then
@@ -49,23 +65,27 @@ trap cleanup_stage_bin EXIT
 
 if [ "$TEST_MODE" = 1 ]; then
   STAGE_BIN="$(/usr/bin/mktemp -d /private/tmp/mountbridge-fmtbin.XXXXXX)"
-  for tool in "$MKNTFS" "$PREFLIGHT"; do
-    test -f "$tool" && test -x "$tool" && test ! -L "$tool" || exit 1
-  done
+  if [ -z "$AUTH_UID" ]; then
+    for tool in "$MKNTFS" "$PREFLIGHT"; do
+      test -f "$tool" && test -x "$tool" && test ! -L "$tool" || exit 1
+    done
+  fi
 else
   STAGE_BIN="$(/usr/bin/mktemp -d /var/run/mountbridge-fmtbin.XXXXXX)"
   /bin/chmod 700 "$STAGE_BIN"
   /usr/sbin/chown root:wheel "$STAGE_BIN"
-  # Arguments may refer to the installed service or the bundle. Never execute
-  # these paths directly. Use both tools from the same verified app snapshot.
-  for name in mkntfs ntfs-preflight; do
-    tool="$MKNTFS"
-    if [ "$name" = ntfs-preflight ]; then tool="$PREFLIGHT"; fi
-    if [ "$tool" != "$HELPER_BIN/$name" ] && [ "$tool" != "$RESOURCES/NTFSPayload/bin/$name" ]; then
-      echo "Untrusted formatting tool path." >&2
-      exit 1
-    fi
-  done
+  if [ -z "$AUTH_UID" ]; then
+    # Arguments may refer to the installed service or the bundle. Never execute
+    # these paths directly. Use both tools from the same verified app snapshot.
+    for name in mkntfs ntfs-preflight; do
+      tool="$MKNTFS"
+      if [ "$name" = ntfs-preflight ]; then tool="$PREFLIGHT"; fi
+      if [ "$tool" != "$HELPER_BIN/$name" ] && [ "$tool" != "$RESOURCES/NTFSPayload/bin/$name" ]; then
+        echo "Untrusted formatting tool path." >&2
+        exit 1
+      fi
+    done
+  fi
 fi
 
 installer="$STAGE_BIN/mb-installer"
@@ -82,6 +102,15 @@ if [ "${checksum%% *}" != "@MB_INSTALLER_SHA256@" ]; then
   exit 1
 fi
 /usr/bin/codesign --verify --strict --all-architectures "$installer"
+
+if [ -n "$AUTH_UID" ]; then
+  AUTH_DIR="/var/run/local.mountbridge/format-auth"
+  if [ "$TEST_MODE" = 1 ] && [ -n "${MOUNTBRIDGE_FORMAT_AUTH_DIR:-}" ]; then
+    AUTH_DIR="$MOUNTBRIDGE_FORMAT_AUTH_DIR"
+  fi
+  "$installer" authorize-format "$WHOLE" "$LABEL" "$SCHEME" "$EXPECTED_SIZE" "$EXPECTED_MEDIA_NAME" "$EXPECTED_SESSION" "$TEST_MODE" "authorize" "$AUTH_UID" "$AUTH_DIR"
+  exit 0
+fi
 
 if [ "$TEST_MODE" != 1 ]; then
   /bin/mkdir -m 700 "$STAGE_BIN/payload"

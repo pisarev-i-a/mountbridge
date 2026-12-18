@@ -64,10 +64,18 @@ import SwiftUI
             "Developer ID helper format view must reveal MountBridge NTFS.app service"
         )
         precondition(
-            ntfsAdHocHelperView.fdaRevealTargetURL == Bundle.main.bundleURL
-                && ntfsAdHocHelperView.fdaRevealButtonTitle == L("format_ui.button_reveal_app", "Reveal MountBridge"),
-            "Ad-hoc osascript format view must reveal main MountBridge app"
+            ntfsAdHocHelperView.fdaRevealTargetURL.lastPathComponent == "MountBridge NTFS.app"
+                && ntfsAdHocHelperView.fdaRevealButtonTitle == L("ui.button.reveal_service", "Reveal Service"),
+            "Ad-hoc build with active helper routes formatting through MountBridge NTFS.app and must reveal it"
         )
+        model.ntfsConfigured = false
+        let ntfsStandaloneView = FormatView(model: model, whole: "disk7", initialTarget: target, initialLabel: "Archive", initialFormat: .ntfs, isDeveloperIDSignedOverride: false)
+        precondition(
+            ntfsStandaloneView.fdaRevealTargetURL == Bundle.main.bundleURL
+                && ntfsStandaloneView.fdaRevealButtonTitle == L("format_ui.button_reveal_app", "Reveal MountBridge"),
+            "Standalone osascript format view without configured helper must reveal main MountBridge app"
+        )
+        model.ntfsConfigured = true
 
         // Verify adaptive 4-button FDA+log result card renders cleanly at narrow width (520pt) in Russian
         L10n.withLanguage(.ru) {

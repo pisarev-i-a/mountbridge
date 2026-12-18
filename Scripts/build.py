@@ -126,13 +126,13 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         '--version',
-        default='1.1.0',
-        help='Unified marketing version (CFBundleShortVersionString) for app, helper, and extension (default: 1.1.0).',
+        default='1.1.1',
+        help='Unified marketing version (CFBundleShortVersionString) for app, helper, and extension (default: 1.1.1).',
     )
     parser.add_argument(
         '--build-number',
-        default='12',
-        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 12).',
+        default='13',
+        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 13).',
     )
     parser.add_argument(
         '--sign-identity',
@@ -777,15 +777,19 @@ def main() -> int:
         sdk = args.fuset_sdk or pathlib.Path('/Library/Application Support/fuse-t')
         build_private_driver(sdk.expanduser().resolve(), payload, licenses_dir, arches, args.min_macos, stage_root)
     else:
-        # The local NFS server reuses the portable block and NTFS engine only.
-        # It does not link FSKit, libfuse or any third-party shared library.
+        # The local NFS server reuses the portable block, NTFS engine, and direct-linked write cache.
+        # It does not link FSKit, libfuse, DYLD_INSERT_LIBRARIES, or any third-party shared library.
         engine = ROOT / 'Sources/FSKitNTFS'
+        cache_dir = ROOT / 'Sources/NTFSCache'
         inc = NTFS_TOOLS / 'include'
         compile_universal_c(
             ROOT / 'Sources/LocalNFS/Server.c', payload_bin / 'mb-nfs', arches, args.min_macos,
-            ['-D_FILE_OFFSET_BITS=64', '-DHAVE_CONFIG_H', '-I', str(inc), '-I', str(inc / 'ntfs-3g'),
-             '-I', str(engine), str(ROOT / 'Sources/LocalNFS/Protocol.c'),
+            ['-D_FILE_OFFSET_BITS=64', '-DHAVE_CONFIG_H', '-DMBCACHE_DIRECT_LINK', '-DMB_USE_MBCACHE',
+             '-I', str(inc), '-I', str(inc / 'ntfs-3g'),
+             '-I', str(engine), '-I', str(cache_dir),
+             str(ROOT / 'Sources/LocalNFS/Protocol.c'),
              str(engine / 'FSKitBlockIO.c'), str(engine / 'NTFS3GVolumeEngine.c'),
+             str(cache_dir / 'mbcache.c'),
              str(NTFS_TOOLS / 'lib/libntfs-3g.a'), '-framework', 'IOKit', '-framework', 'CoreFoundation'],
             stage_root / 'mb-nfs',
         )

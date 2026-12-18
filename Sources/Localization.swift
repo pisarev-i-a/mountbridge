@@ -491,7 +491,8 @@ enum L10n {
         "format.progress.ntfs_admin": "Requesting administrator permission and formatting %@ as NTFS (“%@”)…",
         "format.progress.native": "Formatting %@ as %@ (“%@”)…",
         "format.result.cancelled": "Formatting canceled. The drive was not modified.",
-        "format.result.fda_required": "macOS denied direct disk access for NTFS formatting. Enable Full Disk Access for MountBridge (or the MountBridge NTFS service) in System Settings → Privacy & Security → Full Disk Access, then try again.",
+        "format.result.fda_required": "macOS denied direct disk access for NTFS formatting. Set up the MountBridge NTFS service and enable Full Disk Access for MountBridge NTFS (or MountBridge) in System Settings → Privacy & Security → Full Disk Access, then try again.",
+        "format.result.fda_required_service": "macOS denied MountBridge NTFS helper access to the drive for formatting. Open System Settings → Privacy & Security → Full Disk Access, click “+”, select MountBridge NTFS.app (use Shift+Cmd+G or Copy Path), enable it, and try again.",
         "format.result.failed": "Formatting failed: %@",
         "format.result.unconfirmed_part": "NTFS formatting finished without confirming the new partition. Check the log and drive list.",
         "format.result.ntfs_ok": "Drive “%@” (%@) formatted as NTFS (%@) and passed safety verification.",
@@ -606,6 +607,7 @@ enum L10n {
         "ntfs.status.oss_fuset_no_driver": "FUSE-T is installed on this Mac. Enable the MountBridge FSKit extension on macOS 15.4 or later, or configure a local FUSE-T setup for NTFS write support.",
         "ntfs.status.oss_fuset_no_driver_fskit": "Enable the MountBridge FSKit extension in System Settings → General → Login Items & Extensions → File System Extensions.",
         "format.helper.devid_required": "Administrator authorization is required to format a drive as NTFS.",
+        "format.helper.auth_invalid": "Administrator authorization expired or did not match the selected drive. Please try again.",
         "core.da.busy": "The drive is in use. %@",
         "core.da.error": "System disk error (%d): %@",
         "eject.progress.cleaning_metadata": "Removing macOS metadata files…",
@@ -660,7 +662,14 @@ enum L10n {
         "ui.menu.services": "Services",
         "ui.menu.show_drive_count": "Show Drive Count in Menu Bar",
         "help.shortcuts.menubar": "Menu bar icon: Left-click for popover · Right-click for quick menu · ⌥-click to open MountBridge",
-        "help.shortcuts.nav_short": "Select previous or next drive"
+        "help.shortcuts.nav_short": "Select previous or next drive",
+        "ui.access.not_responding": "No Response",
+        "ui.ntfs.no_response": "macOS received no reply from this volume. Pause transfers and save open documents to your Mac.",
+        "ui.ntfs.unmount": "Unmount volume",
+        "ui.button.refresh": "Refresh",
+        "ui.button.copy_path": "Copy Path",
+        "ui.msg.ntfs_setup_cancelled": "NTFS service setup was cancelled.",
+        "ui.status.ntfs_ready_fskit": "NTFS: Ready · FSKit Module"
     ]
 
     // Built-in Russian fallback table ensures standalone CLI tests and MountBridgeHelper
@@ -790,7 +799,8 @@ enum L10n {
         "format.progress.ntfs_admin": "Запрос прав администратора и форматирование %@ в NTFS («%@»)…",
         "format.progress.native": "Форматирование %@ в %@ («%@»)…",
         "format.result.cancelled": "Форматирование отменено. Диск не был изменён.",
-        "format.result.fda_required": "macOS запретила прямой доступ к диску для форматирования в NTFS. Включите «Полный доступ к диску» для MountBridge (или службы MountBridge NTFS) в «Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску» и повторите попытку.",
+        "format.result.fda_required": "macOS запретила прямой доступ к диску для форматирования в NTFS. Установите службу MountBridge NTFS и включите «Полный доступ к диску» для MountBridge NTFS (или MountBridge) в «Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску», затем повторите попытку.",
+        "format.result.fda_required_service": "macOS запретила службе MountBridge NTFS доступ к диску для форматирования. Откройте «Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску», нажмите «+», выберите MountBridge NTFS.app (через Shift+Cmd+G или «Скопировать путь»), включите переключатель и повторите попытку.",
         "format.result.failed": "Форматирование не выполнено: %@",
         "format.result.unconfirmed_part": "Форматирование в NTFS завершилось без подтверждения нового раздела. Проверьте журнал и список дисков.",
         "format.result.ntfs_ok": "Диск «%@» (%@) отформатирован в NTFS (%@) и прошёл проверку безопасности.",
@@ -905,6 +915,7 @@ enum L10n {
         "ntfs.status.oss_fuset_no_driver": "На этом Mac установлен FUSE-T. Для записи на NTFS включите расширение MountBridge FSKit на macOS 15.4 или новее либо настройте локальную конфигурацию с FUSE-T.",
         "ntfs.status.oss_fuset_no_driver_fskit": "Включите расширение MountBridge FSKit в «Системные настройки → Основные → Объекты входа и расширения → Расширения файловой системы».",
         "format.helper.devid_required": "Для форматирования диска в NTFS требуется пароль администратора.",
+        "format.helper.auth_invalid": "Подтверждение администратора истекло или не соответствует выбранному диску. Повторите попытку.",
         "core.da.busy": "Диск занят. %@",
         "core.da.error": "Системная ошибка диска (%d): %@",
         "eject.progress.cleaning_metadata": "Удаление служебных файлов macOS…",
@@ -959,7 +970,14 @@ enum L10n {
         "ui.menu.services": "Службы",
         "ui.menu.show_drive_count": "Показывать число дисков в строке меню",
         "help.shortcuts.menubar": "Иконка в строке меню: левый клик — поповер · правый — быстрое меню · ⌥-клик — открыть MountBridge",
-        "help.shortcuts.nav_short": "Выбрать предыдущий или следующий диск"
+        "help.shortcuts.nav_short": "Выбрать предыдущий или следующий диск",
+        "ui.access.not_responding": "Нет ответа",
+        "ui.ntfs.no_response": "macOS не получила ответа от этого тома. Приостановите копирование и сохраните открытые документы на Mac.",
+        "ui.ntfs.unmount": "Отключить том",
+        "ui.button.refresh": "Обновить",
+        "ui.button.copy_path": "Скопировать путь",
+        "ui.msg.ntfs_setup_cancelled": "Настройка службы NTFS отменена.",
+        "ui.status.ntfs_ready_fskit": "NTFS: готов · модуль FSKit"
     ]
 }
 

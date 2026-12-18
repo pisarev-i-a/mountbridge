@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Norwegian Bokmål Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Universell)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Innebygde komponenter for NTFS-formatering ble ikke funnet. Installer MountBridge på nytt.";
 "format.error.scheme_unsupported" = "Partisjonsoppsettet %@ støttes ikke for det valgte formatet eller diskstørrelsen.";
 "format.error.unmount_failed" = "Kunne ikke avmontere «%@» trygt før formatering: %@";
+"format.helper.auth_invalid" = "Administratorgodkjenningen utløp eller samsvarte ikke med valgt disk. Prøv igjen.";
 "format.helper.devid_required" = "Administratorautorisasjon kreves for å formatere en disk som NTFS.";
 "format.helper.invalid_args" = "Ugyldige parametere for NTFS-formatering.";
 "format.helper.mkntfs_missing" = "NTFS-formateringskomponenten mangler eller er skadet i NTFS-tjenesten. Installer NTFS-tjenesten på nytt.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Avmonterer «%@» trygt via NTFS-tjenesten…";
 "format.result.cancelled" = "Formatering avbrutt. Disken ble ikke endret.";
 "format.result.failed" = "Formatering mislyktes: %@";
-"format.result.fda_required" = "macOS avslo direkte disktilgang for NTFS-formatering. Aktiver Full disktilgang for MountBridge (eller tjenesten MountBridge NTFS) i Systeminnstillinger → Personvern og sikkerhet → Full disktilgang, og prøv deretter på nytt.";
+"format.result.fda_required" = "macOS avslo direkte disktilgang for NTFS-formatering. Sett opp MountBridge NTFS-tjenesten og slå på Full disktilgang for MountBridge NTFS (eller MountBridge) i Systeminnstillinger → Personvern og sikkerhet → Full disktilgang, og prøv igjen.";
+"format.result.fda_required_service" = "macOS avslo MountBridge NTFS-tjenestens tilgang til disken for formatering. Åpne Systeminnstillinger → Personvern og sikkerhet → Full disktilgang, klikk «+», velg MountBridge NTFS.app (med Shift+Cmd+G eller Kopier bane), slå den på og prøv igjen.";
 "format.result.native_ok" = "Disk «%@» (%@) ble formatert som %@ (%@).";
 "format.result.ntfs_ok" = "Disk «%@» (%@) ble formatert som NTFS (%@) og bestod sikkerhetskontrollen.";
 "format.result.unconfirmed_part" = "NTFS-formatering ble fullført uten bekreftelse på den nye partisjonen. Kontroller loggen og disklisten.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Trygg tilstand er ikke bekreftet. Oppdater disklisten.";
 "maintenance.changed_after.title" = "Disken endret seg etter operasjonen";
 "maintenance.error.create_log" = "Kunne ikke opprette operasjonslogg.";
+"maintenance.legacy.detail" = "Det er en konflikt mellom tilkoblingene. Ingen NTFS-feil er bekreftet.";
+"maintenance.legacy.rec" = "Lukk åpne filer og mat ut disken trygt i DiskPilot. Hvis du har fjernet DiskPilot, lagrer du arbeidet ditt og starter Macen på nytt. Oppdater deretter listen over disker.";
+"maintenance.legacy.title" = "En DiskPilot-tilkobling blokkerer dette volumet";
 "maintenance.locked.detail" = "Et passord eller en gjenopprettingsnøkkel kreves først.";
 "maintenance.locked.rec" = "Lås opp volumet i Diskverktøy. MountBridge lagrer aldri passordet ditt.";
 "maintenance.locked.title" = "Volumet er låst";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Slettede filer, uleselig disk eller klikkelyder?";
 "maintenance_ui.disclosure_data_loss_body" = "Ikke skriv nye data til den berørte disken og ikke kjør reparasjon før viktige filer er sikkerhetskopiert. Filredning kopierer kun lesbare filer; slettede filer eller skadede sektorer kan ikke gjenopprettes. Ved fysisk maskinvarefeil kontaktes en spesialist på datagjenoppretting. Formatering er ikke gjenoppretting.";
 "maintenance_ui.disk_busy" = "En annen operasjon kjører allerede på denne disken; kontroller er midlertidig utilgjengelige.";
+"maintenance_ui.drive_diagnostics" = "Diskdiagnostikk";
 "maintenance_ui.open_repair_log" = "Åpne reparasjonsrapport";
 "maintenance_ui.open_saved_files" = "Åpne lagrede filer og rapport";
 "maintenance_ui.open_verify_log" = "Åpne verifiseringsrapport";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows avsluttet ikke skrivingen til denne disken skikkelig. MountBridge spilte av ventende NTFS-journaloppføringer (oppdaterte blokker: %lld) og verifiserte volumet. En sikkerhetskopi for tilbakerulling ble lagret.";
 "ntfs.journal.progress" = "Tømmer NTFS-journalen… Fortsetter automatisk.";
 "ntfs.journal.progress_detail" = "Tømmer NTFS-journalen… %@";
+"ntfs.legacy.conflict" = "DiskPilot har fortsatt en tilkobling til dette volumet. Lukk åpne filer og mat ut disken trygt i DiskPilot. Hvis du har fjernet DiskPilot, lagrer du arbeidet ditt og starter Macen på nytt. Oppdater deretter listen over disker.";
 "ntfs.mount.already_rw" = "Dette NTFS-volumet er allerede montert for lesing og skriving.";
 "ntfs.mount.changed_before_mount" = "Diskens tilstand endret seg før montering av NTFS.";
 "ntfs.mount.changed_during_check" = "Disken ble endret under sikkerhetskontrollen av NTFS.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nNTFS-driveren kjører fortsatt; remontering satt på pause.";
 "ntfs.mount.invalid_target" = "NTFS: disken ble endret eller er ikke kvalifisert for skrivetilgang.";
 "ntfs.mount.no_token" = "Kunne ikke verifisere en sikker NTFS-monteringsidentifikator.";
-"ntfs.legacy.conflict" = "DiskPilot har fortsatt en tilkobling til dette volumet. Lukk åpne filer og mat ut disken trygt i DiskPilot. Hvis du har fjernet DiskPilot, lagrer du arbeidet ditt og starter Macen på nytt. Oppdater deretter listen over disker.";
 "ntfs.mount.path_busy" = "NTFS-monteringsbanen er allerede i bruk; ingenting ble overskrevet.";
 "ntfs.mount.preflight_blocked" = "NTFS-skrivetilgang ble blokkert av sikkerhetskontrollen. %@";
 "ntfs.mount.prepare_failed" = "Kunne ikke klargjøre mappen for NTFS-montering.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "Bakgrunnstjenesten håndterer NTFS-montering, journalgjenoppretting og diskformatering trygt uten gjentatte passordforespørsler.";
 "onboarding.step2.title" = "Bakgrunnstjeneste";
 "onboarding.step2.update_btn" = "Oppdater NTFS-tjeneste…";
-"onboarding.step3.inst1" = "1. Klikk på «Vis tjeneste» for å finne MountBridge NTFS.app i Finder.";
-"onboarding.step3.inst2" = "2. Klikk på «Åpne Full disktilgang» for å åpne innstillingene for Personvern og sikkerhet.";
-"onboarding.step3.inst3" = "3. Dra symbolet MountBridge NTFS.app til listen og slå på bryteren.";
+"onboarding.step3.inst1" = "1. Klikk «Kopier bane» (eller «Vis tjeneste») for å hente banen til MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. Klikk «Åpne Full disktilgang», og klikk deretter «+» nederst i listen.";
+"onboarding.step3.inst3" = "3. Trykk Shift+Cmd+G, lim inn banen, velg MountBridge NTFS.app og slå på bryteren.";
 "onboarding.step3.live_granted" = "Skrivedriveren for NTFS er klar. Tilgangen kontrolleres separat for hvert volum.";
 "onboarding.step3.live_not_running" = "Start eller installer bakgrunnstjenesten i trinn 2 for å verifisere Full disktilgang.";
 "onboarding.step3.live_service_ready" = "Bakgrunnstjenesten er aktiv. Gi Full disktilgang nedenfor slik at macOS tillater direkte tilgang til eksterne disker.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Krever oppmerksomhet";
 "ui.a11y.storage_usage" = "Lagringsbruk";
 "ui.a11y.storage_value" = "%@ ledig av %@, %d%% brukt";
+"ui.access.not_responding" = "Ingen respons";
 "ui.app.tagline" = "Eksterne disker og trygg NTFS for macOS";
 "ui.badge.hardware_risk" = "Maskinvarerisiko";
 "ui.badge.needs_repair" = "Trenger reparasjon";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Kopiert";
 "ui.button.copy_diagnostics" = "Kopier diagnostikk";
 "ui.button.copy_log" = "Kopier logg";
+"ui.button.copy_path" = "Kopier bane";
 "ui.button.disable" = "Deaktiver";
 "ui.button.disk_utility" = "Diskverktøy";
 "ui.button.dismiss" = "Lukk";
 "ui.button.done" = "Ferdig";
+"ui.button.drive_diagnostics" = "Diskdiagnostikk…";
 "ui.button.eject" = "Mat ut disk";
 "ui.button.eject_all" = "Mat ut alle";
 "ui.button.ejecting" = "Mater ut…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Monterer «%@»…";
 "ui.msg.ntfs_installer_missing" = "Installasjonsprogram for NTFS-tjenesten ble ikke funnet. Installer MountBridge på nytt.";
 "ui.msg.ntfs_setting_up" = "Konfigurerer NTFS-tjenesten. macOS kan be om administratorpassordet ditt…";
+"ui.msg.ntfs_setup_cancelled" = "Oppsett av NTFS-tjenesten ble avbrutt.";
 "ui.msg.ntfs_write_enabled" = "«%@»: NTFS-skrivetilgang aktivert.";
 "ui.msg.operation_in_progress" = "Vent til gjeldende operasjon på denne disken er fullført.";
 "ui.msg.path_copied" = "Monteringsbane kopiert til utklippstavlen.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Trygt å koble fra";
 "ui.notif.format_fail.title" = "Formatering mislyktes";
 "ui.notif.format_ok.title" = "Disk formatert";
-"ui.ntfs_sheet.fda_hint" = "Åpne Systeminnstillinger → Personvern og sikkerhet → Full disktilgang, dra MountBridge NTFS til listen og aktiver den. Oppdater deretter listen over disker i MountBridge og velg «Aktiver skriving».";
+"ui.ntfs.auto_mode" = "Automatisk montering av NTFS";
+"ui.ntfs.manual" = "Manuelt";
+"ui.ntfs.no_response" = "macOS fikk ikke svar fra dette volumet. Sett overføringene på pause og lagre åpne dokumenter på Macen.";
+"ui.ntfs.this_session" = "Bare i denne økten";
+"ui.ntfs.unmount" = "Avmonter volum";
+"ui.ntfs_sheet.fda_hint" = "Åpne Systeminnstillinger → Personvern og sikkerhet → Full disktilgang, klikk «+», velg MountBridge NTFS.app (med Shift+Cmd+G eller Kopier bane) og slå den på. Oppdater deretter listen og velg «Aktiver skriving».";
 "ui.ntfs_sheet.overview" = "Skrivetilgang aktiveres automatisk så snart en disk består sikkerhetskontrollene og viser «Lese og skrive». Før skriving aktiveres, kontrollerer MountBridge volumets helse uten å endre filene dine.";
 "ui.ntfs_sheet.safety" = "MountBridge kontrollerer volumets tilstand, ventende Windows-journaler og dvalestatus. Avbrutte Windows-økter gjenopprettes med støtte for tilbakerulling, mens disker i dvale eller merket for chkdsk forblir skrivebeskyttede.";
 "ui.ntfs_sheet.subtitle" = "Trygg lesing, skriving og formatering for Windows NTFS-disker";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Ukjent format";
 "volume.linux_driver_needed" = "Linux · driver påkrevd";
 "volume.no_data_partitions" = "Ingen datapartisjoner";
-"ui.ntfs.auto_mode" = "Automatisk montering av NTFS";
-"ui.ntfs.this_session" = "Bare i denne økten";
-"ui.ntfs.manual" = "Manuelt";
-"ui.ntfs.unmount" = "Avmonter volum";
-"maintenance.legacy.title" = "En DiskPilot-tilkobling blokkerer dette volumet";
-"maintenance.legacy.detail" = "Det er en konflikt mellom tilkoblingene. Ingen NTFS-feil er bekreftet.";
-"maintenance.legacy.rec" = "Lukk åpne filer og mat ut disken trygt i DiskPilot. Hvis du har fjernet DiskPilot, lagrer du arbeidet ditt og starter Macen på nytt. Oppdater deretter listen over disker.";
-"ui.button.drive_diagnostics" = "Diskdiagnostikk…";
-"maintenance_ui.drive_diagnostics" = "Diskdiagnostikk";
-"ui.access.not_responding" = "Ingen respons";
-"ui.ntfs.no_response" = "macOS fikk ikke svar fra dette volumet. Sett overføringene på pause og lagre åpne dokumenter på Macen.";

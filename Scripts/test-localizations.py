@@ -22,8 +22,8 @@ EXPECTED_LOCALES = [
     'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'sw', 'kk', 'lt', 'lv',
 ]
 
-SPEC_RE = re.compile(r'%(?:\d+\$)?(?:ll|l)?[@dDfFuUxXsS]')
-CODE_KEY_RE = re.compile(r'\bL\(\s*"([^"]+)"\s*,')
+SPEC_RE = re.compile(r'%(?:(\d+)\$)?(?:ll|l)?([@dDfFuUxXsS])')
+CODE_KEY_RE = re.compile(r'\b(?:L|L10n\.tr)\(\s*"([^"]+)"\s*,')
 
 
 def load_strings(path: pathlib.Path) -> dict[str, str]:
@@ -35,13 +35,27 @@ def load_strings(path: pathlib.Path) -> dict[str, str]:
     return data
 
 
-def spec_multiset(text: str) -> list[str]:
-    # Strip escaped literal %% before extracting format specifiers; normalize positional %1$@ -> %@
+def spec_signature(text: str) -> list[str]:
+    # Strip escaped literal %% before extracting format specifiers.
+    # Map positional %N$@ to exact 1-based argument slot types so %d/%@ swaps are caught!
     cleaned = text.replace('%%', '')
-    specs = []
-    for tok in SPEC_RE.findall(cleaned):
-        specs.append(re.sub(r'^%\d+\$', '%', tok))
-    return sorted(specs)
+    positional: dict[int, str] = {}
+    sequential: list[str] = []
+    for match in SPEC_RE.finditer(cleaned):
+        pos_str, conv = match.group(1), match.group(2)
+        full = '%' + match.group(0).split('$')[-1].lstrip('%')
+        if pos_str is not None:
+            idx = int(pos_str)
+            if idx in positional and positional[idx] != full:
+                raise SystemExit(f'Conflicting positional specifier types for index {idx}: {text!r}')
+            positional[idx] = full
+        else:
+            sequential.append(full)
+    if positional and sequential:
+        raise SystemExit(f'Mixed positional and sequential specifiers in string: {text!r}')
+    if positional:
+        return [positional[i] for i in sorted(positional.keys())]
+    return sequential
 
 
 def main() -> int:
@@ -60,7 +74,7 @@ def main() -> int:
     en_path = RESOURCES / 'en.lproj/Localizable.strings'
     en = load_strings(en_path)
     en_keys = set(en.keys())
-    en_specs = {k: spec_multiset(v) for k, v in en.items()}
+    en_specs = {k: spec_signature(v) for k, v in en.items()}
 
     # Verify every L("key", ...) in Sources/*.swift exists in en.lproj
     code_keys: set[str] = set()
@@ -87,10 +101,10 @@ def main() -> int:
         for k, val in data.items():
             if not isinstance(val, str) or not val.strip():
                 raise SystemExit(f'Empty value in {code}.lproj for key {k}')
-            if spec_multiset(val) != en_specs[k]:
+            if spec_signature(val) != en_specs[k]:
                 raise SystemExit(
                     f'Format specifier mismatch in {code}.lproj for key {k}: '
-                    f'expected {en_specs[k]}, got {spec_multiset(val)} (value={val!r})'
+                    f'expected {en_specs[k]}, got {spec_signature(val)} (value={val!r})'
                 )
             if code != 'en' and len(en[k]) >= 25:
                 long_total += 1

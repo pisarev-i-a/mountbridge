@@ -196,6 +196,11 @@ with tempfile.TemporaryDirectory(prefix='mountbridge-ntfs-',dir=ROOT/'.build') a
         attach()
         check(os.path.ismount(mount),'NTFS volume really mounted')
         local_source = mounted_source(mount) if args.backend == 'nfs' and (payload/'bin/mb-nfs').exists() else None
+        if local_source is not None:
+            nfs_info = subprocess.check_output(['/usr/bin/nfsstat', '-m', str(mount)], text=True, timeout=10)
+            check('timeo=30' in nfs_info and 'retrans=10' in nfs_info and 'deadtimeout=0' in nfs_info
+                  and 'readahead=4' in nfs_info and 'sec=sys' in nfs_info,
+                  'local NFS mount applies resilient timeout/retry/readahead/sec=sys options')
         data=os.urandom(4*1024*1024+37)
         target=mount/'MountBridge.bin'
         with target.open('wb') as f:f.write(data);f.flush();os.fsync(f.fileno())

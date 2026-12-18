@@ -13,8 +13,8 @@ body:
     id: mountbridge_version
     attributes:
       label: MountBridge Version & Build
-      description: Found in MountBridge Settings or `About MountBridge` (e.g., `1.1.0 (10)`).
-      placeholder: "1.1.0 (10)"
+      description: Found in MountBridge Settings or `About MountBridge` (e.g., `1.1.1 (13)`).
+      placeholder: "1.1.1 (13)"
     validations:
       required: true
 

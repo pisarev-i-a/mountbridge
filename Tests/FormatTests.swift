@@ -88,12 +88,14 @@ import Foundation
         badTarget = goodTarget; badTarget.siblings = [sysSibling]
         check(validFormatTarget(badTarget) != nil, "disk carrying root mount rejected")
 
-        // osascript fallback argument hardening ('--' delimiter after -e script)
+        // osascript fallback & helper-authorization argument hardening ('--' delimiter after -e script)
         let plan = FormatPlan(target: goodTarget, format: .ntfs, scheme: .gpt, label: "MountBridgeData")
         let osaArgs = buildOsascriptFormatArguments(plan, paths: ("/path/format-disk.sh", "/path/mkntfs", "/path/ntfs-preflight"))
         check(osaArgs.count >= 4 && osaArgs[0] == "-e" && osaArgs[2] == "--" && osaArgs[3] == "/path/format-disk.sh", "osascript fallback includes '--' delimiter before script argv")
+        let authArgs = buildOsascriptFormatAuthArguments(plan, script: "/path/format-disk.sh", uid: 501)
+        check(authArgs.count == 12 && authArgs[2] == "--" && authArgs[3] == "/path/format-disk.sh" && authArgs[4] == "--authorize-helper" && authArgs[5] == "501" && authArgs[6] == "disk7", "osascript helper-auth includes '--' delimiter and --authorize-helper UID")
 
-        // Helper-first NTFS formatting routing (no osascript when helper v6 is running)
+        // Helper-first NTFS formatting routing (no osascript when Developer ID helper v10 is running)
         let helperLog = FileManager.default.temporaryDirectory.appendingPathComponent("mountbridge-helper-format-\(UUID().uuidString).log")
         defer { try? FileManager.default.removeItem(at: helperLog) }
         var capturedRequest: Request?
@@ -101,24 +103,32 @@ import Foundation
             capturedRequest = req
             return Reply(ok: true, message: "MOUNTBRIDGE_FORMAT_OK part=disk7s2 scheme=GPT label=MountBridgeData", protocolVersion: ntfsProtocolVersion, code: ReplyCode.ok)
         }, progress: { _ in })
-        check(helperOK.attempted && helperOK.result.code == 0 && capturedRequest?.action == "format" && capturedRequest?.formatLabel == "MountBridgeData" && capturedRequest?.formatScheme == "GPT", "helper-first NTFS format succeeds via MountBridgeHelper without osascript")
+        check(helperOK.attempted && !helperOK.needsAdminAuth && helperOK.result.code == 0 && capturedRequest?.action == "format" && capturedRequest?.formatLabel == "MountBridgeData" && capturedRequest?.formatScheme == "GPT", "helper-first NTFS format succeeds via MountBridgeHelper without osascript")
+
+        let helperNeedsAuth = runHelperNTFSFormat(plan, log: helperLog, call: { _, _ in
+            Reply(ok: false, message: "admin required", protocolVersion: ntfsProtocolVersion, notStarted: true, code: ReplyCode.notStarted)
+        }, progress: { _ in })
+        check(!helperNeedsAuth.attempted && helperNeedsAuth.needsAdminAuth, "running ad-hoc helper v10 triggers single-use admin authorization ticket flow")
 
         let helperNotRunning = runHelperNTFSFormat(plan, log: helperLog, call: { _, _ in
             Reply(ok: false, message: "not started", notStarted: true, code: ReplyCode.notStarted)
         }, progress: { _ in })
-        check(!helperNotRunning.attempted, "stopped helper cleanly falls back to osascript path")
+        check(!helperNotRunning.attempted && !helperNotRunning.needsAdminAuth, "stopped helper cleanly falls back to standalone osascript path")
 
         let helperLegacyV5 = runHelperNTFSFormat(plan, log: helperLog, call: { _, _ in
             Reply(ok: false, message: "old helper", protocolVersion: 5)
         }, progress: { _ in })
-        check(!helperLegacyV5.attempted, "legacy protocol v5 helper cleanly falls back to osascript path")
+        check(!helperLegacyV5.attempted && !helperLegacyV5.needsAdminAuth, "legacy protocol v5 helper cleanly falls back to standalone osascript path")
 
         let helperFDA = runHelperNTFSFormat(plan, log: helperLog, call: { _, _ in
             Reply(ok: false, message: "Full Disk Access required", protocolVersion: ntfsProtocolVersion, permissionRequired: true, code: ReplyCode.permissionRequired)
         }, progress: { _ in })
-        check(helperFDA.attempted && formatPermissionDenied(helperFDA.result), "helper FDA denial surfaces permission guidance without falling back to osascript")
+        check(helperFDA.attempted && !helperFDA.needsAdminAuth && formatPermissionDenied(helperFDA.result) && formatPermissionTargetsHelper(helperFDA.result), "helper FDA denial surfaces service permission guidance without falling back to osascript")
 
         // Parsing & cancel helpers
+        let validHexToken = String(repeating: "0a", count: 32)
+        check(parseFormatAuthToken("info\nMOUNTBRIDGE_FORMAT_AUTH token=\(validHexToken)\n") == validHexToken, "format authorization token parsed cleanly")
+        check(parseFormatAuthToken("MOUNTBRIDGE_FORMAT_AUTH token=short") == nil, "invalid format authorization token rejected")
         check(parseFormattedPartition("hello\nMOUNTBRIDGE_FORMAT_OK part=disk7s2 scheme=GPT label=MountBridgeData\n") == "disk7s2", "formatted partition parsed cleanly")
         check(parseFormattedPartition("line1\rMOUNTBRIDGE_FORMAT_OK part=disk7s2 scheme=GPT label=MountBridgeData\r") == "disk7s2", "formatted partition parsed cleanly with CR line endings")
         check(parseFormattedPartition("MOUNTBRIDGE_FORMAT_OK part=../bad") == nil, "malformed partition token ignored")
@@ -170,7 +180,10 @@ import Foundation
 
         ntfsResult = CommandResult(code: 1, text: "MOUNTBRIDGE_FORMAT_FDA_REQUIRED: Operation not permitted")
         let fdaDenied = performDiskFormat(plan, confirmedDiskID: "disk7", acknowledged: true, environment: makeEnv()) { _ in }
-        check(!fdaDenied.ok && fdaDenied.permissionRequired && !fdaDenied.cancelled, "Full Disk Access denial surfaces permission guidance")
+        check(!fdaDenied.ok && fdaDenied.permissionRequired && !fdaDenied.permissionTargetService && !fdaDenied.cancelled, "standalone Full Disk Access denial surfaces app permission guidance")
+        ntfsResult = CommandResult(code: 1, text: "MOUNTBRIDGE_FORMAT_HELPER_FDA_REQUIRED: Operation not permitted")
+        let helperFdaDenied = performDiskFormat(plan, confirmedDiskID: "disk7", acknowledged: true, environment: makeEnv()) { _ in }
+        check(!helperFdaDenied.ok && helperFdaDenied.permissionRequired && helperFdaDenied.permissionTargetService && !helperFdaDenied.cancelled, "helper Full Disk Access denial targets MountBridge NTFS service")
         check(formatPermissionDenied(CommandResult(code: 1, text: "Could not open /dev/disk7s2: Operation not permitted")), "raw device EPERM classified as permission denial")
 
         hasReceipt = false

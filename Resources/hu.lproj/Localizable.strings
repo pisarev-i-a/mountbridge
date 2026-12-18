@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Hungarian Localization (Magyar) */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Univerzális)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "A beépített NTFS-formázó összetevők nem találhatók. Telepítse újra a MountBridge alkalmazást.";
 "format.error.scheme_unsupported" = "A(z) %@ partíciós séma nem támogatott a kiválasztott formátumhoz vagy meghajtómérethez.";
 "format.error.unmount_failed" = "Nem sikerült biztonságosan leválasztani a(z) „%@” kötetet a formázás előtt: %@";
+"format.helper.auth_invalid" = "A rendszergazdai engedély lejárt vagy nem egyezik a kiválasztott meghajtóval. Próbálja újra.";
 "format.helper.devid_required" = "Rendszergazdai jóváhagyás szükséges a meghajtó NTFS-re formázásához.";
 "format.helper.invalid_args" = "Érvénytelen NTFS-formázási paraméterek.";
 "format.helper.mkntfs_missing" = "Az NTFS-formázó összetevő hiányzik vagy sérült az NTFS szolgáltatásban. Telepítse újra az NTFS szolgáltatást.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "„%@” biztonságos leválasztása az NTFS szolgáltatáson keresztül…";
 "format.result.cancelled" = "A formázás megszakítva. A meghajtó nem módosult.";
 "format.result.failed" = "A formázás sikertelen: %@";
-"format.result.fda_required" = "A macOS megtagadta a közvetlen lemezhozzáférést az NTFS-formázáshoz. Engedélyezze a Teljes lemezhozzáférést a MountBridge (vagy a MountBridge NTFS szolgáltatás) számára a Rendszerbeállítások → Adatvédelem és biztonság → Teljes lemezhozzáférés menüben, majd próbálja újra.";
+"format.result.fda_required" = "A macOS megtagadta a közvetlen lemezhozzáférést az NTFS-formázáshoz. Állítsa be a MountBridge NTFS szolgáltatást, és engedélyezze a Teljes lemezhozzáférést a MountBridge NTFS (vagy MountBridge) számára a Rendszerbeállítások → Adatvédelem és biztonság → Teljes lemezhozzáférés menüben, majd próbálja újra.";
+"format.result.fda_required_service" = "A macOS megtagadta a MountBridge NTFS szolgáltatás lemezhozzáférését a formázáshoz. Nyissa meg a Rendszerbeállítások → Adatvédelem és biztonság → Teljes lemezhozzáférés menüt, kattintson a „+” gombra, válassza ki a MountBridge NTFS.app fájlt (Shift+Cmd+G vagy Útvonal másolása), kapcsolja be, majd próbálja újra.";
 "format.result.native_ok" = "A(z) „%@” (%@) meghajtó sikeresen formázva: %@ (%@).";
 "format.result.ntfs_ok" = "A(z) „%@” (%@) meghajtó NTFS (%@) formátumra lett formázva, és átment a biztonsági ellenőrzésen.";
 "format.result.unconfirmed_part" = "Az NTFS-formázás az új partíció megerősítése nélkül fejeződött be. Ellenőrizze a naplót és a meghajtólistát.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "A biztonságos állapot nincs megerősítve. Frissítse a meghajtólistát.";
 "maintenance.changed_after.title" = "A meghajtó megváltozott a művelet után";
 "maintenance.error.create_log" = "A műveleti napló létrehozása sikertelen.";
+"maintenance.legacy.detail" = "A kapcsolatok ütköznek. Nem igazolódott NTFS-hiba.";
+"maintenance.legacy.rec" = "Zárja be a megnyitott fájlokat, és adja ki biztonságosan a lemezt a DiskPilotban. Ha már eltávolította a DiskPilotot, mentse a munkáját, és indítsa újra a Macet. Ezután frissítse a meghajtók listáját.";
+"maintenance.legacy.title" = "A DiskPilot kapcsolata blokkolja a kötetet";
 "maintenance.locked.detail" = "Először jelszó vagy helyreállítási kulcs szükséges.";
 "maintenance.locked.rec" = "Oldja fel a kötetet a Lemezkezelőben. A MountBridge soha nem tárolja a jelszavát.";
 "maintenance.locked.title" = "A kötet zárolva van";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Törölt fájlok, olvashatatlan meghajtó vagy kattogó hang?";
 "maintenance_ui.disclosure_data_loss_body" = "Ne írjon új adatokat az érintett meghajtóra, és ne futtasson javítást a fontos fájlok biztonsági mentése előtt. A fájlmentés csak az olvasható fájlokat másolja; törölt fájlokat vagy hibás szektorokat nem tud helyreállítani. Fizikai hardverhiba esetén forduljon adatmentési szakemberhez. A formázás nem adatmentés.";
 "maintenance_ui.disk_busy" = "Másik művelet fut ezen a meghajtón; az ellenőrzések átmenetileg nem érhetők el.";
+"maintenance_ui.drive_diagnostics" = "Meghajtódiagnosztika";
 "maintenance_ui.open_repair_log" = "Javítási jelentés megnyitása";
 "maintenance_ui.open_saved_files" = "Mentett fájlok és jelentés megnyitása";
 "maintenance_ui.open_verify_log" = "Ellenőrzési jelentés megnyitása";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "A Windows nem fejezte be szabályosan az írást erre a meghajtóra. A MountBridge visszajátszotta a függőben lévő NTFS naplóbejegyzéseket (frissített blokkok: %lld), és ellenőrizte a kötetet. Visszaállítási biztonsági mentés készült.";
 "ntfs.journal.progress" = "Az NTFS napló tisztítása… A folyamat automatikusan folytatódik.";
 "ntfs.journal.progress_detail" = "Az NTFS napló tisztítása… %@";
+"ntfs.legacy.conflict" = "A DiskPilot még kapcsolódik ehhez a kötethez. Zárja be a megnyitott fájlokat, és adja ki biztonságosan a lemezt a DiskPilotban. Ha már eltávolította a DiskPilotot, mentse a munkáját, és indítsa újra a Macet. Ezután frissítse a meghajtók listáját.";
 "ntfs.mount.already_rw" = "Ez az NTFS kötet már csatolva van olvasásra és írásra.";
 "ntfs.mount.changed_before_mount" = "A meghajtó állapota megváltozott az NTFS csatolása előtt.";
 "ntfs.mount.changed_during_check" = "A meghajtó megváltozott az NTFS biztonsági ellenőrzés közben.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nAz NTFS illesztőprogram még fut; az újracsatolás szünetel.";
 "ntfs.mount.invalid_target" = "NTFS: a meghajtó megváltozott, vagy nem alkalmas írási hozzáférésre.";
 "ntfs.mount.no_token" = "Nem sikerült ellenőrizni a biztonságos NTFS csatolási azonosítót.";
-"ntfs.legacy.conflict" = "A DiskPilot még kapcsolódik ehhez a kötethez. Zárja be a megnyitott fájlokat, és adja ki biztonságosan a lemezt a DiskPilotban. Ha már eltávolította a DiskPilotot, mentse a munkáját, és indítsa újra a Macet. Ezután frissítse a meghajtók listáját.";
 "ntfs.mount.path_busy" = "Az NTFS csatolási útvonal már használatban van; semmi sem lett felülírva.";
 "ntfs.mount.preflight_blocked" = "A biztonsági ellenőrzés letiltotta az NTFS írási hozzáférést. %@";
 "ntfs.mount.prepare_failed" = "Nem sikerült előkészíteni az NTFS csatolási mappát.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "A háttérszolgáltatás ismételt jelszókérések nélkül, biztonságosan kezeli az NTFS csatolást, a napló-helyreállítást és a lemezformázást.";
 "onboarding.step2.title" = "Háttérszolgáltatás";
 "onboarding.step2.update_btn" = "NTFS szolgáltatás frissítése…";
-"onboarding.step3.inst1" = "1. Kattintson a „Szolgáltatás megjelenítése” gombra a MountBridge NTFS.app megkereséséhez a Finderben.";
-"onboarding.step3.inst2" = "2. Kattintson a „Teljes lemezhozzáférés megnyitása” gombra az Adatvédelem és biztonság beállítások megnyitásához.";
-"onboarding.step3.inst3" = "3. Húzza a MountBridge NTFS.app ikonját a listába, és kapcsolja be a kapcsolóját.";
+"onboarding.step3.inst1" = "1. Kattintson az „Útvonal másolása” (vagy „Szolgáltatás megjelenítése”) gombra a MountBridge NTFS.app eléréséhez.";
+"onboarding.step3.inst2" = "2. Kattintson a „Teljes lemezhozzáférés megnyitása” gombra, majd a lista alján a „+” gombra.";
+"onboarding.step3.inst3" = "3. Nyomja meg a Shift+Cmd+G billentyűket, illessze be az útvonalat, válassza ki a MountBridge NTFS.app fájlt és kapcsolja be.";
 "onboarding.step3.live_granted" = "Az NTFS írási illesztőprogramja készen áll. A hozzáférést a rendszer kötetenként ellenőrzi.";
 "onboarding.step3.live_not_running" = "A Teljes lemezhozzáférés ellenőrzéséhez indítsa el vagy telepítse a Háttérszolgáltatást a 2. lépésben.";
 "onboarding.step3.live_service_ready" = "A háttérszolgáltatás aktív. Adja meg alább a Teljes lemezhozzáférést, hogy a macOS engedélyezze a közvetlen hozzáférést a külső meghajtókhoz.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Figyelem szükséges";
 "ui.a11y.storage_usage" = "Tárhelyhasználat";
 "ui.a11y.storage_value" = "%@ szabad (összesen: %@), %d%% foglalt";
+"ui.access.not_responding" = "Nincs válasz";
 "ui.app.tagline" = "Külső meghajtók és biztonságos NTFS macOS-hez";
 "ui.badge.hardware_risk" = "Hardverkockázat";
 "ui.badge.needs_repair" = "Javítás szükséges";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Másolva";
 "ui.button.copy_diagnostics" = "Diagnosztika másolása";
 "ui.button.copy_log" = "Napló másolása";
+"ui.button.copy_path" = "Útvonal másolása";
 "ui.button.disable" = "Letiltás";
 "ui.button.disk_utility" = "Lemezkezelő";
 "ui.button.dismiss" = "Elvetés";
 "ui.button.done" = "Kész";
+"ui.button.drive_diagnostics" = "Meghajtódiagnosztika…";
 "ui.button.eject" = "Lemez kiadása";
 "ui.button.eject_all" = "Összes kiadása";
 "ui.button.ejecting" = "Kiadás…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "„%@” csatolása…";
 "ui.msg.ntfs_installer_missing" = "Az NTFS szolgáltatás telepítője nem található. Telepítse újra a MountBridge alkalmazást.";
 "ui.msg.ntfs_setting_up" = "Az NTFS szolgáltatás beállítása. A macOS kérheti a rendszergazdai jelszavát…";
+"ui.msg.ntfs_setup_cancelled" = "Az NTFS-szolgáltatás beállítása megszakítva.";
 "ui.msg.ntfs_write_enabled" = "„%@”: NTFS írási hozzáférés engedélyezve.";
 "ui.msg.operation_in_progress" = "Várja meg az ezen a meghajtón futó művelet befejeződését.";
 "ui.msg.path_copied" = "A csatolási útvonal a vágólapra másolva.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Biztonságosan kihúzható";
 "ui.notif.format_fail.title" = "Sikertelen formázás";
 "ui.notif.format_ok.title" = "Meghajtó formázva";
-"ui.ntfs_sheet.fda_hint" = "Nyissa meg a Rendszerbeállítások → Adatvédelem és biztonság → Teljes lemezhozzáférés menüt, húzza a MountBridge NTFS-t a listába, és engedélyezze. Ezután frissítse a meghajtók listáját a MountBridge-ben, és válassza az „Írás engedélyezése” lehetőséget.";
+"ui.ntfs.auto_mode" = "NTFS automatikus csatolása";
+"ui.ntfs.manual" = "Kézzel";
+"ui.ntfs.no_response" = "A macOS nem kapott választ ettől a kötettől. Szüneteltesse az átvitelt, és mentse a megnyitott dokumentumokat a Macre.";
+"ui.ntfs.this_session" = "Csak ebben a munkamenetben";
+"ui.ntfs.unmount" = "Kötet leválasztása";
+"ui.ntfs_sheet.fda_hint" = "Nyissa meg a Rendszerbeállítások → Adatvédelem és biztonság → Teljes lemezhozzáférés menüt, kattintson a „+” gombra, válassza ki a MountBridge NTFS.app fájlt (Shift+Cmd+G vagy Útvonal másolása), és kapcsolja be. Ezután frissítse a listát, majd válassza az „Írás engedélyezése” lehetőséget.";
 "ui.ntfs_sheet.overview" = "Az írási hozzáférés automatikusan aktiválódik, amint a meghajtó átmegy a biztonsági ellenőrzéseken, és az „Olvasás és írás” jelzés megjelenik. Írás engedélyezése előtt a MountBridge a fájlok módosítása nélkül ellenőrzi a kötet épségét.";
 "ui.ntfs_sheet.safety" = "A MountBridge ellenőrzi a kötet tisztaságát, a függőben lévő Windows-naplókat és a hibernálási állapotot. A megszakadt Windows-munkamenetek visszavonási támogatással állnak helyre, míg a hibernált vagy chkdsk-ra jelölt meghajtók csak olvashatók maradnak.";
 "ui.ntfs_sheet.subtitle" = "Biztonságos olvasás, írás és formázás Windows NTFS meghajtókhoz";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Ismeretlen formátum";
 "volume.linux_driver_needed" = "Linux · illesztőprogram szükséges";
 "volume.no_data_partitions" = "Nincs adatpartíció";
-"ui.ntfs.auto_mode" = "NTFS automatikus csatolása";
-"ui.ntfs.this_session" = "Csak ebben a munkamenetben";
-"ui.ntfs.manual" = "Kézzel";
-"ui.ntfs.unmount" = "Kötet leválasztása";
-"maintenance.legacy.title" = "A DiskPilot kapcsolata blokkolja a kötetet";
-"maintenance.legacy.detail" = "A kapcsolatok ütköznek. Nem igazolódott NTFS-hiba.";
-"maintenance.legacy.rec" = "Zárja be a megnyitott fájlokat, és adja ki biztonságosan a lemezt a DiskPilotban. Ha már eltávolította a DiskPilotot, mentse a munkáját, és indítsa újra a Macet. Ezután frissítse a meghajtók listáját.";
-"ui.button.drive_diagnostics" = "Meghajtódiagnosztika…";
-"maintenance_ui.drive_diagnostics" = "Meghajtódiagnosztika";
-"ui.access.not_responding" = "Nincs válasz";
-"ui.ntfs.no_response" = "A macOS nem kapott választ ettől a kötettől. Szüneteltesse az átvitelt, és mentse a megnyitott dokumentumokat a Macre.";

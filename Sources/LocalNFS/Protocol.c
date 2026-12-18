@@ -158,8 +158,30 @@ static void post(XDR *w, Export *e, uint64_t ref) {
         attr(w, e, &a);
     }
 }
-static void wcc(XDR *w, Export *e, uint64_t ref) {
-    put32(w, 0);
+typedef struct {
+    bool valid;
+    uint64_t size;
+    struct timespec mtime;
+    struct timespec ctime;
+} PreAttr;
+
+static PreAttr capture_pre(Export *e, uint64_t ref) {
+    mb_ntfs_attr_t a;
+    if (mb_ntfs_getattr(e->vol, ref, &a) == 0) {
+        return (PreAttr){true, a.data_size, a.mtime, a.ctime};
+    }
+    return (PreAttr){false, 0, {0, 0}, {0, 0}};
+}
+
+static void wcc_with_pre(XDR *w, Export *e, uint64_t ref, const PreAttr *pre) {
+    if (pre && pre->valid) {
+        put32(w, 1);
+        put64(w, pre->size);
+        nfstime(w, pre->mtime);
+        nfstime(w, pre->ctime);
+    } else {
+        put32(w, 0);
+    }
     post(w, e, ref);
 }
 static bool boolean(XDR *r) {
@@ -299,8 +321,11 @@ static int dispatch(Export *e, unsigned op, XDR *r, XDR *w) {
     mb_ntfs_setattr_req_t req = {0};
     char name[MB_NTFS_MAX_NAME_UTF8] = {0}, dest[sizeof name] = {0}, target[MB_NTFS_MAX_SYMLINK_UTF8] = {0};
     unsigned count = 0, stable = 0, mode = 0, mask = 0;
+    uint64_t create_verf = 0;
     size_t done = 0;
     int rc = 0;
+    PreAttr pre_ref = {false, 0, {0, 0}, {0, 0}};
+    PreAttr pre_other = {false, 0, {0, 0}, {0, 0}};
     if (r->bad) {
         r->bad = false;
         return -ESTALE;
@@ -450,6 +475,7 @@ static int dispatch(Export *e, unsigned op, XDR *r, XDR *w) {
         if (r->bad || count != n || stable > 2 || r->pos != r->cap) {
             return -EINVAL;
         }
+        pre_ref = capture_pre(e, ref);
         if (count) {
             rc = mb_ntfs_write(e->vol, ref, off, data, count, &done);
         } else {
@@ -469,6 +495,9 @@ static int dispatch(Export *e, unsigned op, XDR *r, XDR *w) {
         // file or a reused MFT slot. Validate the complete handle first.
         rc = mb_ntfs_getattr(e->vol, ref, &a);
         if (!rc && a.type != MB_NTFS_TYPE_FILE) rc = -EINVAL;
+        if (!rc) {
+            pre_ref = (PreAttr){true, a.data_size, a.mtime, a.ctime};
+        }
         break;
     case SETATTR: {
         sattr(r, &req);
@@ -484,6 +513,7 @@ static int dispatch(Export *e, unsigned op, XDR *r, XDR *w) {
         if (rc) {
             return rc;
         }
+        pre_ref = (PreAttr){true, a.data_size, a.mtime, a.ctime};
         if (guard && (a.ctime.tv_sec != check.tv_sec || a.ctime.tv_nsec != check.tv_nsec)) {
             return NOT_SYNC;
         }
@@ -502,7 +532,13 @@ static int dispatch(Export *e, unsigned op, XDR *r, XDR *w) {
             return -EINVAL;
         }
         if (mode == 2) {
-            get64(r);
+            create_verf = get64(r);
+            /* RFC 1813 §3.3.8: encode 8-byte createverf3 in atime/mtime seconds for idempotent retry checks. */
+            req.valid_mask |= MB_NTFS_SETATTR_ATIME | MB_NTFS_SETATTR_MTIME;
+            req.atime.tv_sec = (time_t)(uint32_t)(create_verf >> 32);
+            req.atime.tv_nsec = 0;
+            req.mtime.tv_sec = (time_t)(uint32_t)(create_verf & 0xffffffffU);
+            req.mtime.tv_nsec = 0;
         } else {
             sattr(r, &req);
         }
@@ -512,13 +548,27 @@ static int dispatch(Export *e, unsigned op, XDR *r, XDR *w) {
         if (r->bad || r->pos != r->cap) {
             return -EINVAL;
         }
+        pre_ref = capture_pre(e, ref);
         if (op == SYMLINK) {
             rc = mb_ntfs_create_symlink(e->vol, ref, name, target, &req, &mask, &other, &a);
         } else {
             rc = mb_ntfs_create(e->vol, ref, name, op == MKDIR ? MB_NTFS_TYPE_DIR : MB_NTFS_TYPE_FILE, &req,
                                 &mask, &other, &a);
         }
-        if (rc == -EEXIST && op == CREATE && !mode) {
+        if (rc == -EEXIST && op == CREATE && mode == 2) {
+            rc = mb_ntfs_lookup(e->vol, ref, name, &hit);
+            if (!rc) {
+                other = hit.mft_ref;
+                rc = mb_ntfs_getattr(e->vol, other, &a);
+                if (!rc && a.type == MB_NTFS_TYPE_FILE &&
+                    (uint32_t)a.atime.tv_sec == (uint32_t)(create_verf >> 32) &&
+                    (uint32_t)a.mtime.tv_sec == (uint32_t)(create_verf & 0xffffffffU)) {
+                    rc = 0;
+                } else {
+                    return -EEXIST;
+                }
+            }
+        } else if (rc == -EEXIST && op == CREATE && !mode) {
             rc = mb_ntfs_lookup(e->vol, ref, name, &hit);
             if (!rc) {
                 other = hit.mft_ref;
@@ -537,6 +587,7 @@ static int dispatch(Export *e, unsigned op, XDR *r, XDR *w) {
         if (r->pos != r->cap) {
             return -EINVAL;
         }
+        pre_ref = capture_pre(e, ref);
         rc = mb_ntfs_remove(e->vol, ref, name,
                             op == RMDIR ? MB_NTFS_REMOVE_DIR_ONLY : MB_NTFS_REMOVE_FILE_ONLY);
         break;
@@ -544,12 +595,15 @@ static int dispatch(Export *e, unsigned op, XDR *r, XDR *w) {
         if (r->pos != r->cap) {
             return -EINVAL;
         }
+        pre_ref = capture_pre(e, ref);
+        pre_other = (other == ref) ? pre_ref : capture_pre(e, other);
         rc = mb_ntfs_rename(e->vol, ref, name, other, dest, NULL, 0);
         break;
     case LINK:
         if (r->pos != r->cap) {
             return -EINVAL;
         }
+        pre_other = capture_pre(e, other);
         rc = mb_ntfs_link(e->vol, ref, other, dest);
         break;
     default:
@@ -578,10 +632,10 @@ static int dispatch(Export *e, unsigned op, XDR *r, XDR *w) {
     if (op == LINK) {
         post(w, e, ref);
     } else {
-        wcc(w, e, ref);
+        wcc_with_pre(w, e, ref, &pre_ref);
     }
     if (op == LINK || op == RENAME) {
-        wcc(w, e, other);
+        wcc_with_pre(w, e, other, &pre_other);
     }
     if (op == WRITE) {
         put32(w, done);

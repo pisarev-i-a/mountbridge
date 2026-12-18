@@ -229,12 +229,31 @@ struct FormatResult: Equatable {
     var preflightPassed: Bool = false
     var cancelled: Bool = false
     var permissionRequired: Bool = false
+    var permissionTargetService: Bool = false
 }
 
 func formatPermissionDenied(_ result: CommandResult) -> Bool {
     let lower = result.text.lowercased()
     return result.code != 0 && !result.timedOut &&
-        (result.text.contains("MOUNTBRIDGE_FORMAT_FDA_REQUIRED") || lower.contains("operation not permitted"))
+        (result.text.contains("MOUNTBRIDGE_FORMAT_HELPER_FDA_REQUIRED")
+            || result.text.contains("MOUNTBRIDGE_FORMAT_FDA_REQUIRED")
+            || lower.contains("operation not permitted"))
+}
+
+func formatPermissionTargetsHelper(_ result: CommandResult) -> Bool {
+    result.text.contains("MOUNTBRIDGE_FORMAT_HELPER_FDA_REQUIRED")
+}
+
+func parseFormatAuthToken(_ text: String) -> String? {
+    for line in text.components(separatedBy: .newlines).reversed() {
+        let s = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard s.hasPrefix("MOUNTBRIDGE_FORMAT_AUTH ") else { continue }
+        for token in s.split(separator: " ") where token.hasPrefix("token=") {
+            let value = String(token.dropFirst(6))
+            if isValidFormatAuthToken(value) { return value }
+        }
+    }
+    return nil
 }
 
 func parseFormattedPartition(_ text: String) -> String? {
@@ -280,9 +299,10 @@ func bundledFormatPaths() -> (script: String, mkntfs: String, preflight: String)
 func runHelperNTFSFormat(
     _ plan: FormatPlan,
     log: URL,
+    authToken: String? = nil,
     call: (Request, Int) -> Reply = helperCall,
     progress: (String) -> Void
-) -> (attempted: Bool, result: CommandResult) {
+) -> (attempted: Bool, needsAdminAuth: Bool, result: CommandResult) {
     progress(L("format.progress.ntfs_helper", "Formatting %@ as NTFS (\"%@\") via MountBridge helper…", plan.target.whole, plan.label))
     let request = Request(
         action: "format",
@@ -292,25 +312,81 @@ func runHelperNTFSFormat(
         formatScheme: plan.scheme.diskutilArg,
         formatSize: plan.target.totalSize,
         formatMediaName: plan.target.mediaName,
-        formatSession: plan.target.mediaSession
+        formatSession: plan.target.mediaSession,
+        formatAuthToken: authToken
     )
     let reply = call(request, 300)
-    // Fall back to osascript ONLY when the helper service is not running or predates protocol v6.
+    // When the current helper is running but requires admin authorization (ad-hoc build),
+    // authorize a single-use root ticket and re-run inside MountBridge NTFS.app so formatting
+    // reuses the helper's existing Full Disk Access without invoking raw disk opens via osascript.
+    if authToken == nil &&
+       (reply.notStarted == true || reply.code == ReplyCode.notStarted) &&
+       reply.protocolVersion == ntfsProtocolVersion {
+        return (false, true, CommandResult(code: 1, text: reply.message))
+    }
+    // Fall back to standalone osascript ONLY when the helper service is not running or predates protocol v10.
     if reply.notStarted == true || reply.code == ReplyCode.notStarted {
-        return (false, CommandResult(code: 1, text: reply.message))
+        return (false, false, CommandResult(code: 1, text: reply.message))
     }
     if let version = reply.protocolVersion, version < ntfsProtocolVersion {
-        return (false, CommandResult(code: 1, text: reply.message))
+        return (false, false, CommandResult(code: 1, text: reply.message))
     }
 
     let text: String
-    if reply.permissionRequired == true && !reply.message.contains("MOUNTBRIDGE_FORMAT_FDA_REQUIRED") {
-        text = "MOUNTBRIDGE_FORMAT_FDA_REQUIRED: " + reply.message
+    if reply.permissionRequired == true &&
+       !reply.message.contains("MOUNTBRIDGE_FORMAT_HELPER_FDA_REQUIRED") &&
+       !reply.message.contains("MOUNTBRIDGE_FORMAT_FDA_REQUIRED") {
+        text = "MOUNTBRIDGE_FORMAT_HELPER_FDA_REQUIRED: " + reply.message
     } else {
         text = reply.message
     }
     _ = writeAtomically(data: Data((text + "\n").utf8), to: log.path, mode: 0o600)
-    return (true, CommandResult(code: reply.ok ? 0 : 1, text: text, timedOut: reply.uncertain == true))
+    return (true, false, CommandResult(code: reply.ok ? 0 : 1, text: text, timedOut: reply.uncertain == true))
+}
+
+func buildOsascriptFormatAuthArguments(
+    _ plan: FormatPlan,
+    script: String,
+    uid: uid_t = getuid()
+) -> [String] {
+    let appleScript = """
+    on run argv
+      set cmd to "/bin/bash " & quoted form of (item 1 of argv)
+      repeat with i from 2 to (count of argv)
+        set cmd to cmd & " " & quoted form of (item i of argv)
+      end repeat
+      set cmd to cmd & " 2>&1"
+      do shell script cmd with administrator privileges without altering line endings
+    end run
+    """
+    return [
+        "-e", appleScript,
+        "--",
+        script,
+        "--authorize-helper",
+        String(uid),
+        plan.target.whole,
+        plan.label,
+        plan.scheme.diskutilArg,
+        String(plan.target.totalSize),
+        plan.target.mediaName,
+        plan.target.mediaSession,
+    ]
+}
+
+func authorizeHelperNTFSFormat(
+    _ plan: FormatPlan,
+    script: String,
+    log: URL,
+    progress: (String) -> Void
+) -> (token: String?, result: CommandResult) {
+    progress(L("format.progress.ntfs_admin", "Requesting administrator permission and formatting %@ as NTFS (\"%@\")…", plan.target.whole, plan.label))
+    let args = buildOsascriptFormatAuthArguments(plan, script: script)
+    let result = maintenanceCommand("/usr/bin/osascript", args, log: log, progress: progress)
+    guard result.code == 0, !result.timedOut, let token = parseFormatAuthToken(result.text) else {
+        return (nil, result)
+    }
+    return (token, result)
 }
 
 func buildOsascriptFormatArguments(
@@ -369,7 +445,9 @@ struct FormatEnvironment {
         )
     }
     var runPrivilegedNTFSFormat: (FormatPlan, URL, (String) -> Void) -> CommandResult = { plan, log, progress in
-        // Prefer root MountBridgeHelper so users never need a separate osascript FDA approval.
+        // Prefer root MountBridgeHelper so NTFS formatting always reuses the single
+        // Full Disk Access grant on MountBridge NTFS.app (even on ad-hoc builds via a
+        // single-use admin-authorized ticket, avoiding osascript raw-disk TCC issues).
         let helperAttempt = runHelperNTFSFormat(plan, log: log, progress: progress)
         if helperAttempt.attempted {
             return helperAttempt.result
@@ -379,6 +457,16 @@ struct FormatEnvironment {
                 code: 1,
                 text: L("format.error.missing_tools", "Bundled NTFS formatting tools (format-disk.sh, mkntfs, ntfs-preflight) were not found. Please reinstall MountBridge.")
             )
+        }
+        if helperAttempt.needsAdminAuth {
+            let auth = authorizeHelperNTFSFormat(plan, script: paths.script, log: log, progress: progress)
+            guard let token = auth.token else {
+                return auth.result
+            }
+            let authorized = runHelperNTFSFormat(plan, log: log, authToken: token, progress: progress)
+            if authorized.attempted {
+                return authorized.result
+            }
         }
         return runPrivilegedNTFSFormatScript(plan, paths: paths, log: log, progress: progress)
     }
@@ -466,14 +554,22 @@ func performDiskFormat(
         )
     }
     if formatPermissionDenied(result) {
+        let targetsService = formatPermissionTargetsHelper(result)
+        let message = targetsService
+            ? L(
+                "format.result.fda_required_service",
+                "macOS denied MountBridge NTFS helper access to the drive for formatting. Open System Settings → Privacy & Security → Full Disk Access, click “+”, select MountBridge NTFS.app (use Shift+Cmd+G or Copy Path), enable it, and try again."
+            )
+            : L(
+                "format.result.fda_required",
+                "macOS denied direct device access for NTFS formatting. Set up the MountBridge NTFS service and enable Full Disk Access for MountBridge NTFS (or MountBridge) in System Settings → Privacy & Security → Full Disk Access, then try again."
+            )
         return FormatResult(
             ok: false,
-            message: L(
-                "format.result.fda_required",
-                "macOS denied direct device access for NTFS formatting. Enable Full Disk Access for MountBridge (or MountBridge NTFS helper) in System Settings → Privacy & Security → Full Disk Access, then try again."
-            ),
+            message: message,
             logPath: log.path,
-            permissionRequired: true
+            permissionRequired: true,
+            permissionTargetService: targetsService
         )
     }
     if result.code != 0 || result.timedOut {

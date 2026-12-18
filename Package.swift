@@ -75,6 +75,7 @@ let package = Package(
                 "Bridge.swift",
                 "CLI.swift",
                 "Extension.swift",
+                "NativeFS.h",
                 "NativeFS.m",
             ],
             sources: [

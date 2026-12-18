@@ -361,6 +361,8 @@ private func checkIdle() throws {
                 try health(socketPath: args[1], executable: args[2])
             case "format-check" where args.count == 9:
                 try FormatGuard(arguments: Array(args.dropFirst())).run()
+            case "authorize-format" where args.count == 11:
+                try FormatGuard(arguments: Array(args.dropFirst())).run()
             default:
                 throw SetupFailure("Unsupported setup operation.")
             }

@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Catalan Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Universal)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "No s’han trobat els components integrats de formatació NTFS. Torna a instal·lar MountBridge.";
 "format.error.scheme_unsupported" = "L’esquema de particions %@ no és compatible amb el format seleccionat o la mida del disc.";
 "format.error.unmount_failed" = "No s’ha pogut desmuntar amb seguretat \"%@\" abans de formatar: %@";
+"format.helper.auth_invalid" = "L’autorització d’administrador ha caducat o no coincideix amb el disc seleccionat. Torna-ho a provar.";
 "format.helper.devid_required" = "Cal autorització d’administrador per formatar una unitat com a NTFS.";
 "format.helper.invalid_args" = "Paràmetres de formatació NTFS no vàlids.";
 "format.helper.mkntfs_missing" = "Falta el component de formatació NTFS o està malmès al servei NTFS. Torna a instal·lar el servei NTFS.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Desmuntant \"%@\" amb seguretat mitjançant el servei NTFS…";
 "format.result.cancelled" = "Formatació cancel·lada. El disc no s’ha modificat.";
 "format.result.failed" = "La formatació ha fallat: %@";
-"format.result.fda_required" = "macOS ha denegat l’accés directe al disc per a la formatació NTFS. Activa Accés total al disc per a MountBridge (o per al servei MountBridge NTFS) a Configuració del Sistema → Privacitat i seguretat → Accés total al disc i torna-ho a provar.";
+"format.result.fda_required" = "macOS ha denegat l’accés directe al disc per formatar en NTFS. Configura el servei MountBridge NTFS i activa l’Accés complet al disc per a MountBridge NTFS (o MountBridge) a Configuració del Sistema → Privadesa i seguretat → Accés complet al disc, i torna-ho a provar.";
+"format.result.fda_required_service" = "macOS ha denegat al servei MountBridge NTFS l’accés al disc per formatar. Obre Configuració del Sistema → Privadesa i seguretat → Accés complet al disc, fes clic a «+», selecciona MountBridge NTFS.app (amb Maj+Cmd+G o Copia el camí), activa’l i torna-ho a provar.";
 "format.result.native_ok" = "El disc \"%@\" (%@) s’ha formatat com a %@ (%@).";
 "format.result.ntfs_ok" = "El disc \"%@\" (%@) s’ha formatat com a NTFS (%@) i ha superat la verificació de seguretat.";
 "format.result.unconfirmed_part" = "La formatació NTFS ha acabat sense confirmar la nova partició. Revisa el registre i la llista de discos.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "L’estat segur no està confirmat. Actualitza la llista de discos.";
 "maintenance.changed_after.title" = "El disc ha canviat després de l’operació";
 "maintenance.error.create_log" = "No s’ha pogut crear el registre d’operacions.";
+"maintenance.legacy.detail" = "Hi ha un conflicte de connexions. No s’ha confirmat cap error d’NTFS.";
+"maintenance.legacy.rec" = "Tanca els fitxers oberts i expulsa el disc de manera segura a DiskPilot. Si has desinstal·lat DiskPilot, desa la feina i reinicia el Mac. Després, actualitza la llista de discos.";
+"maintenance.legacy.title" = "Una connexió de DiskPilot bloqueja aquest volum";
 "maintenance.locked.detail" = "Primer cal una contrasenya o una clau de recuperació.";
 "maintenance.locked.rec" = "Desbloqueja el volum a Utilitat de Discos. MountBridge no desa mai la teva contrasenya.";
 "maintenance.locked.title" = "El volum està bloquejat";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Arxius suprimits, disc il·legible o sorolls de clic?";
 "maintenance_ui.disclosure_data_loss_body" = "No escriguis dades noves al disc afectat ni executis reparacions abans de fer còpia de seguretat dels arxius importants. El rescat d’arxius només copia arxius llegibles; no pot recuperar arxius eliminats ni sectors defectuosos. Davant d’un error físic de maquinari, contacta amb un especialista en recuperació de dades. Formatar no és recuperar dades.";
 "maintenance_ui.disk_busy" = "Hi ha una altra operació en curs en aquest disc; les comprovacions no estan disponibles temporalment.";
+"maintenance_ui.drive_diagnostics" = "Diagnòstic del disc";
 "maintenance_ui.open_repair_log" = "Obre l’informe de reparació";
 "maintenance_ui.open_saved_files" = "Obre els arxius desats i l’informe";
 "maintenance_ui.open_verify_log" = "Obre l’informe de verificació";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows no va acabar d’escriure correctament en aquest disc. MountBridge ha reproduït les entrades pendents del registre NTFS (blocs actualitzats: %lld) i ha verificat el volum. S’ha desat una còpia de seguretat de reversió.";
 "ntfs.journal.progress" = "Netejant el registre NTFS… Continuant automàticament.";
 "ntfs.journal.progress_detail" = "Netejant el registre NTFS… %@";
+"ntfs.legacy.conflict" = "DiskPilot encara té una connexió amb aquest volum. Tanca els fitxers oberts i expulsa el disc de manera segura a DiskPilot. Si has desinstal·lat DiskPilot, desa la feina i reinicia el Mac. Després, actualitza la llista de discos.";
 "ntfs.mount.already_rw" = "Aquest volum NTFS ja està muntat per a lectura i escriptura.";
 "ntfs.mount.changed_before_mount" = "L’estat del disc ha canviat abans de muntar NTFS.";
 "ntfs.mount.changed_during_check" = "El disc ha canviat durant la comprovació de seguretat NTFS.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nEl controlador NTFS continua en execució; remuntatge en pausa.";
 "ntfs.mount.invalid_target" = "NTFS: el disc ha canviat o no és apte per a accés d’escriptura.";
 "ntfs.mount.no_token" = "No s’ha pogut verificar un identificador segur de muntatge NTFS.";
-"ntfs.legacy.conflict" = "DiskPilot encara té una connexió amb aquest volum. Tanca els fitxers oberts i expulsa el disc de manera segura a DiskPilot. Si has desinstal·lat DiskPilot, desa la feina i reinicia el Mac. Després, actualitza la llista de discos.";
 "ntfs.mount.path_busy" = "La ruta de muntatge NTFS ja està en ús; no s’ha sobreescrit res.";
 "ntfs.mount.preflight_blocked" = "La comprovació de seguretat ha bloquejat l’accés d’escriptura NTFS. %@";
 "ntfs.mount.prepare_failed" = "No s’ha pogut preparar la carpeta de muntatge NTFS.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "El servei en segon pla gestiona amb seguretat el muntatge NTFS, la recuperació del registre i la formatació de discos sense demanar la contrasenya repetidament.";
 "onboarding.step2.title" = "Servei en segon pla";
 "onboarding.step2.update_btn" = "Actualitza el servei NTFS…";
-"onboarding.step3.inst1" = "1. Fes clic a \"Mostra el servei\" per localitzar MountBridge NTFS.app al Finder.";
-"onboarding.step3.inst2" = "2. Fes clic a \"Obre Accés total al disc\" per obrir la configuració de Privacitat i seguretat.";
-"onboarding.step3.inst3" = "3. Arrossega la icona de MountBridge NTFS.app a la llista i activa el seu interruptor.";
+"onboarding.step3.inst1" = "1. Fes clic a «Copia el camí» (o «Mostra el servei») per obtenir MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. Fes clic a «Obre Accés complet al disc» i després a «+» a la part inferior de la llista.";
+"onboarding.step3.inst3" = "3. Prem Maj+Cmd+G, enganxa el camí, selecciona MountBridge NTFS.app i activa l’interruptor.";
 "onboarding.step3.live_granted" = "El controlador d’escriptura NTFS està a punt. L’accés es comprova per a cada volum.";
 "onboarding.step3.live_not_running" = "Inicia o instal·la el Servei en segon pla al Pas 2 per verificar l’Accés total al disc.";
 "onboarding.step3.live_service_ready" = "El servei en segon pla està actiu. Concedeix Accés total al disc a continuació perquè macOS permeti l’accés directe als discos externs.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Cal atenció";
 "ui.a11y.storage_usage" = "Ús d’emmagatzematge";
 "ui.a11y.storage_value" = "%@ lliures de %@, %d%% utilitzat";
+"ui.access.not_responding" = "Sense resposta";
 "ui.app.tagline" = "Discos externs i NTFS segur per a macOS";
 "ui.badge.hardware_risk" = "Risc de maquinari";
 "ui.badge.needs_repair" = "Cal reparar";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Copiat";
 "ui.button.copy_diagnostics" = "Copia el diagnòstic";
 "ui.button.copy_log" = "Copia el registre";
+"ui.button.copy_path" = "Copia el camí";
 "ui.button.disable" = "Desactiva";
 "ui.button.disk_utility" = "Utilitat de Discos";
 "ui.button.dismiss" = "Descarta";
 "ui.button.done" = "Fet";
+"ui.button.drive_diagnostics" = "Diagnòstic del disc…";
 "ui.button.eject" = "Expulsa el disc";
 "ui.button.eject_all" = "Expulsa-ho tot";
 "ui.button.ejecting" = "Expulsant…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Muntant \"%@\"…";
 "ui.msg.ntfs_installer_missing" = "No s’ha trobat l’instal·lador del servei NTFS. Torna a instal·lar MountBridge.";
 "ui.msg.ntfs_setting_up" = "Configurant el servei NTFS. És possible que macOS demani la contrasenya d’administrador…";
+"ui.msg.ntfs_setup_cancelled" = "S’ha cancel·lat la configuració del servei NTFS.";
 "ui.msg.ntfs_write_enabled" = "\"%@\": accés d’escriptura NTFS activat.";
 "ui.msg.operation_in_progress" = "Espera que finalitzi l’operació actual en aquest disc.";
 "ui.msg.path_copied" = "Ruta de muntatge copiada al porta-retalls.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Segur desconnectar";
 "ui.notif.format_fail.title" = "La formatació ha fallat";
 "ui.notif.format_ok.title" = "Disc formatat";
-"ui.ntfs_sheet.fda_hint" = "Obre Configuració del Sistema → Privacitat i seguretat → Accés total al disc, arrossega MountBridge NTFS a la llista i activa’l. Després, actualitza la llista de discos al MountBridge i tria «Activa l’escriptura».";
+"ui.ntfs.auto_mode" = "Muntatge automàtic d’NTFS";
+"ui.ntfs.manual" = "Manual";
+"ui.ntfs.no_response" = "El macOS no ha rebut cap resposta d’aquest volum. Posa les transferències en pausa i desa els documents oberts al Mac.";
+"ui.ntfs.this_session" = "Només en aquesta sessió";
+"ui.ntfs.unmount" = "Desmunta el volum";
+"ui.ntfs_sheet.fda_hint" = "Obre Configuració del Sistema → Privadesa i seguretat → Accés complet al disc, fes clic a «+», selecciona MountBridge NTFS.app (amb Maj+Cmd+G o Copia el camí) i activa’l. Després actualitza la llista i tria «Activa l’escriptura».";
 "ui.ntfs_sheet.overview" = "L’accés d’escriptura s’activa automàticament un cop el disc supera les comprovacions de seguretat i mostra \"Lectura i escriptura\". Abans d’habilitar l’escriptura, MountBridge verifica la salut del volum sense modificar els teus arxius.";
 "ui.ntfs_sheet.safety" = "MountBridge comprova la netedat del volum, els registres pendents de Windows i l’estat d’hibernació. Les sessions interrompudes de Windows es recuperen amb suport de reversió, mentre que els discos hibernats o marcats per a chkdsk es mantenen només de lectura.";
 "ui.ntfs_sheet.subtitle" = "Lectura, escriptura i formatació segures per a discos Windows NTFS";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Format no reconegut";
 "volume.linux_driver_needed" = "Linux · cal controlador";
 "volume.no_data_partitions" = "Sense particions de dades";
-"ui.ntfs.auto_mode" = "Muntatge automàtic d’NTFS";
-"ui.ntfs.this_session" = "Només en aquesta sessió";
-"ui.ntfs.manual" = "Manual";
-"ui.ntfs.unmount" = "Desmunta el volum";
-"maintenance.legacy.title" = "Una connexió de DiskPilot bloqueja aquest volum";
-"maintenance.legacy.detail" = "Hi ha un conflicte de connexions. No s’ha confirmat cap error d’NTFS.";
-"maintenance.legacy.rec" = "Tanca els fitxers oberts i expulsa el disc de manera segura a DiskPilot. Si has desinstal·lat DiskPilot, desa la feina i reinicia el Mac. Després, actualitza la llista de discos.";
-"ui.button.drive_diagnostics" = "Diagnòstic del disc…";
-"maintenance_ui.drive_diagnostics" = "Diagnòstic del disc";
-"ui.access.not_responding" = "Sense resposta";
-"ui.ntfs.no_response" = "El macOS no ha rebut cap resposta d’aquest volum. Posa les transferències en pausa i desa els documents oberts al Mac.";

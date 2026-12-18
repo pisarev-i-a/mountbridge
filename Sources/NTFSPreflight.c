@@ -540,6 +540,7 @@ struct replay_paths {
     char status[PATH_MAX];      /* authoritative durable: <db_dir>/replay-<fp>.json */
     char live_status[PATH_MAX]; /* live mirror for waitForActiveNTFSReplay: <run_dir>/replay-<key>.json */
     char lock[PATH_MAX];        /* <run_dir>/replay-<key>.lock */
+    char fp_lock[PATH_MAX];     /* <db_dir>/replay-<fp>.lock (volume-identity lock) */
     char log[PATH_MAX];         /* <db_dir>/replay-<fp>.log */
     char undo_dir[PATH_MAX];    /* <db_dir> */
     char self[PATH_MAX];
@@ -632,6 +633,7 @@ static int replay_setup_ex(const char *device, const char *argv0, struct replay_
     snprintf(p->status, sizeof p->status, "%s/replay-%s.json", p->db_dir, p->fp);
     snprintf(p->live_status, sizeof p->live_status, "%s/replay-%s.json", p->run_dir, p->key);
     snprintf(p->lock, sizeof p->lock, "%s/replay-%s.lock", p->run_dir, p->key);
+    snprintf(p->fp_lock, sizeof p->fp_lock, "%s/replay-%s.lock", p->db_dir, p->fp);
     snprintf(p->log, sizeof p->log, "%s/replay-%s.log", p->db_dir, p->fp);
     return 1;
 }
@@ -1089,9 +1091,17 @@ static int volume_clean(const char *device) {
     return !r.open_errno && !r.dirty && !r.hibernated && !r.close_error && r.log == LOG_CLEAN;
 }
 
-static int roll_back(const struct replay_paths *p, const char *device, const char *undo_path) {
-    const char *argv[] = {p->undo, "--resume", undo_path, device, NULL};
+static int roll_back_mode(const struct replay_paths *p, const char *device, const char *undo_path, int allow_resume) {
+    if (allow_resume) {
+        const char *argv[] = {p->undo, "--resume", undo_path, device, NULL};
+        return run_tool(p, argv, NULL, NULL, 0);
+    }
+    const char *argv[] = {p->undo, undo_path, device, NULL};
     return run_tool(p, argv, NULL, NULL, 0);
+}
+
+static int roll_back(const struct replay_paths *p, const char *device, const char *undo_path) {
+    return roll_back_mode(p, device, undo_path, 1);
 }
 
 /* Open/create replay-<dev>.lock with explicit 0644 permissions (safe under umask 0077). */
@@ -1432,9 +1442,15 @@ static int recover_interrupted(const char *device, const char *argv0) {
     }
     int lock = open_replay_lock(p.lock);
     if (lock < 0) return -1;
+    int fp_lock = open_replay_lock(p.fp_lock);
+    if (fp_lock < 0) {
+        close(lock);
+        return -1;
+    }
 
     /* Re-check status under exclusive lock in case another process finished rollback first. */
     if (!load_status(&p, &st) || !*st.fp || strcmp(st.fp, p.fp) != 0) {
+        close(fp_lock);
         close(lock);
         fprintf(stderr,
                 "NTFS transaction log is not clean: persistent journal state is corrupt (%s); writes blocked.\n",
@@ -1443,19 +1459,23 @@ static int recover_interrupted(const char *device, const char *argv0) {
     }
     if (!strcmp(st.state, "running") && !*st.undo) {
         if (save_status(&p, "refused", "interrupted before replay", NULL, 0, p.fp) != 0) {
+            close(fp_lock);
             close(lock);
             return 28;
         }
+        close(fp_lock);
         close(lock);
         return -1;
     }
     int interrupted = !strcmp(st.state, "running");
     int unfinished = !strcmp(st.state, "undo-failed");
     if (!interrupted && !unfinished) {
+        close(fp_lock);
         close(lock);
         return -1;
     }
     if (!*st.undo || access(st.undo, F_OK) != 0) {
+        close(fp_lock);
         close(lock);
         fprintf(stderr,
                 "NTFS transaction log is not clean: previous journal replay was interrupted and undo journal is missing (%s); writes blocked.\n",
@@ -1464,13 +1484,19 @@ static int recover_interrupted(const char *device, const char *argv0) {
     }
     const char *reason = interrupted ? "the previous replay was interrupted" : st.reason;
     long long writes = journal_records(st.undo);
-    if (roll_back(&p, device, st.undo) == 0) {
+    /* If the volume now inspects as clean (e.g. Windows ran chkdsk / wrote files after an
+     * interrupted replay), run strict ntfs-undo (without --resume) so extraneous post-journal
+     * changes on Windows are NEVER silently overwritten; only exact final-state matches roll back. */
+    int allow_resume = !volume_clean(device);
+    if (roll_back_mode(&p, device, st.undo, allow_resume) == 0) {
         (void)save_status(&p, "rolled-back", reason, st.undo, writes, p.fp);
         (void)prune_undo_journals(p.undo_dir, st.undo, NULL, NULL, 1);
+        close(fp_lock);
         close(lock);
         return -1;
     }
     (void)save_status(&p, "undo-failed", reason, st.undo, writes, p.fp);
+    close(fp_lock);
     close(lock);
     fprintf(stderr, "NTFS transaction log is not clean: previous Windows journal replay was interrupted and rollback did not complete; undo journal: %s\n", st.undo);
     return 28;
@@ -1488,14 +1514,28 @@ static int replay_pending(const char *device, const char *argv0) {
     pid_t child = -1;
     struct replay_status st;
     int lock = open_replay_lock(p.lock);
+    int fp_lock = -1;
     if (lock < 0 && errno != EWOULDBLOCK && errno != EAGAIN) {
         fprintf(stderr, "NTFS transaction log is not clean: failed to lock journal state: %s\n", strerror(errno));
         return 23;
     }
     if (lock >= 0) {
+        fp_lock = open_replay_lock(p.fp_lock);
+        if (fp_lock < 0) {
+            int fp_err = errno;
+            close(lock);
+            lock = -1;
+            if (fp_err != EWOULDBLOCK && fp_err != EAGAIN) {
+                fprintf(stderr, "NTFS transaction log is not clean: failed to lock volume journal state: %s\n", strerror(fp_err));
+                return 23;
+            }
+        }
+    }
+    if (lock >= 0) {
         struct stat st_sb;
         if (lstat(p.status, &st_sb) == 0) {
             if (!load_status(&p, &st) || !*st.fp || strcmp(st.fp, p.fp) != 0) {
+                close(fp_lock);
                 close(lock);
                 fprintf(stderr,
                         "NTFS transaction log is not clean: persistent journal state is corrupt (%s); writes blocked.\n",
@@ -1508,6 +1548,7 @@ static int replay_pending(const char *device, const char *argv0) {
                 (void)save_status(&p, "refused", "interrupted before replay", NULL, 0, p.fp);
             } else if (is_running || is_undo_failed) {
                 if (!*st.undo || access(st.undo, F_OK) != 0) {
+                    close(fp_lock);
                     close(lock);
                     fprintf(stderr,
                             "NTFS transaction log is not clean: previous journal replay was interrupted and undo journal is missing (%s); writes blocked.\n",
@@ -1516,8 +1557,9 @@ static int replay_pending(const char *device, const char *argv0) {
                 }
                 const char *reason = is_running ? "the previous replay was interrupted" : st.reason;
                 long long writes = journal_records(st.undo);
-                if (roll_back(&p, device, st.undo) != 0) {
+                if (roll_back_mode(&p, device, st.undo, !volume_clean(device)) != 0) {
                     (void)save_status(&p, "undo-failed", reason, st.undo, writes, p.fp);
+                    close(fp_lock);
                     close(lock);
                     fprintf(stderr, "NTFS transaction log is not clean: Windows journal replay was interrupted and rollback did not complete; undo journal: %s\n", st.undo);
                     return 28;
@@ -1527,16 +1569,19 @@ static int replay_pending(const char *device, const char *argv0) {
             } else if (!strcmp(st.state, "rolled-back") &&
                        strcmp(st.reason, "the previous replay was interrupted") != 0 &&
                        time(NULL) - st.time < 600) {
+                close(fp_lock);
                 close(lock);
                 fprintf(stderr, "NTFS transaction log is not clean\nВ журнале NTFS есть незавершённые изменения Windows. MountBridge попробовал применить их, но проверка после применения не прошла (%s); все изменённые байты автоматически восстановлены, диск в исходном состоянии. Подключите диск к Windows и выполните «Безопасное извлечение».\n", st.reason);
                 return 23;
             }
         } else if (errno != ENOENT) {
+            close(fp_lock);
             close(lock);
             return 28;
         }
         /* Atomically transition status under lock (no unlink window) and hand lock to worker. */
         if (save_status(&p, "running", "starting", NULL, 0, p.fp) != 0) {
+            close(fp_lock);
             close(lock);
             fprintf(stderr, "NTFS transaction log is not clean: failed to save journal state: %s\n", strerror(errno));
             return 23;
@@ -1545,6 +1590,7 @@ static int replay_pending(const char *device, const char *argv0) {
         if (child < 0) {
             int saved = errno;
             (void)save_status(&p, "refused", "failed to spawn replay worker", NULL, 0, p.fp);
+            close(fp_lock);
             close(lock);
             fprintf(stderr, "NTFS transaction log is not clean: failed to spawn replay worker: %s\n", strerror(saved));
             return 23;
@@ -1567,15 +1613,20 @@ static int replay_pending(const char *device, const char *argv0) {
             } else {
                 if (load_status(&p, &st) && strcmp(st.state, "running") != 0) break;
                 int retry_lock = open_replay_lock(p.lock);
-                if (retry_lock >= 0) {
+                int retry_fp = retry_lock >= 0 ? open_replay_lock(p.fp_lock) : -1;
+                if (retry_lock >= 0 && retry_fp >= 0) {
+                    close(retry_fp);
                     close(retry_lock);
                     break;
                 }
+                if (retry_fp >= 0) close(retry_fp);
+                if (retry_lock >= 0) close(retry_lock);
                 if (now() - wait_start >= 5.0) break;
             }
         }
         usleep(100000);
     }
+    if (fp_lock >= 0) close(fp_lock);
 
     if (!load_status(&p, &st)) {
         fprintf(stderr, "NTFS transaction log is not clean: Windows journal replay finished without a status report; writes blocked.\n");

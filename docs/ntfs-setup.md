@@ -1,11 +1,11 @@
-# NTFS on macOS with MountBridge 1.1.0
+# NTFS on macOS with MountBridge 1.1.1
 
-**The default driver is MountBridge NFS · NTFS-3G.** The 1.1.0 pre-release (build 11) includes the NTFS engine and a private NFSv3 server. Finder and other apps use the built-in macOS NFS client. All file traffic stays on this Mac. The driver requires macOS 14 or later and works without a kernel extension, a separate FUSE runtime or changes to startup security.
+**The default driver is MountBridge NFS · NTFS-3G.** MountBridge 1.1.1 (build 13) includes the NTFS engine, direct-linked safe write cache, and a private NFSv3 server. Finder and other apps use the built-in macOS NFS client. All file traffic stays on this Mac. The driver requires macOS 14 or later and works without a kernel extension, a separate FUSE runtime or changes to startup security.
 
 ## 1. Set up writing
 
 1. Back up important files. Finish transfers and safely eject drives managed by other NTFS software. Use only one automatic mount manager.
-2. Copy MountBridge to `/Applications` and open it there. Choose **Set Up NTFS…** or **NTFS Setup Wizard…** and select **MountBridge NFS · NTFS-3G**.
+2. Copy MountBridge to `/Applications` and open it there. Choose **Set Up NTFS…** or **NTFS Setup Wizard…**, confirm **MountBridge NFS · NTFS-3G**, and click **Continue**.
 3. Approve installation or update of the helper with an administrator account. The app includes the native installer. Installing the packaged app requires neither Python nor Apple Command Line Tools.
 4. Connect an external NTFS drive, select the volume and choose **Enable Write** or **Mount**. Check for **Read & Write** on that volume. If macOS denies access, follow [Full Disk Access](#3-full-disk-access-tcc).
 5. Copy a small file, wait for the transfer to finish and choose **Eject Drive**. Wait for confirmation before unplugging. Reconnect and verify the copy.
@@ -20,7 +20,7 @@ Automatic mounting is off on a fresh installation. Existing preferences are pres
 - **… → Read-Only** releases a managed writable export, waits for the driver to finish and verifies the native read-only mount. **Unmount volume** releases a single partition. Both actions suspend automatic upgrades for the connection. **Eject Drive** remains necessary before removing the hardware.
 - Service updates wait for active mounts, pending operations and write-back to finish. Close open files and release your MountBridge volumes before retrying. A mounted installer disk image or a stale lock file alone does not prevent setup.
 
-**How it works.** The kernel gets a session-specific root file handle directly through the Darwin NFS mount interface. Local locks, NFC names, `nodev` and `nosuid` are enabled. A private Unix-domain socket transports RPC records without a listening network port. The driver accepts only the mounting UID and root. The server serializes operations, checks MFT sequence numbers, caches recent mutation replies and reports stable writes only after synchronization. It uses the Safe cache mode even if a previous build saved a Fast preference.
+**How it works.** The kernel gets a session-specific root file handle directly through the Darwin NFS mount interface (`timeo=30`, `retrans=10`, `deadtimeout=0`, `readahead=4`, `sec=sys`). Local locks, NFC names, `nodev` and `nosuid` are enabled. A private Unix-domain socket (with enlarged send/receive buffers and a multi-client `poll()` pool) transports RPC records without a listening network port. The driver accepts only the mounting UID and root. The server serializes operations, validates MFT sequence numbers, provides NFSv3 WCC `pre_op_attr` and `CREATE(EXCLUSIVE)` verifiers, caches recent mutation replies, and links MountBridge's Safe write cache directly (`-DMBCACHE_DIRECT_LINK`, no `DYLD_INSERT_LIBRARIES`) so stable writes return only after synchronization. It uses Safe cache mode even if a previous build saved a Fast preference.
 
 **Limitations.** Each mount presents one owner and synthesized permissions. Windows ACL editing, alternate data streams, POSIX ownership changes and special node creation are outside this interface. macOS may store Finder metadata in AppleDouble files. A sudden unplug can still lose unsynchronized writes. After a server crash, reconnect for a new preflight and a new session. Ordinary unmounts may be delayed by busy clients. Existing read-only, hibernation, dirty flag, Fast Startup and journal safety gates still apply.
 
@@ -34,7 +34,7 @@ If Finder reports an interrupted connection, pause transfers, save open document
 
 ## 2. How the service connects a drive
 
-The installer places the privileged helper under `/Library/PrivilegedHelperTools/local.mountbridge`. The app requests operations over a local control socket. The helper validates the caller, the selected device and its live IOMedia session. Protocol 9 is used in this build. A ready service can accept requests. Each volume still needs its own access and safety checks.
+The installer places the privileged helper under `/Library/PrivilegedHelperTools/local.mountbridge`. The app requests operations over a local control socket. The helper validates the caller, the selected device and its live IOMedia session. Protocol 10 is used in this build. A ready service can accept requests. Each volume still needs its own access and safety checks.
 
 The helper coordinates release of the native read-only mount, runs preflight and starts the driver through `mb-guard`. The guard tracks the original attachment. When it confirms that the attachment disappeared, it attempts an ordinary unmount of its own filesystem and leaves a replacement device alone. Open files can delay this step.
 
@@ -46,10 +46,11 @@ The local NFS helper checks the selected device during NTFS preflight. If macOS 
 
 ### Granting permission after a denial
 
-1. Open **System Settings → Privacy & Security → Full Disk Access**. Choose **+** and authenticate if prompted.
-2. In the file chooser, press **Shift–Command–G**, paste `/Library/PrivilegedHelperTools/local.mountbridge/MountBridge NTFS.app` and press **Return**.
-3. Click **Open** and enable **MountBridge NTFS**. The permission covers files beyond the attached drive. Only grant it to a helper you trust.
-4. Return to MountBridge, refresh the drive list and choose **Enable Write** for the selected volume. If it stays read-only, check the volume message before retrying.
+1. In MountBridge (Setup Wizard Step 3, NTFS Details, or Format prompt), click **Copy Path** (or **Reveal Service**) to copy `/Library/PrivilegedHelperTools/local.mountbridge/MountBridge NTFS.app`.
+2. Open **System Settings → Privacy & Security → Full Disk Access**, click **+** at the bottom of the list, and authenticate if prompted. *(Using **+** with **Shift–Command–G** is recommended over drag-and-drop, which can crash Privacy & Security on macOS 15/26.)*
+3. In the file chooser, press **Shift–Command–G**, paste `/Library/PrivilegedHelperTools/local.mountbridge/MountBridge NTFS.app` and press **Return**.
+4. Click **Open** and enable **MountBridge NTFS**. Once **MountBridge NTFS** has Full Disk Access, **MountBridge.app** does not need a separate Full Disk Access entry for NTFS formatting. Only grant this permission to a helper you trust.
+5. Return to MountBridge, refresh the drive list and choose **Enable Write** for the selected volume. If it stays read-only, check the volume message before retrying.
 
 ### Partition layouts
 
@@ -85,4 +86,4 @@ Run the executable inside the installed app at `/Applications/MountBridge.app/Co
 
 Both commands return JSON and reject ambiguous UUIDs, stale sessions and DiskPilot conflicts. After reconnecting a disk, inspect the inventory again. A timeout can mean the operation is still in progress. Do not disconnect a busy disk.
 
-See [build 11 verification](verification-1.1.0.md) for the disposable-image tests and the source files behind these checks.
+See [build 13 verification](verification-1.1.1.md) for the disposable-image tests and the source files behind these checks.

@@ -217,13 +217,13 @@ func cleanVolumeMacJunk(
         guard let info = inspectMount(mountPath) else { return 0 }
         mountMeta = info
     } else {
-        var st = statfs()
-        guard statfs(mountPath, &st) == 0 else { return 0 }
-        let writable = (st.f_flags & UInt32(MNT_RDONLY)) == 0
-        let kind = withUnsafeBytes(of: &st.f_fstypename) {
-            String(cString: $0.baseAddress!.assumingMemoryBound(to: CChar.self))
+        // Read the kernel mount table with MNT_NOWAIT: never call blocking statfs()
+        // on a stalled local NFS mountpoint before unmounting.
+        guard let record = mountedFilesystems().first(where: { $0.path == mountPath }) else { return 0 }
+        if record.kind.lowercased() == "nfs" && nfsNotResponding(record) != false {
+            return 0
         }
-        mountMeta = (kind: kind, writable: writable)
+        mountMeta = (kind: record.kind, writable: record.writable)
     }
     guard shouldCleanMacJunkFilesystem(kind: mountMeta.kind, writable: mountMeta.writable) else {
         return 0

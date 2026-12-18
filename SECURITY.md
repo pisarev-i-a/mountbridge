@@ -6,7 +6,7 @@ Please report issues in either public release line. Include the exact version, b
 
 | Version | Scope |
 | ------- | ----- |
-| 1.1.x | Includes the local MountBridge NFS service introduced in 1.1.0 (build 11). |
+| 1.1.x | Includes the local MountBridge NFS service (`v1.1.0` build 11; `v1.1.1` build 13 adds direct-linked write cache and protocol 10 single-use format authorization). |
 | 1.0.x | Earlier release without the built-in NFSv3 server. |
 
 ## Reporting a Vulnerability
@@ -28,7 +28,7 @@ MountBridge operates on external block devices and optionally installs a privile
 
 ### 1. Local NTFS service
 
-The default 1.1.0 build uses NTFS-3G through a local NFSv3 server and runs a privileged `mb-nfs` process per managed attachment. The service requires administrator approval to install. Full Disk Access may be requested separately by macOS. Automatic mounting is off on new installations. Upgrades preserve existing preferences.
+The default 1.1.1 build uses NTFS-3G through a local NFSv3 server (`mb-nfs`, directly linked with MountBridge's Safe write cache via `-DMBCACHE_DIRECT_LINK` without `DYLD_INSERT_LIBRARIES`) and runs a privileged `mb-nfs` process per managed attachment. The service requires administrator approval to install. Full Disk Access may be requested separately by macOS. Automatic mounting is off on new installations. Upgrades preserve existing preferences.
 
 The server’s Unix socket lives under a private, randomly named directory in `/private/var/run`. Image tests run unprivileged with a separate temporary directory. No TCP or UDP listener, MOUNT service, or portmapper registration is needed. RPC AUTH_SYS alone is not a trust boundary. Access depends on socket directory permissions, the kernel mount, session-specific handles, the console UID and the helper's existing authorization checks.
 
@@ -52,7 +52,8 @@ The standard GPL build uses the local NFSv3 backend on macOS 14 and later. The a
 - **Threats**: TOCTOU BSD device-name swap (`diskN` reassigned between confirmation dialog and `eraseDisk` / `mkntfs`), accidental targeting of internal/startup disks, argument injection via volume label (`-` prefix) or relative names (`.` / `..`), `PATH` hijacking, or execution of tampered helper binaries.
 - **Mitigations**:
   - When `MountBridgeHelper` is Developer ID signed, privileged NTFS formatting runs directly inside the root helper's built-in Swift formatter (never invoking `format-disk.sh`).
-  - The standalone `format-disk.sh` fallback uses a fixed system `PATH`, UTF-8 locale, and `umask 022`. It checks a private copy of the signed native `mb-installer` utility against the SHA-256 digest pinned by the build. Neither setup nor formatting requires Python or Apple Command Line Tools on the destination Mac.
+  - In ad-hoc / open-source builds with an active protocol 10 helper, administrator authorization runs `format-disk.sh --authorize-helper <UID>`, which verifies the pinned `mb-installer` SHA-256 + signature and validates disk identity/session/topology **without opening `/dev/disk*`**, then writes a single-use root-owned `0600` 256-bit JSON ticket in `/var/run/local.mountbridge/format-auth/` (60-second TTL). `MountBridgeHelper` verifies directory ownership/permissions, `O_NOFOLLOW`, `st_nlink == 1`, **unlinks the ticket atomically before parsing**, matches peer UID and every disk/label/scheme/size/session field, and executes formatting inside `MountBridge NTFS.app`.
+  - The standalone `format-disk.sh` fallback (when the helper service is not installed) uses a fixed system `PATH`, UTF-8 locale, and `umask 022`. It checks a private copy of the signed native `mb-installer` utility against the SHA-256 digest pinned by the build. Neither setup nor formatting requires Python or Apple Command Line Tools on the destination Mac.
   - `format-disk.sh` always runs the two tools from the same verified snapshot of the app. The native verifier checks these binaries (`mkntfs`, `ntfs-preflight`) via a single `dir_fd` (`O_DIRECTORY | O_NOFOLLOW`) traversal, verifies the enclosing app's `CodeResources` against its Mach-O `CSSLOT_RESOURCEDIR`, verifies SHA-256 of the staged binary against `CodeResources`, and enforces strict `codesign` (+ Apple Developer ID OIDs, Team ID, and exact binary identifier when Developer ID signed).
   - Enforces **fail-closed** live IOKit `IOMedia` `IORegistryEntryID` (`EXPECTED_SESSION`) verification, `Internal == False`, `OSInternal == False`, `VirtualOrPhysical == "Physical"`, startup APFS physical-store exclusion, and raw device TCC probing **before unmount**, **before `diskutil eraseDisk`**, and **again immediately before `mkntfs`** to reduce the opportunity for a device swap between commands.
   - Rejects volume labels starting with `-`, `.` / `..`, control characters, or illegal NTFS characters.
@@ -79,11 +80,11 @@ MountBridge enforces distinct IPC trust boundaries in `MountBridgeHelper` depend
 - **Ad-Hoc Signed Builds (Open-Source / Local Developer Builds)**:
   - IPC peers are authenticated via `LOCAL_PEERTOKEN`, requiring the active console user (`uid >= 501`) and `SecCodeCopyPath` matching `/Applications/MountBridge.app/Contents/MacOS/MountBridge`.
   - Because an ad-hoc signature cannot cryptographically prove who re-signed a user-writable `/Applications/MountBridge.app`, ad-hoc mode limits the helper to `status`, `mount`, `unmount`, and `pruneUndo` strictly on verified external physical drives (mounted with `nodev,nosuid`).
-  - **Destructive `format` is strictly blocked** in the helper without Developer ID signing; formatting NTFS in ad-hoc builds always requires an explicit administrator authorization prompt.
+  - **Destructive `format` is strictly blocked** in the helper without either Developer ID signing or a valid, root-owned single-use authorization ticket minted under an explicit administrator prompt (bound to the caller's UID, disk, session, size, scheme, and label, with a 60-second TTL and atomic unlink-before-parse consumption).
   - When running as `root` (`uid == 0`), external `.lproj/Localizable.strings` files are loaded only if the file and every ancestor directory are root-owned and non-group/world-writable; otherwise the helper falls back to compiled built-in string tables.
 
 ### 5. NTFS Preflight, Replay & Write Cache
 
 - `ntfs-preflight`, `ntfs-replay`, and `ntfs-undo` are statically linked against a SHA-256 pinned NTFS-3G 2026.7.7 source build with zero third-party dynamic libraries.
-- Writable replay refuses to run without an active `MOUNTBRIDGE_UNDO` journal; every block write records both before/after bytes and flushes with `F_FULLFSYNC` prior to modifying the target device.
+- Writable replay refuses to run without an active `MOUNTBRIDGE_UNDO` journal; every block write records both before/after bytes and flushes with `F_FULLFSYNC` prior to modifying the target device. If an interrupted replay is later followed by an external clean repair (such as Windows `chkdsk`), `ntfs-preflight` switches to strict `ntfs-undo` (no `--resume`) so stale undo records can never overwrite newer Windows modifications.
 - **Residual risk**: Parsing untrusted or intentionally malformed NTFS disk images invokes C code from upstream `libntfs-3g`. Do not connect hostile physical storage devices to a privileged helper without isolation.

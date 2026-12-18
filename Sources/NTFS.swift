@@ -5,8 +5,8 @@ import CommonCrypto
 import Security
 import ServiceManagement
 
-// Version 9 pairs the helper with the label-aware local NFS driver and guard.
-let ntfsProtocolVersion = 9
+// Version 10 adds single-use admin-authorized NTFS formatting via the helper and EBUSY-safe FDA status probes.
+let ntfsProtocolVersion = 10
 
 enum NTFSCacheMode: String, CaseIterable, Codable, Identifiable {
     case safe
@@ -1350,7 +1350,7 @@ func ntfsServiceStatus() -> Reply {
         )
     }
     let reply = helperCall(Request(action: "status", device: "", identity: ""), timeout: 3)
-    if reply.uncertain == true || reply.notStarted == true {
+    if reply.uncertain == true || reply.notStarted == true || reply.code == ReplyCode.permissionRequired {
         return reply
     }
     if let installed = reply.protocolVersion, installed < ntfsProtocolVersion {
@@ -1396,8 +1396,116 @@ struct Request: Codable {
     var formatSize: Int64? = nil
     var formatMediaName: String? = nil
     var formatSession: String? = nil
+    var formatAuthToken: String? = nil
     var language: String? = nil
     var unmountTimeout: Int? = nil
+}
+
+struct FormatAuthorizationTicket: Codable, Equatable {
+    var token: String
+    var uid: UInt32
+    var whole: String
+    var label: String
+    var scheme: String
+    var size: Int64
+    var mediaName: String
+    var mediaSession: String
+    var issuedAt: Int64
+    var expiresAt: Int64
+}
+
+func isValidFormatAuthToken(_ token: String) -> Bool {
+    guard token.count == 64 else { return false }
+    return token.utf8.allSatisfy { ($0 >= 48 && $0 <= 57) || ($0 >= 97 && $0 <= 102) }
+}
+
+/// Validates and atomically consumes a single-use root-owned format authorization ticket
+/// created by `mb-installer authorize-format` under administrator authorization.
+func consumeFormatAuthorizationTicket(
+    token: String,
+    request: Request,
+    peerUID: uid_t,
+    authDirectory: String = "/var/run/local.mountbridge/format-auth",
+    expectedOwner: uid_t = 0,
+    now: Int64 = Int64(Date().timeIntervalSince1970)
+) -> Bool {
+    guard isValidFormatAuthToken(token),
+          validWholeDisk(request.device),
+          let label = request.formatLabel,
+          let scheme = request.formatScheme,
+          let size = request.formatSize,
+          size > 0,
+          let session = request.formatSession,
+          !session.isEmpty else {
+        return false
+    }
+
+    let parentDir = (authDirectory as NSString).deletingLastPathComponent
+    var parentStat = stat()
+    guard lstat(parentDir, &parentStat) == 0,
+          (parentStat.st_mode & S_IFMT) == S_IFDIR,
+          parentStat.st_uid == expectedOwner,
+          (parentStat.st_mode & 0o022) == 0 else {
+        return false
+    }
+
+    let dirFD = Darwin.open(authDirectory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+    guard dirFD >= 0 else { return false }
+    defer { close(dirFD) }
+
+    var dirStat = stat()
+    guard fstat(dirFD, &dirStat) == 0,
+          (dirStat.st_mode & S_IFMT) == S_IFDIR,
+          dirStat.st_uid == expectedOwner,
+          (dirStat.st_mode & 0o077) == 0 else {
+        return false
+    }
+
+    let filename = "token-\(token).json"
+    let fd = Darwin.openat(dirFD, filename, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+    guard fd >= 0 else { return false }
+    defer { close(fd) }
+
+    var fileStat = stat()
+    guard fstat(fd, &fileStat) == 0,
+          (fileStat.st_mode & S_IFMT) == S_IFREG,
+          fileStat.st_uid == expectedOwner,
+          (fileStat.st_mode & 0o077) == 0,
+          fileStat.st_nlink == 1,
+          fileStat.st_size > 0,
+          fileStat.st_size <= 4096 else {
+        _ = Darwin.unlinkat(dirFD, filename, 0)
+        return false
+    }
+
+    // Consume immediately before parsing/validating so a ticket can never be replayed.
+    guard Darwin.unlinkat(dirFD, filename, 0) == 0 else {
+        return false
+    }
+
+    var bytes = [UInt8](repeating: 0, count: Int(fileStat.st_size))
+    let readCount = bytes.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
+    guard readCount == bytes.count,
+          let ticket = try? JSONDecoder().decode(FormatAuthorizationTicket.self, from: Data(bytes)) else {
+        return false
+    }
+
+    let expectedMediaName = request.formatMediaName ?? ""
+    guard ticket.token == token,
+          ticket.uid == UInt32(peerUID),
+          ticket.whole == request.device,
+          ticket.label == label,
+          ticket.scheme == scheme,
+          ticket.size == size,
+          ticket.mediaName == expectedMediaName,
+          ticket.mediaSession == session,
+          ticket.expiresAt >= ticket.issuedAt,
+          ticket.expiresAt - ticket.issuedAt <= 120,
+          now >= ticket.issuedAt - 5,
+          now <= ticket.expiresAt else {
+        return false
+    }
+    return true
 }
 
 func socketAddress() -> sockaddr_un {

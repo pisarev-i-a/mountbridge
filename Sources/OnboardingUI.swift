@@ -132,6 +132,7 @@ struct OnboardingView: View {
     @State private var step: Int
     @State private var env: OnboardingEnvironmentSnapshot
     @State private var copiedCommand = false
+    @State private var copiedServicePath = false
     @State private var registrationError: String? = nil
     @State private var installingService = false
     @State private var installFeedbackError: String? = nil
@@ -277,7 +278,7 @@ struct OnboardingView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
         }
-        .frame(minWidth: 540, idealWidth: 600, maxWidth: 660, minHeight: 380, idealHeight: step == 2 ? 540 : 430, maxHeight: 580)
+        .frame(minWidth: 540, idealWidth: 600, maxWidth: 660, minHeight: 420, idealHeight: step == 2 ? 645 : 450, maxHeight: 700)
         .background(Color(nsColor: .windowBackgroundColor))
         .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)
         .task {
@@ -370,7 +371,7 @@ struct OnboardingView: View {
                         .controlSize(.small)
                     }
                 }
-            } else if env.fskitImmediatelyReady {
+            } else if env.backendKind != NTFSBackendKind.localNFS && env.fskitImmediatelyReady {
                 statusCard(
                     icon: "puzzlepiece.extension.fill",
                     tint: .blue,
@@ -545,7 +546,7 @@ struct OnboardingView: View {
                                 .tint(.teal)
                                 .controlSize(.small)
                             }
-                            if env.helperServiceStatus == .requiresApproval {
+                            if env.helperServiceStatus == .requiresApproval || (env.helperServiceStatus == .enabled && !model.ntfsConfigured) {
                                 Button(L("onboarding.step2.open_login_items", "Open Login Items & Extensions")) {
                                     HelperServiceManager.openSystemSettings()
                                 }
@@ -677,33 +678,32 @@ struct OnboardingView: View {
             .overlay(MountBridgeCardBorder(cornerRadius: 12, tint: fdaTint == .secondary ? nil : fdaTint))
             .accessibilityElement(children: .combine)
 
-            // Drag-and-drop instructions
+            // Step-by-step Full Disk Access instructions (uses '+' + Shift+Cmd+G to avoid
+            // macOS Sequoia/Tahoe Privacy & Security drag-and-drop extension crashes).
             VStack(alignment: .leading, spacing: 10) {
-                Text(L("onboarding.step3.inst1", "1. Click \"Reveal Service\" to locate MountBridge NTFS.app in Finder."))
+                Text(L("onboarding.step3.inst1", "1. Click “Copy Path” (or “Reveal Service”) to get MountBridge NTFS.app."))
                     .font(.callout)
-                Text(L("onboarding.step3.inst2", "2. Click \"Open Privacy Settings\" to open Full Disk Access."))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(L("onboarding.step3.inst2", "2. Click “Open Privacy Settings” to open Full Disk Access, then click “+” at the bottom of the list."))
                     .font(.callout)
-                Text(L("onboarding.step3.inst3", "3. Drag the MountBridge NTFS.app icon into the list and enable its switch."))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(L("onboarding.step3.inst3", "3. Press Shift+Cmd+G, paste the path, select MountBridge NTFS.app, and enable its switch."))
                     .font(.callout.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
 
-                HStack(spacing: 10) {
-                    Button {
-                        NSWorkspace.shared.activateFileViewerSelecting([resolvedServiceAppURL()])
-                    } label: {
-                        Label(L("ui.button.reveal_service", "Reveal Service"), systemImage: "folder")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        fdaCopyPathButton.fixedSize()
+                        fdaRevealServiceButton.fixedSize()
+                        fdaOpenPrivacyButton.fixedSize()
                     }
-                    .controlSize(.small)
-
-                    Button {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
-                            NSWorkspace.shared.open(url)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            fdaCopyPathButton.fixedSize()
+                            fdaRevealServiceButton.fixedSize()
                         }
-                    } label: {
-                        Label(L("ui.button.open_privacy", "Open Privacy Settings"), systemImage: "lock.shield")
+                        fdaOpenPrivacyButton.fixedSize()
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.teal)
-                    .controlSize(.small)
                 }
                 .padding(.top, 4)
             }
@@ -712,8 +712,8 @@ struct OnboardingView: View {
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(MountBridgeCardBorder(cornerRadius: 12))
 
-            // Single-FDA boundary applies only to Developer ID builds where helper performs in-process NTFS formatting.
-            if env.isDeveloperIDSigned {
+            // Both Developer ID and admin-authorized ad-hoc NTFS formatting execute inside MountBridge NTFS.app.
+            if serviceReady {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "checkmark.seal")
                         .foregroundStyle(.teal)
@@ -730,6 +730,47 @@ struct OnboardingView: View {
                 .overlay(MountBridgeCardBorder(cornerRadius: 10, tint: .teal))
             }
         }
+    }
+
+    private var fdaCopyPathButton: some View {
+        Button {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(resolvedServiceAppURL().path, forType: .string)
+            copiedServicePath = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                copiedServicePath = false
+            }
+        } label: {
+            Label(
+                copiedServicePath
+                    ? L("ui.button.copied", "Copied")
+                    : L("ui.button.copy_path", "Copy Path"),
+                systemImage: copiedServicePath ? "checkmark" : "doc.on.doc"
+            )
+        }
+        .controlSize(.small)
+    }
+
+    private var fdaRevealServiceButton: some View {
+        Button {
+            NSWorkspace.shared.activateFileViewerSelecting([resolvedServiceAppURL()])
+        } label: {
+            Label(L("ui.button.reveal_service", "Reveal Service"), systemImage: "folder")
+        }
+        .controlSize(.small)
+    }
+
+    private var fdaOpenPrivacyButton: some View {
+        Button {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
+                NSWorkspace.shared.open(url)
+            }
+        } label: {
+            Label(L("ui.button.open_privacy", "Open Privacy Settings"), systemImage: "lock.shield")
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(.teal)
+        .controlSize(.small)
     }
 
     private func openFSKitSystemSettings() {

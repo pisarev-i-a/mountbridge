@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Traditional Chinese Localization (繁體中文) */
-
 "about.arch.apple_silicon" = "Apple 晶片";
 "about.arch.apple_silicon_universal" = "Apple 晶片（通用）";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "找不到內建的 NTFS 格式化元件。請重新安裝 MountBridge。";
 "format.error.scheme_unsupported" = "所選格式或磁碟容量不支援分割區架構 %@。";
 "format.error.unmount_failed" = "格式化前無法安全卸載「%@」：%@";
+"format.helper.auth_invalid" = "管理者授權已過期或與所選磁碟不符。請重試。";
 "format.helper.devid_required" = "將磁碟格式化為 NTFS 需要管理者授權。";
 "format.helper.invalid_args" = "無效的 NTFS 格式化參數。";
 "format.helper.mkntfs_missing" = "NTFS 服務中的 NTFS 格式化元件遺失或已損毀。請重新安裝 NTFS 服務。";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "正在透過 NTFS 服務安全卸載「%@」⋯";
 "format.result.cancelled" = "格式化已取消。磁碟未被修改。";
 "format.result.failed" = "格式化失敗：%@";
-"format.result.fda_required" = "macOS 拒絕了 NTFS 格式化所需的直接磁碟取用權。請前往「系統設定」→「隱私權與安全性」→「完整磁碟取用權」，為 MountBridge（或 MountBridge NTFS 服務）啟用權限後再試一次。";
+"format.result.fda_required" = "macOS 拒絕直接存取磁碟以格式化為 NTFS。請設定 MountBridge NTFS 服務並在「系統設定 → 隱私權與安全性 → 完全取用磁碟」中為 MountBridge NTFS（或 MountBridge）啟用權限，然後再試一次。";
+"format.result.fda_required_service" = "macOS 拒絕 MountBridge NTFS 服務存取磁碟以進行格式化。請開啟「系統設定 → 隱私權與安全性 → 完全取用磁碟」，按一下「+」，以 Shift+Cmd+G 或「拷貝路徑」選取 MountBridge NTFS.app 並開啟開關，然後再試一次。";
 "format.result.native_ok" = "磁碟「%@」（%@）已格式化為 %@（%@）。";
 "format.result.ntfs_ok" = "磁碟「%@」（%@）已格式化為 NTFS（%@）並通過安全性驗證。";
 "format.result.unconfirmed_part" = "NTFS 格式化已完成，但未能確認新分割區。請檢查記錄檔與磁碟列表。";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "無法確認安全狀態。請重新整理磁碟列表。";
 "maintenance.changed_after.title" = "操作後磁碟發生變更";
 "maintenance.error.create_log" = "無法建立操作記錄檔。";
+"maintenance.legacy.detail" = "偵測到連線衝突。尚未確認有 NTFS 錯誤。";
+"maintenance.legacy.rec" = "請關閉開啟中的檔案，並在 DiskPilot 中安全退出磁碟。若已移除 DiskPilot，請儲存工作並重新啟動 Mac。然後重新整理磁碟列表。";
+"maintenance.legacy.title" = "DiskPilot 連線導致無法使用此卷宗";
 "maintenance.locked.detail" = "需要先輸入密碼或復原密鑰。";
 "maintenance.locked.rec" = "請在「磁碟工具程式」中解鎖此卷宗。MountBridge 絕不會儲存你的密碼。";
 "maintenance.locked.title" = "卷宗已鎖定";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "檔案遭誤刪、磁碟無法讀取或發出異音？";
 "maintenance_ui.disclosure_data_loss_body" = "備份重要檔案前，請勿寫入新資料至受影響的磁碟或執行修復。檔案救援僅會拷貝可讀檔案，無法復原已刪除的檔案或損壞的磁區。若發生實體硬體故障，請洽詢專業資料救援服務。格式化並非資料救援。";
 "maintenance_ui.disk_busy" = "此磁碟目前正在執行其他操作，暫時無法進行檢查。";
+"maintenance_ui.drive_diagnostics" = "磁碟診斷";
 "maintenance_ui.open_repair_log" = "打開修復報告";
 "maintenance_ui.open_saved_files" = "打開已救援的檔案與報告";
 "maintenance_ui.open_verify_log" = "打開驗證報告";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows 未能正常完成此磁碟的寫入。MountBridge 已重播待處理的 NTFS 日誌項目（已更新區塊：%lld）並驗證卷宗，同時儲存了回復復原備份。";
 "ntfs.journal.progress" = "正在清除 NTFS 日誌⋯ 將自動繼續。";
 "ntfs.journal.progress_detail" = "正在清除 NTFS 日誌⋯ %@";
+"ntfs.legacy.conflict" = "此卷宗仍有 DiskPilot 連線。請關閉開啟中的檔案，並在 DiskPilot 中安全退出磁碟。若已移除 DiskPilot，請儲存工作並重新啟動 Mac。然後重新整理磁碟列表。";
 "ntfs.mount.already_rw" = "此 NTFS 卷宗已以讀取和寫入模式裝載。";
 "ntfs.mount.changed_before_mount" = "裝載 NTFS 前磁碟狀態已變更。";
 "ntfs.mount.changed_during_check" = "NTFS 安全檢查期間磁碟發生變更。";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nNTFS 驅動程式仍在執行中，重新裝載已暫停。";
 "ntfs.mount.invalid_target" = "NTFS：磁碟已變更或不符合寫入權限條件。";
 "ntfs.mount.no_token" = "無法驗證安全的 NTFS 裝載識別碼。";
-"ntfs.legacy.conflict" = "此卷宗仍有 DiskPilot 連線。請關閉開啟中的檔案，並在 DiskPilot 中安全退出磁碟。若已移除 DiskPilot，請儲存工作並重新啟動 Mac。然後重新整理磁碟列表。";
 "ntfs.mount.path_busy" = "NTFS 裝載路徑已在使用中，未覆寫任何內容。";
 "ntfs.mount.preflight_blocked" = "安全檢查已封鎖 NTFS 寫入存取。%@";
 "ntfs.mount.prepare_failed" = "無法準備 NTFS 裝載檔案夾。";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "背景服務會安全處理 NTFS 裝載、日誌復原與磁碟格式化，無需反覆輸入密碼。";
 "onboarding.step2.title" = "背景服務";
 "onboarding.step2.update_btn" = "更新 NTFS 服務⋯";
-"onboarding.step3.inst1" = "1. 按一下「顯示服務」以在 Finder 中找出 MountBridge NTFS.app。";
-"onboarding.step3.inst2" = "2. 按一下「打開完整磁碟取用權」以打開「隱私權與安全性」設定。";
-"onboarding.step3.inst3" = "3. 將 MountBridge NTFS.app 圖像拖移至列表並開啟其開關。";
+"onboarding.step3.inst1" = "1. 按一下「拷貝路徑」（或「顯示服務」）取得 MountBridge NTFS.app 的路徑。";
+"onboarding.step3.inst2" = "2. 按一下「開啟完全取用磁碟」，再按一下列表底部的「+」。";
+"onboarding.step3.inst3" = "3. 按下 Shift+Cmd+G，貼上路徑，選取 MountBridge NTFS.app 並開啟開關。";
 "onboarding.step3.live_granted" = "NTFS 寫入驅動程式已就緒。系統會逐一檢查每個卷宗的取用權限。";
 "onboarding.step3.live_not_running" = "請先於步驟 2 啟動或安裝背景服務，再驗證完整磁碟取用權。";
 "onboarding.step3.live_service_ready" = "背景服務運作中。請於下方授予完整磁碟取用權，讓 macOS 允許直接取用外接磁碟。";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — 需要注意";
 "ui.a11y.storage_usage" = "儲存空間使用量";
 "ui.a11y.storage_value" = "可用 %@（共 %@），已使用 %d%%";
+"ui.access.not_responding" = "沒有回應";
 "ui.app.tagline" = "macOS 外接磁碟與安全 NTFS 管理工具";
 "ui.badge.hardware_risk" = "硬體風險";
 "ui.badge.needs_repair" = "需要修復";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "已拷貝";
 "ui.button.copy_diagnostics" = "拷貝診斷資訊";
 "ui.button.copy_log" = "拷貝記錄";
+"ui.button.copy_path" = "拷貝路徑";
 "ui.button.disable" = "停用";
 "ui.button.disk_utility" = "磁碟工具程式";
 "ui.button.dismiss" = "關閉";
 "ui.button.done" = "完成";
+"ui.button.drive_diagnostics" = "磁碟診斷…";
 "ui.button.eject" = "退出磁碟";
 "ui.button.eject_all" = "全部退出";
 "ui.button.ejecting" = "正在退出⋯";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "正在裝載「%@」⋯";
 "ui.msg.ntfs_installer_missing" = "找不到 NTFS 服務安裝程式。請重新安裝 MountBridge。";
 "ui.msg.ntfs_setting_up" = "正在設定 NTFS 服務。macOS 可能會要求輸入管理者密碼⋯";
+"ui.msg.ntfs_setup_cancelled" = "已取消 NTFS 服務設定。";
 "ui.msg.ntfs_write_enabled" = "「%@」：已啟用 NTFS 寫入取用權。";
 "ui.msg.operation_in_progress" = "請等待此磁碟上目前的操作完成。";
 "ui.msg.path_copied" = "已將掛載路徑拷貝至剪貼板。";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "可以安全拔除";
 "ui.notif.format_fail.title" = "格式化失敗";
 "ui.notif.format_ok.title" = "磁碟已格式化";
-"ui.ntfs_sheet.fda_hint" = "打開「系統設定」→「隱私權與安全性」→「完整磁碟取用權」，將 MountBridge NTFS 拖移至列表並啟用。接著在 MountBridge 中重新整理磁碟列表，選擇「啟用寫入」。";
+"ui.ntfs.auto_mode" = "自動裝載 NTFS";
+"ui.ntfs.manual" = "手動";
+"ui.ntfs.no_response" = "macOS 未收到此卷宗的回應。請暫停傳輸，並將開啟中的文件儲存到 Mac 上。";
+"ui.ntfs.this_session" = "僅限本次工作階段";
+"ui.ntfs.unmount" = "卸載卷宗";
+"ui.ntfs_sheet.fda_hint" = "開啟「系統設定 → 隱私權與安全性 → 完全取用磁碟」，按一下「+」，以 Shift+Cmd+G 或「拷貝路徑」選取 MountBridge NTFS.app 並啟用，然後重新整理磁碟列表並選擇「啟用寫入」。";
 "ui.ntfs_sheet.overview" = "磁碟通過安全性檢查並顯示「讀取和寫入」後，寫入取用權即會自動啟用。啟用寫入前，MountBridge 會在不修改檔案的情況下驗證卷宗健康狀態。";
 "ui.ntfs_sheet.safety" = "MountBridge 會檢查卷宗潔淨度、待處理的 Windows 日誌與休眠狀態。中斷的 Windows 工作階段會透過支援回復的方式進行復原，而休眠中或標記需執行 chkdsk 的磁碟則會保持唯讀。";
 "ui.ntfs_sheet.subtitle" = "安全讀取、寫入與格式化 Windows NTFS 磁碟";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "無法辨識的格式";
 "volume.linux_driver_needed" = "Linux · 需要驅動程式";
 "volume.no_data_partitions" = "沒有資料分割區";
-"ui.ntfs.auto_mode" = "自動裝載 NTFS";
-"ui.ntfs.this_session" = "僅限本次工作階段";
-"ui.ntfs.manual" = "手動";
-"ui.ntfs.unmount" = "卸載卷宗";
-"maintenance.legacy.title" = "DiskPilot 連線導致無法使用此卷宗";
-"maintenance.legacy.detail" = "偵測到連線衝突。尚未確認有 NTFS 錯誤。";
-"maintenance.legacy.rec" = "請關閉開啟中的檔案，並在 DiskPilot 中安全退出磁碟。若已移除 DiskPilot，請儲存工作並重新啟動 Mac。然後重新整理磁碟列表。";
-"ui.button.drive_diagnostics" = "磁碟診斷…";
-"maintenance_ui.drive_diagnostics" = "磁碟診斷";
-"ui.access.not_responding" = "沒有回應";
-"ui.ntfs.no_response" = "macOS 未收到此卷宗的回應。請暫停傳輸，並將開啟中的文件儲存到 Mac 上。";

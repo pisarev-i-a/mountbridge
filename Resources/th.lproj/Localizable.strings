@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Thai Localization (ไทย) */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Universal)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "ไม่พบส่วนประกอบการฟอร์แมต NTFS ในตัว ติดตั้ง MountBridge ใหม่";
 "format.error.scheme_unsupported" = "โครงสร้างพาร์ติชัน %@ ไม่รองรับกับรูปแบบหรือขนาดไดรฟ์ที่เลือก";
 "format.error.unmount_failed" = "ไม่สามารถเลิกเมาท์ \"%@\" อย่างปลอดภัยก่อนฟอร์แมตได้: %@";
+"format.helper.auth_invalid" = "การอนุญาตผู้ดูแลระบบหมดอายุหรือไม่ตรงกับไดรฟ์ที่เลือก โปรดลองอีกครั้ง";
 "format.helper.devid_required" = "ต้องได้รับอนุญาตจากผู้ดูแลระบบเพื่อฟอร์แมตไดรฟ์เป็น NTFS";
 "format.helper.invalid_args" = "พารามิเตอร์การฟอร์แมต NTFS ไม่ถูกต้อง";
 "format.helper.mkntfs_missing" = "ส่วนประกอบการฟอร์แมต NTFS สูญหายหรือเสียหายในบริการ NTFS ติดตั้งบริการ NTFS ใหม่";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "กำลังเลิกเมาท์ \"%@\" อย่างปลอดภัยผ่านบริการ NTFS…";
 "format.result.cancelled" = "ยกเลิกการฟอร์แมตแล้ว ไดรฟ์ไม่ได้ถูกแก้ไข";
 "format.result.failed" = "การฟอร์แมตล้มเหลว: %@";
-"format.result.fda_required" = "macOS ปฏิเสธการเข้าถึงดิสก์โดยตรงสำหรับการฟอร์แมต NTFS เปิดใช้งานการเข้าถึงดิสก์แบบเต็มสำหรับ MountBridge (หรือบริการ MountBridge NTFS) ใน การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → การเข้าถึงดิสก์แบบเต็ม แล้วลองอีกครั้ง";
+"format.result.fda_required" = "macOS ปฏิเสธการเข้าถึงดิสก์โดยตรงสำหรับการฟอร์แมต NTFS โปรดตั้งค่าบริการ MountBridge NTFS และเปิดสิทธิ์เข้าถึงดิสก์แบบเต็มสำหรับ MountBridge NTFS (หรือ MountBridge) ใน การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → การเข้าถึงดิสก์แบบเต็ม แล้วลองอีกครั้ง";
+"format.result.fda_required_service" = "macOS ปฏิเสธบริการ MountBridge NTFS ไม่ให้เข้าถึงไดรฟ์เพื่อฟอร์แมต เปิด การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → การเข้าถึงดิสก์แบบเต็ม คลิก “+” เลือก MountBridge NTFS.app (ใช้ Shift+Cmd+G หรือ คัดลอกเส้นทาง) เปิดสวิตช์ แล้วลองอีกครั้ง";
 "format.result.native_ok" = "ฟอร์แมตไดรฟ์ \"%@\" (%@) เป็น %@ (%@) เรียบร้อยแล้ว";
 "format.result.ntfs_ok" = "ฟอร์แมตไดรฟ์ \"%@\" (%@) เป็น NTFS (%@) และผ่านการตรวจสอบความปลอดภัยแล้ว";
 "format.result.unconfirmed_part" = "การฟอร์แมต NTFS เสร็จสิ้นโดยไม่สามารถยืนยันพาร์ติชันใหม่ได้ ตรวจสอบบันทึกและรายการไดรฟ์";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "ไม่สามารถยืนยันสถานะความปลอดภัยได้ รีเฟรชรายการไดรฟ์";
 "maintenance.changed_after.title" = "ไดรฟ์เปลี่ยนแปลงหลังดำเนินการ";
 "maintenance.error.create_log" = "ไม่สามารถสร้างบันทึกการดำเนินการได้";
+"maintenance.legacy.detail" = "การเชื่อมต่อขัดแย้งกัน ยังไม่มีการยืนยันข้อผิดพลาดใน NTFS";
+"maintenance.legacy.rec" = "ปิดไฟล์ที่เปิดอยู่แล้วนำดิสก์ออกอย่างปลอดภัยใน DiskPilot หากลบ DiskPilot ไปแล้ว ให้บันทึกงานและเริ่มการทำงานของ Mac ใหม่ จากนั้นรีเฟรชรายการไดรฟ์";
+"maintenance.legacy.title" = "การเชื่อมต่อของ DiskPilot ทำให้ใช้โวลุ่มนี้ไม่ได้";
 "maintenance.locked.detail" = "จำเป็นต้องป้อนรหัสผ่านหรือกุญแจกู้คืนก่อน";
 "maintenance.locked.rec" = "ปลดล็อกโวลุ่มในยูทิลิตี้ดิสก์ MountBridge ไม่เคยจัดเก็บรหัสผ่านของคุณ";
 "maintenance.locked.title" = "โวลุ่มถูกล็อกอยู่";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "ไฟล์ถูกลบ ไดรฟ์อ่านไม่ได้ หรือมีเสียงคลิกผิดปกติ?";
 "maintenance_ui.disclosure_data_loss_body" = "อย่าเขียนข้อมูลใหม่ลงบนไดรฟ์ที่มีปัญหาหรือสั่งซ่อมแซมก่อนสำรองไฟล์สำคัญ การกู้ไฟล์จะคัดลอกเฉพาะไฟล์ที่อ่านได้เท่านั้น ไม่สามารถกู้ไฟล์ที่ถูกลบหรือเซกเตอร์ที่เสียได้ หากฮาร์ดแวร์เสียหายทางกายภาพ ให้ติดต่อผู้เชี่ยวชาญด้านการกู้คืนข้อมูล การฟอร์แมตไม่ใช่การกู้คืน";
 "maintenance_ui.disk_busy" = "กำลังมีการดำเนินการอื่นบนไดรฟ์นี้ ไม่สามารถตรวจสอบได้ชั่วคราว";
+"maintenance_ui.drive_diagnostics" = "การวินิจฉัยไดรฟ์";
 "maintenance_ui.open_repair_log" = "เปิดรายงานการซ่อมแซม";
 "maintenance_ui.open_saved_files" = "เปิดไฟล์ที่บันทึกและรายงาน";
 "maintenance_ui.open_verify_log" = "เปิดรายงานการตรวจสอบ";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows เขียนข้อมูลลงไดรฟ์นี้ไม่เสร็จสมบูรณ์ MountBridge ได้รันรายการเจอร์นัล NTFS ที่ค้างอยู่ใหม่ (อัปเดตบล็อก: %lld) และตรวจสอบโวลุ่มแล้ว พร้อมบันทึกข้อมูลสำรองสำหรับย้อนกลับ";
 "ntfs.journal.progress" = "กำลังล้างเจอร์นัล NTFS… จะดำเนินการต่ออัตโนมัติ";
 "ntfs.journal.progress_detail" = "กำลังล้างเจอร์นัล NTFS… %@";
+"ntfs.legacy.conflict" = "DiskPilot ยังมีการเชื่อมต่อกับโวลุ่มนี้อยู่ ปิดไฟล์ที่เปิดอยู่แล้วนำดิสก์ออกอย่างปลอดภัยใน DiskPilot หากลบ DiskPilot ไปแล้ว ให้บันทึกงานและเริ่มการทำงานของ Mac ใหม่ จากนั้นรีเฟรชรายการไดรฟ์";
 "ntfs.mount.already_rw" = "โวลุ่ม NTFS นี้เมาท์แบบอ่านและเขียนอยู่แล้ว";
 "ntfs.mount.changed_before_mount" = "สถานะไดรฟ์เปลี่ยนแปลงก่อนการเมาท์ NTFS";
 "ntfs.mount.changed_during_check" = "ไดรฟ์เปลี่ยนแปลงระหว่างการตรวจสอบความปลอดภัย NTFS";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nไดรเวอร์ NTFS ยังทำงานอยู่ หยุดการเมาท์ซ้ำชั่วคราว";
 "ntfs.mount.invalid_target" = "NTFS: ไดรฟ์เปลี่ยนแปลงหรือไม่เข้าเงื่อนไขสำหรับสิทธิ์การเขียน";
 "ntfs.mount.no_token" = "ไม่สามารถยืนยันรหัสการเมาท์ NTFS ที่ปลอดภัยได้";
-"ntfs.legacy.conflict" = "DiskPilot ยังมีการเชื่อมต่อกับโวลุ่มนี้อยู่ ปิดไฟล์ที่เปิดอยู่แล้วนำดิสก์ออกอย่างปลอดภัยใน DiskPilot หากลบ DiskPilot ไปแล้ว ให้บันทึกงานและเริ่มการทำงานของ Mac ใหม่ จากนั้นรีเฟรชรายการไดรฟ์";
 "ntfs.mount.path_busy" = "เส้นทางการเมาท์ NTFS ถูกใช้งานอยู่แล้ว ไม่มีการเขียนทับข้อมูลใดๆ";
 "ntfs.mount.preflight_blocked" = "สิทธิ์การเขียน NTFS ถูกบล็อกโดยการตรวจสอบความปลอดภัย %@";
 "ntfs.mount.prepare_failed" = "ไม่สามารถเตรียมโฟลเดอร์สำหรับเมาท์ NTFS ได้";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "บริการเบื้องหลังจัดการการเมาท์ NTFS การกู้คืนเจอร์นัล และการฟอร์แมตดิสก์อย่างปลอดภัยโดยไม่ถามรหัสผ่านซ้ำ";
 "onboarding.step2.title" = "บริการเบื้องหลัง";
 "onboarding.step2.update_btn" = "อัปเดตบริการ NTFS…";
-"onboarding.step3.inst1" = "1. คลิก \"แสดงบริการ\" เพื่อเปิดตำแหน่ง MountBridge NTFS.app ใน Finder";
-"onboarding.step3.inst2" = "2. คลิก \"เปิดการเข้าถึงดิสก์แบบเต็ม\" เพื่อเปิดการตั้งค่าความเป็นส่วนตัวและความปลอดภัย";
-"onboarding.step3.inst3" = "3. ลากไอคอน MountBridge NTFS.app ลงในรายการและเปิดสวิตช์";
+"onboarding.step3.inst1" = "1. คลิก “คัดลอกเส้นทาง” (หรือ “แสดงบริการ”) เพื่อรับเส้นทางของ MountBridge NTFS.app";
+"onboarding.step3.inst2" = "2. คลิก “เปิดการเข้าถึงดิสก์แบบเต็ม” จากนั้นคลิก “+” ที่ด้านล่างของรายการ";
+"onboarding.step3.inst3" = "3. กด Shift+Cmd+G วางเส้นทาง เลือก MountBridge NTFS.app แล้วเปิดสวิตช์";
 "onboarding.step3.live_granted" = "ไดรเวอร์สำหรับเขียนข้อมูลลง NTFS พร้อมใช้งานแล้ว ระบบจะตรวจสอบสิทธิ์การเข้าถึงแยกกันสำหรับแต่ละโวลุ่ม";
 "onboarding.step3.live_not_running" = "เริ่มหรือติดตั้งบริการเบื้องหลังในขั้นตอนที่ 2 เพื่อยืนยันการเข้าถึงดิสก์แบบเต็ม";
 "onboarding.step3.live_service_ready" = "บริการเบื้องหลังกำลังทำงานอยู่ ให้สิทธิ์การเข้าถึงดิสก์แบบเต็มด้านล่างเพื่อให้ macOS อนุญาตการเข้าถึงไดรฟ์ภายนอกโดยตรง";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — ต้องการการตรวจสอบ";
 "ui.a11y.storage_usage" = "การใช้พื้นที่จัดเก็บ";
 "ui.a11y.storage_value" = "ว่าง %@ จาก %@, ใช้ไป %d%%";
+"ui.access.not_responding" = "ไม่ตอบสนอง";
 "ui.app.tagline" = "ไดรฟ์ภายนอกและ NTFS อย่างปลอดภัยสำหรับ macOS";
 "ui.badge.hardware_risk" = "ความเสี่ยงฮาร์ดแวร์";
 "ui.badge.needs_repair" = "ต้องซ่อมแซม";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "คัดลอกแล้ว";
 "ui.button.copy_diagnostics" = "คัดลอกข้อมูลวินิจฉัย";
 "ui.button.copy_log" = "คัดลอกบันทึก";
+"ui.button.copy_path" = "คัดลอกเส้นทาง";
 "ui.button.disable" = "ปิดใช้งาน";
 "ui.button.disk_utility" = "ยูทิลิตี้ดิสก์";
 "ui.button.dismiss" = "ปิด";
 "ui.button.done" = "เสร็จสิ้น";
+"ui.button.drive_diagnostics" = "การวินิจฉัยไดรฟ์…";
 "ui.button.eject" = "เอาไดรฟ์ออก";
 "ui.button.eject_all" = "เอาออกทั้งหมด";
 "ui.button.ejecting" = "กำลังเอาออก…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "กำลังเมาท์ \"%@\"…";
 "ui.msg.ntfs_installer_missing" = "ไม่พบตัวติดตั้งบริการ NTFS ติดตั้ง MountBridge ใหม่";
 "ui.msg.ntfs_setting_up" = "กำลังตั้งค่าบริการ NTFS ระบบ macOS อาจถามรหัสผ่านผู้ดูแลระบบ…";
+"ui.msg.ntfs_setup_cancelled" = "ยกเลิกการตั้งค่าบริการ NTFS แล้ว";
 "ui.msg.ntfs_write_enabled" = "\"%@\": เปิดใช้สิทธิ์เขียน NTFS แล้ว";
 "ui.msg.operation_in_progress" = "กรุณารอให้การดำเนินการปัจจุบันบนไดรฟ์นี้เสร็จสิ้น";
 "ui.msg.path_copied" = "คัดลอกพาธการเมาท์ไปยังคลิปบอร์ดแล้ว";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "ถอดสายได้อย่างปลอดภัย";
 "ui.notif.format_fail.title" = "การฟอร์แมตล้มเหลว";
 "ui.notif.format_ok.title" = "ฟอร์แมตไดรฟ์แล้ว";
-"ui.ntfs_sheet.fda_hint" = "เปิด การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → การเข้าถึงดิสก์แบบเต็ม ลาก MountBridge NTFS เข้าไปในรายการแล้วเปิดใช้งาน จากนั้นรีเฟรชรายการไดรฟ์ใน MountBridge แล้วเลือก “เปิดใช้การเขียน”";
+"ui.ntfs.auto_mode" = "เมาท์ NTFS อัตโนมัติ";
+"ui.ntfs.manual" = "ด้วยตนเอง";
+"ui.ntfs.no_response" = "macOS ไม่ได้รับการตอบกลับจากโวลุ่มนี้ พักการถ่ายโอนชั่วคราวและบันทึกเอกสารที่เปิดอยู่ลงใน Mac ของคุณ";
+"ui.ntfs.this_session" = "เฉพาะเซสชันนี้";
+"ui.ntfs.unmount" = "เลิกเมาท์โวลุ่ม";
+"ui.ntfs_sheet.fda_hint" = "เปิด การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → การเข้าถึงดิสก์แบบเต็ม คลิก “+” เลือก MountBridge NTFS.app (ใช้ Shift+Cmd+G หรือ คัดลอกเส้นทาง) แล้วเปิดสวิตช์ จากนั้นรีเฟรชรายการไดรฟ์และเลือก “เปิดใช้งานการเขียน”";
 "ui.ntfs_sheet.overview" = "สิทธิ์เขียนจะเปิดใช้งานอัตโนมัติเมื่อไดรฟ์ผ่านการตรวจความปลอดภัยและแสดง \"อ่านและเขียน\" ก่อนเปิดการเขียน MountBridge จะตรวจสอบสุขภาพโวลุ่มโดยไม่แก้ไขไฟล์ของคุณ";
 "ui.ntfs_sheet.safety" = "MountBridge ตรวจสอบความสมบูรณ์ของโวลุ่ม เจอร์นัล Windows ที่ค้างอยู่ และสถานะไฮเบอร์เนต เซสชัน Windows ที่ถูกขัดจังหวะจะถูกกู้คืนพร้อมรองรับการย้อนกลับ ส่วนไดรฟ์ที่ติดไฮเบอร์เนตหรือถูกทำเครื่องหมาย chkdsk จะยังคงเป็นแบบอ่านอย่างเดียว";
 "ui.ntfs_sheet.subtitle" = "การอ่าน เขียน และฟอร์แมตไดรฟ์ Windows NTFS อย่างปลอดภัย";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "รูปแบบที่ไม่รู้จัก";
 "volume.linux_driver_needed" = "Linux · ต้องใช้ไดรเวอร์";
 "volume.no_data_partitions" = "ไม่มีพาร์ติชันข้อมูล";
-"ui.ntfs.auto_mode" = "เมาท์ NTFS อัตโนมัติ";
-"ui.ntfs.this_session" = "เฉพาะเซสชันนี้";
-"ui.ntfs.manual" = "ด้วยตนเอง";
-"ui.ntfs.unmount" = "เลิกเมาท์โวลุ่ม";
-"maintenance.legacy.title" = "การเชื่อมต่อของ DiskPilot ทำให้ใช้โวลุ่มนี้ไม่ได้";
-"maintenance.legacy.detail" = "การเชื่อมต่อขัดแย้งกัน ยังไม่มีการยืนยันข้อผิดพลาดใน NTFS";
-"maintenance.legacy.rec" = "ปิดไฟล์ที่เปิดอยู่แล้วนำดิสก์ออกอย่างปลอดภัยใน DiskPilot หากลบ DiskPilot ไปแล้ว ให้บันทึกงานและเริ่มการทำงานของ Mac ใหม่ จากนั้นรีเฟรชรายการไดรฟ์";
-"ui.button.drive_diagnostics" = "การวินิจฉัยไดรฟ์…";
-"maintenance_ui.drive_diagnostics" = "การวินิจฉัยไดรฟ์";
-"ui.access.not_responding" = "ไม่ตอบสนอง";
-"ui.ntfs.no_response" = "macOS ไม่ได้รับการตอบกลับจากโวลุ่มนี้ พักการถ่ายโอนชั่วคราวและบันทึกเอกสารที่เปิดอยู่ลงใน Mac ของคุณ";

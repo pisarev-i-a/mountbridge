@@ -10,6 +10,21 @@
 
 #include "FSKitBlockIO.h"
 
+#ifdef MB_USE_MBCACHE
+#include "mbcache.h"
+#define MB_FD_PREAD(fd, buf, len, off)   mb_pread((fd), (buf), (len), (off))
+#define MB_FD_PWRITE(fd, buf, len, off)  mb_pwrite((fd), (buf), (len), (off))
+#define MB_FD_FULLFSYNC(fd)              mb_fcntl((fd), F_FULLFSYNC)
+#define MB_FD_FSYNC(fd)                  mb_fsync((fd))
+#define MB_FD_CLOSE(fd)                  mb_close((fd))
+#else
+#define MB_FD_PREAD(fd, buf, len, off)   pread((fd), (buf), (len), (off))
+#define MB_FD_PWRITE(fd, buf, len, off)  pwrite((fd), (buf), (len), (off))
+#define MB_FD_FULLFSYNC(fd)              fcntl((fd), F_FULLFSYNC, 0)
+#define MB_FD_FSYNC(fd)                  fsync((fd))
+#define MB_FD_CLOSE(fd)                  close((fd))
+#endif
+
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -419,7 +434,7 @@ static ssize_t fd_read_blocks(void *ctx, void *buf, size_t length, uint64_t offs
     }
     ssize_t r;
     do {
-        r = pread(fc->fd, buf, length, (off_t)offset);
+        r = MB_FD_PREAD(fc->fd, buf, length, (off_t)offset);
     } while (r < 0 && errno == EINTR);
     if (r < 0 && out_errno) {
         *out_errno = errno;
@@ -435,7 +450,7 @@ static ssize_t fd_write_blocks(void *ctx, const void *buf, size_t length, uint64
     }
     ssize_t w;
     do {
-        w = pwrite(fc->fd, buf, length, (off_t)offset);
+        w = MB_FD_PWRITE(fc->fd, buf, length, (off_t)offset);
     } while (w < 0 && errno == EINTR);
     if (w < 0 && out_errno) {
         *out_errno = errno;
@@ -451,18 +466,45 @@ static int fd_sync_device(void *ctx, int *out_errno) {
     }
     int r;
     do {
-        r = fcntl(fc->fd, F_FULLFSYNC, 0);
+        r = MB_FD_FULLFSYNC(fc->fd);
     } while (r < 0 && errno == EINTR);
     if (r == 0) {
         return 0;
+    }
+    int first_err = errno;
+    struct stat st;
+    if (fstat(fc->fd, &st) == 0 && !S_ISREG(st.st_mode)) {
+        do {
+            r = ioctl(fc->fd, DKIOCSYNCHRONIZECACHE);
+        } while (r < 0 && errno == EINTR);
+        if (r == 0) {
+            return 0;
+        }
+        int io_err = errno;
+        if (io_err == ENOTTY || io_err == ENOTSUP || io_err == EINVAL || io_err == EOPNOTSUPP) {
+            /* Raw/block device does not expose DKIOCSYNCHRONIZECACHE; try fsync only on block nodes. */
+            if (S_ISBLK(st.st_mode)) {
+                do {
+                    r = MB_FD_FSYNC(fc->fd);
+                } while (r < 0 && errno == EINTR);
+                if (r == 0 || errno == EINVAL || errno == ENOTSUP || errno == EOPNOTSUPP) {
+                    return 0;
+                }
+                if (out_errno) *out_errno = errno;
+                return -1;
+            }
+            return 0;
+        }
+        if (out_errno) *out_errno = io_err;
+        return -1;
     }
     do {
-        r = fsync(fc->fd);
+        r = MB_FD_FSYNC(fc->fd);
     } while (r < 0 && errno == EINTR);
     if (r == 0) {
         return 0;
     }
-    if (out_errno) *out_errno = errno;
+    if (out_errno) *out_errno = errno ? errno : first_err;
     return -1;
 }
 
@@ -472,7 +514,7 @@ static void fd_close_ctx(void *ctx) {
         return;
     }
     if (fc->take_ownership && fc->fd >= 0) {
-        close(fc->fd);
+        MB_FD_CLOSE(fc->fd);
     }
     free(fc);
 }

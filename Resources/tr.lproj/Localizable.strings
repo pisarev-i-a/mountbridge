@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Turkish Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Evrensel)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Yerleşik NTFS biçimlendirme bileşenleri bulunamadı. MountBridge'u yeniden yükleyin.";
 "format.error.scheme_unsupported" = "%@ bölüntü şeması, seçilen biçim veya disk boyutu için desteklenmiyor.";
 "format.error.unmount_failed" = "Biçimlendirmeden önce \"%@\" biriminin bağlantısı güvenle kesilemedi: %@";
+"format.helper.auth_invalid" = "Yönetici yetkilendirmesinin süresi doldu veya seçili diskle eşleşmedi. Lütfen tekrar deneyin.";
 "format.helper.devid_required" = "Bir sürücüyü NTFS olarak biçimlendirmek için yönetici yetkisi gerekir.";
 "format.helper.invalid_args" = "Geçersiz NTFS biçimlendirme parametreleri.";
 "format.helper.mkntfs_missing" = "NTFS servisindeki NTFS biçimlendirme bileşeni eksik veya hasarlı. NTFS servisini yeniden yükleyin.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "“%@” biriminin bağlantısı NTFS servisi aracılığıyla güvenle kesiliyor…";
 "format.result.cancelled" = "Biçimlendirme iptal edildi. Diskte değişiklik yapılmadı.";
 "format.result.failed" = "Biçimlendirme başarısız oldu: %@";
-"format.result.fda_required" = "macOS, NTFS biçimlendirme için doğrudan disk erişimini reddetti. Sistem Ayarları → Gizlilik ve Güvenlik → Tam Disk Erişimi bölümünde MountBridge (veya MountBridge NTFS servisi) için Tam Disk Erişimi'ni etkinleştirin, ardından yeniden deneyin.";
+"format.result.fda_required" = "macOS, NTFS biçimlendirmesi için doğrudan disk erişimini reddetti. Sistem Ayarları → Gizlilik ve Güvenlik → Tam Disk Erişimi altında MountBridge NTFS hizmetini kurun ve MountBridge NTFS (veya MountBridge) için erişimi etkinleştirip tekrar deneyin.";
+"format.result.fda_required_service" = "macOS, biçimlendirme için MountBridge NTFS hizmetinin diske erişimini reddetti. Sistem Ayarları → Gizlilik ve Güvenlik → Tam Disk Erişimi’ni açın, “+” düğmesine tıklayın, Shift+Cmd+G veya Yolu Kopyala ile MountBridge NTFS.app’i seçip etkinleştirin ve tekrar deneyin.";
 "format.result.native_ok" = "\"%@\" (%@) diski %@ (%@) olarak biçimlendirildi.";
 "format.result.ntfs_ok" = "\"%@\" (%@) diski NTFS (%@) olarak biçimlendirildi ve güvenlik doğrulamasından geçti.";
 "format.result.unconfirmed_part" = "NTFS biçimlendirme yeni bölüntü doğrulanmadan tamamlandı. Günlüğü ve disk listesini kontrol edin.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Güvenli durum doğrulanmadı. Disk listesini yenileyin.";
 "maintenance.changed_after.title" = "İşlemden sonra disk değişti";
 "maintenance.error.create_log" = "İşlem günlüğü oluşturulamadı.";
+"maintenance.legacy.detail" = "Bağlantılar çakışıyor. Doğrulanmış bir NTFS hatası yok.";
+"maintenance.legacy.rec" = "Açık dosyaları kapatın ve diski DiskPilot üzerinden güvenle çıkarın. DiskPilot’u kaldırdıysanız çalışmanızı kaydedip Mac’inizi yeniden başlatın. Ardından sürücü listesini yenileyin.";
+"maintenance.legacy.title" = "DiskPilot bağlantısı bu birimin kullanımını engelliyor";
 "maintenance.locked.detail" = "Önce parola veya kurtarma anahtarı gerekiyor.";
 "maintenance.locked.rec" = "Birimin kilidini Disk İzlencesi'nde açın. MountBridge parolanızı asla saklamaz.";
 "maintenance.locked.title" = "Birim kilitli";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Silinen dosyalar, okunmayan disk veya tıklama sesleri mi var?";
 "maintenance_ui.disclosure_data_loss_body" = "Önemli dosyaları yedeklemeden etkilenen diske yeni veri yazmayın ve onarım çalıştırmayın. Dosya kurtarma yalnızca okunabilir dosyaları kopyalar; silinmiş dosyaları veya bozuk kesimleri kurtaramaz. Fiziksel donanım arızası için bir veri kurtarma uzmanına başvurun. Biçimlendirme kurtarma değildir.";
 "maintenance_ui.disk_busy" = "Bu diskte şu anda başka bir işlem çalışıyor; denetimler geçici olarak kullanılamıyor.";
+"maintenance_ui.drive_diagnostics" = "Disk Tanılama";
 "maintenance_ui.open_repair_log" = "Onarım Raporunu Aç";
 "maintenance_ui.open_saved_files" = "Kaydedilen Dosyaları ve Raporu Aç";
 "maintenance_ui.open_verify_log" = "Doğrulama Raporunu Aç";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows bu diske yazma işlemini düzgün tamamlamadı. MountBridge bekleyen NTFS günlük girişlerini yeniden yürüttü (güncellenen blok sayısı: %lld) ve birimi doğruladı. Bir geri alma kurtarma yedeği kaydedildi.";
 "ntfs.journal.progress" = "NTFS günlüğü temizleniyor… Otomatik olarak devam edilecek.";
 "ntfs.journal.progress_detail" = "NTFS günlüğü temizleniyor… %@";
+"ntfs.legacy.conflict" = "DiskPilot ile bu birim arasında hâlâ bir bağlantı var. Açık dosyaları kapatın ve diski DiskPilot üzerinden güvenle çıkarın. DiskPilot’u kaldırdıysanız çalışmanızı kaydedip Mac’inizi yeniden başlatın. Ardından sürücü listesini yenileyin.";
 "ntfs.mount.already_rw" = "Bu NTFS birimi okuma ve yazma için zaten bağlı.";
 "ntfs.mount.changed_before_mount" = "NTFS bağlanmadan önce disk durumu değişti.";
 "ntfs.mount.changed_during_check" = "NTFS güvenlik denetimi sırasında disk değişti.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nNTFS sürücüsü hâlâ çalışıyor; yeniden bağlama duraklatıldı.";
 "ntfs.mount.invalid_target" = "NTFS: disk değişti veya yazma erişimine uygun değil.";
 "ntfs.mount.no_token" = "Güvenli NTFS bağlama kimliği doğrulanamadı.";
-"ntfs.legacy.conflict" = "DiskPilot ile bu birim arasında hâlâ bir bağlantı var. Açık dosyaları kapatın ve diski DiskPilot üzerinden güvenle çıkarın. DiskPilot’u kaldırdıysanız çalışmanızı kaydedip Mac’inizi yeniden başlatın. Ardından sürücü listesini yenileyin.";
 "ntfs.mount.path_busy" = "NTFS bağlama yolu zaten kullanımda; hiçbir şeyin üzerine yazılmadı.";
 "ntfs.mount.preflight_blocked" = "NTFS yazma erişimi güvenlik denetimi tarafından engellendi. %@";
 "ntfs.mount.prepare_failed" = "NTFS bağlama klasörü hazırlanamadı.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "Arka plan servisi, tekrarlayan parola istemleri olmadan NTFS bağlama, günlük kurtarma ve disk biçimlendirme işlemlerini güvenle yürütür.";
 "onboarding.step2.title" = "Arka Plan Servisi";
 "onboarding.step2.update_btn" = "NTFS Servisini Güncelle…";
-"onboarding.step3.inst1" = "1. Finder'da MountBridge NTFS.app dosyasını bulmak için \"Servisi Göster\"e tıklayın.";
-"onboarding.step3.inst2" = "2. Gizlilik ve Güvenlik ayarlarını açmak için “Tam Disk Erişimi'ni Aç” düğmesine tıklayın.";
-"onboarding.step3.inst3" = "3. MountBridge NTFS.app simgesini listeye sürükleyin ve anahtarını açın.";
+"onboarding.step3.inst1" = "1. MountBridge NTFS.app yolunu almak için “Yolu Kopyala” (veya “Hizmeti Göster”) düğmesine tıklayın.";
+"onboarding.step3.inst2" = "2. “Tam Disk Erişimini Aç” düğmesine tıklayın, ardından listenin altındaki “+” düğmesine tıklayın.";
+"onboarding.step3.inst3" = "3. Shift+Cmd+G tuşlarına basın, yolu yapıştırın, MountBridge NTFS.app’i seçin ve anahtarını açın.";
 "onboarding.step3.live_granted" = "NTFS yazma sürücüsü hazır. Erişim her birim için ayrı ayrı denetlenir.";
 "onboarding.step3.live_not_running" = "Tam Disk Erişimi'ni doğrulamak için 2. adımda Arka Plan Servisi'ni başlatın veya yükleyin.";
 "onboarding.step3.live_service_ready" = "Arka plan servisi etkin. macOS'in harici disklere doğrudan erişime izin vermesi için aşağıdan Tam Disk Erişimi izni verin.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Dikkat gerekiyor";
 "ui.a11y.storage_usage" = "Depolama kullanımı";
 "ui.a11y.storage_value" = "%@ boş (toplam %@), %%%d kullanıldı";
+"ui.access.not_responding" = "Yanıt yok";
 "ui.app.tagline" = "macOS için Harici Diskler ve Güvenli NTFS";
 "ui.badge.hardware_risk" = "Donanım Riski";
 "ui.badge.needs_repair" = "Onarım Gerekli";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Kopyalandı";
 "ui.button.copy_diagnostics" = "Tanıyı Kopyala";
 "ui.button.copy_log" = "Günlüğü Kopyala";
+"ui.button.copy_path" = "Yolu Kopyala";
 "ui.button.disable" = "Devre Dışı Bırak";
 "ui.button.disk_utility" = "Disk İzlencesi";
 "ui.button.dismiss" = "Kapat";
 "ui.button.done" = "Bitti";
+"ui.button.drive_diagnostics" = "Disk Tanılama…";
 "ui.button.eject" = "Diski Çıkar";
 "ui.button.eject_all" = "Tümünü Çıkar";
 "ui.button.ejecting" = "Çıkarılıyor…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "\"%@\" bağlanıyor…";
 "ui.msg.ntfs_installer_missing" = "NTFS servisi yükleyicisi bulunamadı. MountBridge'u yeniden yükleyin.";
 "ui.msg.ntfs_setting_up" = "NTFS servisi kuruluyor. macOS yönetici parolanızı isteyebilir…";
+"ui.msg.ntfs_setup_cancelled" = "NTFS hizmeti kurulumu iptal edildi.";
 "ui.msg.ntfs_write_enabled" = "\"%@\": NTFS yazma erişimi etkinleştirildi.";
 "ui.msg.operation_in_progress" = "Bu diskteki mevcut işlemin bitmesini bekleyin.";
 "ui.msg.path_copied" = "Bağlama yolu panoya kopyalandı.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Güvenle Çıkarılabilir";
 "ui.notif.format_fail.title" = "Biçimlendirme Başarısız";
 "ui.notif.format_ok.title" = "Disk Biçimlendirildi";
-"ui.ntfs_sheet.fda_hint" = "Sistem Ayarları → Gizlilik ve Güvenlik → Tam Disk Erişimi yolunu açın, MountBridge NTFS'yi listeye sürükleyin ve etkinleştirin. Ardından MountBridge’de sürücü listesini yenileyin ve “Yazmayı Etkinleştir” seçeneğini belirleyin.";
+"ui.ntfs.auto_mode" = "NTFS birimlerini otomatik bağla";
+"ui.ntfs.manual" = "Elle";
+"ui.ntfs.no_response" = "macOS bu birimden yanıt alamadı. Aktarımları duraklatın ve açık belgeleri Mac’inize kaydedin.";
+"ui.ntfs.this_session" = "Yalnızca bu oturumda";
+"ui.ntfs.unmount" = "Birimin bağlantısını kes";
+"ui.ntfs_sheet.fda_hint" = "Sistem Ayarları → Gizlilik ve Güvenlik → Tam Disk Erişimi’ni açın, “+” düğmesine tıklayın, Shift+Cmd+G veya Yolu Kopyala ile MountBridge NTFS.app’i seçip etkinleştirin. Ardından listeyi yenileyip “Yazmayı Etkinleştir”i seçin.";
 "ui.ntfs_sheet.overview" = "Bir disk güvenlik denetimlerinden geçip \"Okuma ve Yazma\" gösterdiğinde yazma erişimi otomatik olarak etkinleştirilir. Yazmayı açmadan önce MountBridge dosyalarınızı değiştirmeden birim sağlığını doğrular.";
 "ui.ntfs_sheet.safety" = "MountBridge birim temizliğini, bekleyen Windows günlüklerini ve hazırda bekletme durumunu denetler. Kesintiye uğramış Windows oturumları geri alma desteğiyle kurtarılır; hazırda bekletilmiş veya chkdsk işaretli diskler salt okunur kalır.";
 "ui.ntfs_sheet.subtitle" = "Windows NTFS diskleri için güvenli okuma, yazma ve biçimlendirme";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Tanınmayan biçim";
 "volume.linux_driver_needed" = "Linux · sürücü gerekiyor";
 "volume.no_data_partitions" = "Veri bölümü yok";
-"ui.ntfs.auto_mode" = "NTFS birimlerini otomatik bağla";
-"ui.ntfs.this_session" = "Yalnızca bu oturumda";
-"ui.ntfs.manual" = "Elle";
-"ui.ntfs.unmount" = "Birimin bağlantısını kes";
-"maintenance.legacy.title" = "DiskPilot bağlantısı bu birimin kullanımını engelliyor";
-"maintenance.legacy.detail" = "Bağlantılar çakışıyor. Doğrulanmış bir NTFS hatası yok.";
-"maintenance.legacy.rec" = "Açık dosyaları kapatın ve diski DiskPilot üzerinden güvenle çıkarın. DiskPilot’u kaldırdıysanız çalışmanızı kaydedip Mac’inizi yeniden başlatın. Ardından sürücü listesini yenileyin.";
-"ui.button.drive_diagnostics" = "Disk Tanılama…";
-"maintenance_ui.drive_diagnostics" = "Disk Tanılama";
-"ui.access.not_responding" = "Yanıt yok";
-"ui.ntfs.no_response" = "macOS bu birimden yanıt alamadı. Aktarımları duraklatın ve açık belgeleri Mac’inize kaydedin.";

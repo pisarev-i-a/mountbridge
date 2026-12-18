@@ -180,10 +180,14 @@ extension Model {
             report(diskPilotConflictMessage, error: true)
             return
         }
+        if let advice = current.connectionAdvice ?? volume.connectionAdvice {
+            report(advice, error: true)
+            return
+        }
         let picker = NSOpenPanel()
         picker.title = L("maintenance_ui.rescue_pick_files_title", "Select the most important readable files")
         picker.prompt = L("maintenance_ui.rescue_pick_files_prompt", "Select Files")
-        picker.directoryURL = URL(fileURLWithPath: current.mount)
+        picker.directoryURL = URL(fileURLWithPath: current.mount, isDirectory: true)
         picker.canChooseDirectories = true
         picker.canChooseFiles = true
         picker.allowsMultipleSelection = true
@@ -703,7 +707,7 @@ struct MaintenanceView: View {
                                 } label: {
                                     Label(L("maintenance_ui.action_rescue", "Save Readable Files…"), systemImage: "doc.on.doc")
                                 }
-                                .disabled(!available)
+                                .disabled(!available || current?.hasConnectionIssue == true)
                                 Text(L("maintenance_ui.action_rescue_desc", "Copy important files safely to your Mac or another physical drive. Creates a new folder and logs any unreadable items."))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)

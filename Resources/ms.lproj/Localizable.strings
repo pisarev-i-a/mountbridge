@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Malay Localization (Bahasa Melayu) */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (Universal)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "Komponen pemformatan NTFS terbina dalam tidak ditemui. Pasang semula MountBridge.";
 "format.error.scheme_unsupported" = "Skim sekatan %@ tidak disokong untuk format atau saiz pemacu yang dipilih.";
 "format.error.unmount_failed" = "Tidak dapat menyahlekap \"%@\" dengan selamat sebelum memformat: %@";
+"format.helper.auth_invalid" = "Keizinan pentadbir telah tamat tempoh atau tidak sepadan dengan pemacu yang dipilih. Sila cuba lagi.";
 "format.helper.devid_required" = "Keizinan pentadbir diperlukan untuk memformat pemacu sebagai NTFS.";
 "format.helper.invalid_args" = "Parameter pemformatan NTFS tidak sah.";
 "format.helper.mkntfs_missing" = "Komponen pemformatan NTFS hilang atau rosak dalam perkhidmatan NTFS. Pasang semula perkhidmatan NTFS.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "Menyahlekap \"%@\" dengan selamat melalui perkhidmatan NTFS…";
 "format.result.cancelled" = "Pemformatan dibatalkan. Pemacu tidak diubah suai.";
 "format.result.failed" = "Pemformatan gagal: %@";
-"format.result.fda_required" = "macOS menafikan akses cakera terus untuk pemformatan NTFS. Dayakan Akses Cakera Penuh untuk MountBridge (atau perkhidmatan MountBridge NTFS) dalam Seting Sistem → Privasi & Keselamatan → Akses Cakera Penuh, kemudian cuba lagi.";
+"format.result.fda_required" = "macOS menafikan akses cakera terus untuk pemformatan NTFS. Sediakan perkhidmatan MountBridge NTFS dan dayakan Akses Cakera Penuh untuk MountBridge NTFS (atau MountBridge) dalam Seting Sistem → Privasi & Keselamatan → Akses Cakera Penuh, kemudian cuba lagi.";
+"format.result.fda_required_service" = "macOS menafikan akses perkhidmatan MountBridge NTFS ke pemacu untuk pemformatan. Buka Seting Sistem → Privasi & Keselamatan → Akses Cakera Penuh, klik “+”, pilih MountBridge NTFS.app (guna Shift+Cmd+G atau Salin Laluan), dayakannya dan cuba lagi.";
 "format.result.native_ok" = "Pemacu \"%@\" (%@) telah diformat sebagai %@ (%@).";
 "format.result.ntfs_ok" = "Pemacu \"%@\" (%@) telah diformat sebagai NTFS (%@) dan lulus pengesahan keselamatan.";
 "format.result.unconfirmed_part" = "Pemformatan NTFS selesai tanpa mengesahkan sekatan baharu. Semak log dan senarai pemacu.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "Keadaan selamat belum disahkan. Segar semula senarai pemacu.";
 "maintenance.changed_after.title" = "Pemacu berubah selepas operasi";
 "maintenance.error.create_log" = "Tidak dapat mencipta log operasi.";
+"maintenance.legacy.detail" = "Terdapat konflik sambungan. Tiada ralat NTFS yang disahkan.";
+"maintenance.legacy.rec" = "Tutup fail yang terbuka dan keluarkan cakera dengan selamat melalui DiskPilot. Jika DiskPilot telah dialih keluar, simpan kerja anda dan mulakan semula Mac. Kemudian segarkan semula senarai pemacu.";
+"maintenance.legacy.title" = "Sambungan DiskPilot menyekat volum ini";
 "maintenance.locked.detail" = "Kata laluan atau kunci pemulihan diperlukan terlebih dahulu.";
 "maintenance.locked.rec" = "Buka kunci volum dalam Utiliti Cakera. MountBridge tidak pernah menyimpan kata laluan anda.";
 "maintenance.locked.title" = "Volum dikunci";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "Fail dipadam, pemacu tidak boleh dibaca atau berbunyi klik?";
 "maintenance_ui.disclosure_data_loss_body" = "Jangan tulis data baharu ke pemacu terjejas atau jalankan pembaikan sebelum menyandarkan fail penting. Penyelamatan fail hanya menyalin fail boleh dibaca; ia tidak dapat memulihkan fail dipadam atau sektor rosak. Untuk kerosakan perkakasan fizikal, hubungi pakar pemulihan data. Pemformatan bukan pemulihan.";
 "maintenance_ui.disk_busy" = "Operasi lain sedang berjalan pada pemacu ini; semakan tidak tersedia buat sementara.";
+"maintenance_ui.drive_diagnostics" = "Diagnostik pemacu";
 "maintenance_ui.open_repair_log" = "Buka Laporan Pembaikan";
 "maintenance_ui.open_saved_files" = "Buka Fail Disimpan & Laporan";
 "maintenance_ui.open_verify_log" = "Buka Laporan Pengesahan";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "Windows tidak melengkapkan penulisan ke pemacu ini dengan bersih. MountBridge telah memainkan semula entri jurnal NTFS tertunda (blok dikemas kini: %lld) dan mengesahkan volum. Sandaran pemulihan undur balik telah disimpan.";
 "ntfs.journal.progress" = "Mengosongkan jurnal NTFS… Meneruskan secara automatik.";
 "ntfs.journal.progress_detail" = "Mengosongkan jurnal NTFS… %@";
+"ntfs.legacy.conflict" = "DiskPilot masih mempunyai sambungan ke volum ini. Tutup fail yang terbuka dan keluarkan cakera dengan selamat melalui DiskPilot. Jika DiskPilot telah dialih keluar, simpan kerja anda dan mulakan semula Mac. Kemudian segarkan semula senarai pemacu.";
 "ntfs.mount.already_rw" = "Volum NTFS ini sudah dilekapkan untuk baca dan tulis.";
 "ntfs.mount.changed_before_mount" = "Keadaan pemacu berubah sebelum melekapkan NTFS.";
 "ntfs.mount.changed_during_check" = "Pemacu berubah semasa semakan keselamatan NTFS.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nPemacu perisian NTFS masih berjalan; pelekapan semula dijeda.";
 "ntfs.mount.invalid_target" = "NTFS: pemacu berubah atau tidak layak untuk akses tulis.";
 "ntfs.mount.no_token" = "Tidak dapat mengesahkan pengecam lekapan NTFS yang selamat.";
-"ntfs.legacy.conflict" = "DiskPilot masih mempunyai sambungan ke volum ini. Tutup fail yang terbuka dan keluarkan cakera dengan selamat melalui DiskPilot. Jika DiskPilot telah dialih keluar, simpan kerja anda dan mulakan semula Mac. Kemudian segarkan semula senarai pemacu.";
 "ntfs.mount.path_busy" = "Laluan pelekapan NTFS sudah digunakan; tiada apa-apa ditulis ganti.";
 "ntfs.mount.preflight_blocked" = "Akses tulis NTFS disekat oleh semakan keselamatan. %@";
 "ntfs.mount.prepare_failed" = "Tidak dapat menyediakan folder lekapan NTFS.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "Perkhidmatan latar belakang mengendalikan pelekapan NTFS, pemulihan jurnal dan pemformatan cakera dengan selamat tanpa gesaan kata laluan berulang.";
 "onboarding.step2.title" = "Perkhidmatan Latar Belakang";
 "onboarding.step2.update_btn" = "Kemas Kini Perkhidmatan NTFS…";
-"onboarding.step3.inst1" = "1. Klik \"Dedahkan Perkhidmatan\" untuk mencari MountBridge NTFS.app dalam Finder.";
-"onboarding.step3.inst2" = "2. Klik \"Buka Akses Cakera Penuh\" untuk membuka seting Privasi & Keselamatan.";
-"onboarding.step3.inst3" = "3. Seret ikon MountBridge NTFS.app ke dalam senarai dan dayakan suisnya.";
+"onboarding.step3.inst1" = "1. Klik “Salin Laluan” (atau “Dedahkan Perkhidmatan”) untuk mendapatkan laluan MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. Klik “Buka Akses Cakera Penuh”, kemudian klik “+” di bahagian bawah senarai.";
+"onboarding.step3.inst3" = "3. Tekan Shift+Cmd+G, tampal laluan, pilih MountBridge NTFS.app dan hidupkan suisnya.";
 "onboarding.step3.live_granted" = "Pemacu perisian untuk menulis pada NTFS sudah sedia. Akses diperiksa secara berasingan bagi setiap volum.";
 "onboarding.step3.live_not_running" = "Mulakan atau pasang Perkhidmatan Latar Belakang pada Langkah 2 untuk mengesahkan Akses Cakera Penuh.";
 "onboarding.step3.live_service_ready" = "Perkhidmatan latar belakang aktif. Berikan Akses Cakera Penuh di bawah supaya macOS membenarkan akses terus ke pemacu luaran.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — Perhatian diperlukan";
 "ui.a11y.storage_usage" = "Penggunaan storan";
 "ui.a11y.storage_value" = "%@ kosong daripada %@, %d%% digunakan";
+"ui.access.not_responding" = "Tiada respons";
 "ui.app.tagline" = "Pemacu Luaran & NTFS Selamat untuk macOS";
 "ui.badge.hardware_risk" = "Risiko Perkakasan";
 "ui.badge.needs_repair" = "Perlu Dibaiki";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "Disalin";
 "ui.button.copy_diagnostics" = "Salin Diagnostik";
 "ui.button.copy_log" = "Salin Log";
+"ui.button.copy_path" = "Salin Laluan";
 "ui.button.disable" = "Nyahdayakan";
 "ui.button.disk_utility" = "Utiliti Cakera";
 "ui.button.dismiss" = "Tutup";
 "ui.button.done" = "Selesai";
+"ui.button.drive_diagnostics" = "Diagnostik pemacu…";
 "ui.button.eject" = "Keluarkan Pemacu";
 "ui.button.eject_all" = "Keluarkan Semua";
 "ui.button.ejecting" = "Mengeluarkan…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "Melekapkan \"%@\"…";
 "ui.msg.ntfs_installer_missing" = "Pemasang perkhidmatan NTFS tidak ditemui. Pasang semula MountBridge.";
 "ui.msg.ntfs_setting_up" = "Menyediakan perkhidmatan NTFS. macOS mungkin meminta kata laluan pentadbir anda…";
+"ui.msg.ntfs_setup_cancelled" = "Persediaan perkhidmatan NTFS dibatalkan.";
 "ui.msg.ntfs_write_enabled" = "\"%@\": akses tulis NTFS didayakan.";
 "ui.msg.operation_in_progress" = "Tunggu operasi semasa pada pemacu ini selesai.";
 "ui.msg.path_copied" = "Laluan lekap disalin ke papan keratan.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "Selamat untuk Dicabut";
 "ui.notif.format_fail.title" = "Pemformatan Gagal";
 "ui.notif.format_ok.title" = "Pemacu Diformat";
-"ui.ntfs_sheet.fda_hint" = "Buka Seting Sistem → Privasi & Keselamatan → Akses Cakera Penuh, seret MountBridge NTFS ke dalam senarai dan dayakannya. Kemudian segarkan semula senarai pemacu dalam MountBridge dan pilih “Dayakan Tulis”.";
+"ui.ntfs.auto_mode" = "Pelekapan NTFS automatik";
+"ui.ntfs.manual" = "Manual";
+"ui.ntfs.no_response" = "macOS tidak menerima respons daripada volum ini. Jeda pemindahan dan simpan dokumen yang terbuka pada Mac anda.";
+"ui.ntfs.this_session" = "Sesi ini sahaja";
+"ui.ntfs.unmount" = "Nyahlekapkan volum";
+"ui.ntfs_sheet.fda_hint" = "Buka Seting Sistem → Privasi & Keselamatan → Akses Cakera Penuh, klik “+”, pilih MountBridge NTFS.app (guna Shift+Cmd+G atau Salin Laluan) dan hidupkannya. Kemudian segar semula senarai dan pilih “Dayakan Tulis”.";
 "ui.ntfs_sheet.overview" = "Akses tulis didayakan secara automatik sebaik pemacu lulus semakan keselamatan dan memaparkan \"Baca & Tulis\". Sebelum mendayakan penulisan, MountBridge mengesahkan kesihatan volum tanpa mengubah suai fail anda.";
 "ui.ntfs_sheet.safety" = "MountBridge menyemak kebersihan volum, jurnal Windows tertangguh dan keadaan hibernasi. Sesi Windows yang terganggu dipulihkan dengan sokongan gulung balik, manakala pemacu yang dihibernasi atau ditandakan chkdsk kekal baca sahaja.";
 "ui.ntfs_sheet.subtitle" = "Bacaan, penulisan dan pemformatan selamat bagi pemacu Windows NTFS";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "Format tidak dikenali";
 "volume.linux_driver_needed" = "Linux · pemacu diperlukan";
 "volume.no_data_partitions" = "Tiada petak data";
-"ui.ntfs.auto_mode" = "Pelekapan NTFS automatik";
-"ui.ntfs.this_session" = "Sesi ini sahaja";
-"ui.ntfs.manual" = "Manual";
-"ui.ntfs.unmount" = "Nyahlekapkan volum";
-"maintenance.legacy.title" = "Sambungan DiskPilot menyekat volum ini";
-"maintenance.legacy.detail" = "Terdapat konflik sambungan. Tiada ralat NTFS yang disahkan.";
-"maintenance.legacy.rec" = "Tutup fail yang terbuka dan keluarkan cakera dengan selamat melalui DiskPilot. Jika DiskPilot telah dialih keluar, simpan kerja anda dan mulakan semula Mac. Kemudian segarkan semula senarai pemacu.";
-"ui.button.drive_diagnostics" = "Diagnostik pemacu…";
-"maintenance_ui.drive_diagnostics" = "Diagnostik pemacu";
-"ui.access.not_responding" = "Tiada respons";
-"ui.ntfs.no_response" = "macOS tidak menerima respons daripada volum ini. Jeda pemindahan dan simpan dokumen yang terbuka pada Mac anda.";

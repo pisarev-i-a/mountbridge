@@ -88,7 +88,7 @@ static char **env_pairs;
 static int env_count;
 static const char *device, *mountpoint;
 static char preflight[PATH_MAX], self_path[PROC_PIDPATHINFO_MAXSIZE];
-static char own_nfs[PATH_MAX];
+static char own_nfs[PATH_MAX], own_nfs_real[PATH_MAX];
 static char own_go_nfsv4[PATH_MAX], own_go_nfsv4_real[PATH_MAX];
 static char sys_go_nfsv4_real[PATH_MAX];
 static char run_dir[PATH_MAX];
@@ -404,9 +404,18 @@ static int read_bsdinfo(pid_t pid, struct proc_bsdinfo *info) {
     return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, info, (int)sizeof *info) == (int)sizeof *info;
 }
 
-static int is_trusted_server_path(const char *path) {
+static int is_own_nfs_path(const char *path) {
     if (!path || !*path) return 0;
     if (own_nfs[0] && !strcmp(path, own_nfs)) return 1;
+    if (own_nfs_real[0] && !strcmp(path, own_nfs_real)) return 1;
+    char resolved[PATH_MAX];
+    if (own_nfs_real[0] && realpath(path, resolved) && !strcmp(resolved, own_nfs_real)) return 1;
+    return 0;
+}
+
+static int is_trusted_server_path(const char *path) {
+    if (!path || !*path) return 0;
+    if (is_own_nfs_path(path)) return 1;
     if (own_go_nfsv4[0] && !strcmp(path, own_go_nfsv4)) return 1;
     if (own_go_nfsv4_real[0] && !strcmp(path, own_go_nfsv4_real)) return 1;
     if (!strcmp(path, SYSTEM_GO_NFSV4)) return 1;
@@ -1586,6 +1595,7 @@ int main(int argc, char **argv) {
     snprintf(own_nfs, sizeof own_nfs, "%s", own_go_nfsv4);
     slash = strrchr(own_nfs, '/');
     if (slash) strcpy(slash + 1, "mb-nfs"); // shorter than go-nfsv4
+    if (!realpath(own_nfs, own_nfs_real)) own_nfs_real[0] = 0;
     if (!realpath(own_go_nfsv4, own_go_nfsv4_real)) own_go_nfsv4_real[0] = 0;
     if (!realpath(SYSTEM_GO_NFSV4, sys_go_nfsv4_real)) sys_go_nfsv4_real[0] = 0;
 
@@ -1691,6 +1701,8 @@ int main(int argc, char **argv) {
         struct proc_id server = {0, 0, 0};
         int port = 0;
         double stop_at = 0, established_at = 0, unmounted_at = 0, last_unmount_check = 0, last_sweep = now();
+        double last_stop_unmount = 0;
+        int stop_deferred_logged = 0;
         const char *death = NULL;
         for (;;) {
             struct kevent ev[4];
@@ -1700,17 +1712,32 @@ int main(int argc, char **argv) {
             reap_strays();
             if (stop_signal && !stopping) {
                 // The local server owns the live NTFS descriptor. Never
-                // terminate it underneath an active or busy NFS client.
-                if (!strcmp(driver_argv[0], own_nfs) && mount_state(mountpoint) == 1) {
-                    stop_signal = 0;
-                    if (!ordinary_unmount(mountpoint))
-                        say("stop deferred: local mount still in use");
-                    continue;
+                // terminate it underneath an active or busy NFS client or mid-flush.
+                if (is_own_nfs_path(driver_argv[0])) {
+                    int st = mount_state(mountpoint);
+                    if (st == 1) {
+                        double tnow = now();
+                        if (last_stop_unmount == 0 || tnow - last_stop_unmount >= 2.0) {
+                            last_stop_unmount = tnow;
+                            if (!ordinary_unmount(mountpoint) && !stop_deferred_logged) {
+                                stop_deferred_logged = 1;
+                                say("stop deferred: local mount still in use; will retry ordinary unmount");
+                            }
+                        }
+                    } else if (!established) {
+                        stopping = 1;
+                        stop_at = now();
+                        say("stop request (signal %d): stopping local server before mount", (int)stop_signal);
+                        signal_driver(driver, stop_signal);
+                    }
+                    // When established and already unmounted (st != 1), keep stop_signal latched
+                    // and fall through to the post-unmount drain wait so mb-nfs flushes cleanly.
+                } else {
+                    stopping = 1;
+                    stop_at = now();
+                    say("stop request (signal %d): passed to the driver", (int)stop_signal);
+                    signal_driver(driver, stop_signal);
                 }
-                stopping = 1;
-                stop_at = now();
-                say("stop request (signal %d): passed to the driver", (int)stop_signal);
-                signal_driver(driver, stop_signal);
             }
             if (reap(driver)) {
                 if (mount_state(mountpoint) == 1 && WIFEXITED(driver_status) && WEXITSTATUS(driver_status) == 0)
@@ -1782,7 +1809,11 @@ int main(int argc, char **argv) {
                     if (!timed_out && elapsed >= 15.0 &&
                         (last_unmount_check == 0 || tnow - last_unmount_check >= 10.0)) {
                         last_unmount_check = tnow;
-                        if (!same_volume_attached()) {
+                        /* For UUID-less session mounts, check live IOMedia presence so attached
+                         * drives receive the full 90 s write-back flush budget instead of 15 s. */
+                        const char *mbase = base_name(mountpoint);
+                        int is_session_mount = !strncmp(mbase, "MountBridge-session-", strlen("MountBridge-session-"));
+                        if (is_session_mount ? (media_state() == MEDIA_GONE) : !same_volume_attached()) {
                             timed_out = 1;
                         }
                     }
@@ -1910,7 +1941,7 @@ int main(int argc, char **argv) {
             release_device_lock();
             return 1;
         }
-        if (!strcmp(driver_argv[0], own_nfs)) {
+        if (is_own_nfs_path(driver_argv[0])) {
             // A new Unix endpoint and root handle require a fresh receipt.
             // Never transfer the old authorization after a server crash.
             say("local NTFS server stopped unexpectedly; reconnect for a fresh preflight");

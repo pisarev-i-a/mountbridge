@@ -157,10 +157,12 @@ extension Model {
             let freshInventory = self.quitting ? nil : Inventory.read(timeout: 10)
             DispatchQueue.main.async {
                 if let freshInventory, freshInventory.error == nil {
-                    self.volumes = freshInventory.volumes
+                    self.applyVolumes(freshInventory.volumes)
                 }
                 if let mountReply = mountReplyOut {
-                    if mountReply.permissionRequired == true {
+                    if let newVolume = self.volumes.first(where: { $0.identity == mountedVolIdentity }) {
+                        self.recordPermission(mountReply, for: newVolume)
+                    } else if mountReply.permissionRequired == true {
                         self.ntfsPermissionRequired = true
                         self.ntfsReady = false
                     }
@@ -259,6 +261,7 @@ struct FormatView: View {
     @State private var initialSessions: Set<String>
     @State private var initialMediaName: String
     @State private var driveChanged = false
+    @State private var copiedServicePath = false
     private let staticPreview: Bool
     private let isDeveloperIDSignedOverride: Bool?
 
@@ -313,10 +316,13 @@ struct FormatView: View {
         model.formattingWholes.contains(whole)
     }
     private var usesHelperForNTFSFormat: Bool {
+        model.ntfsConfigured
+    }
+    private var usesHelperWithoutPassword: Bool {
         model.ntfsConfigured && (isDeveloperIDSignedOverride ?? AppIdentity.isDeveloperIDSigned)
     }
     private var promptsForSystemPassword: Bool {
-        selectedFormat == .ntfs && !usesHelperForNTFSFormat
+        selectedFormat == .ntfs && !usesHelperWithoutPassword
     }
     var eraseButtonTitle: String {
         promptsForSystemPassword
@@ -324,10 +330,12 @@ struct FormatView: View {
             : L("format_ui.button_erase", "Erase & Format")
     }
     var fdaRevealTargetURL: URL {
-        usesHelperForNTFSFormat ? resolvedServiceAppURL() : Bundle.main.bundleURL
+        let targetService = model.formatResult?.permissionTargetService ?? usesHelperForNTFSFormat
+        return targetService ? resolvedServiceAppURL() : Bundle.main.bundleURL
     }
     var fdaRevealButtonTitle: String {
-        usesHelperForNTFSFormat
+        let targetService = model.formatResult?.permissionTargetService ?? usesHelperForNTFSFormat
+        return targetService
             ? L("ui.button.reveal_service", "Reveal Service")
             : L("format_ui.button_reveal_app", "Reveal MountBridge")
     }
@@ -357,6 +365,17 @@ struct FormatView: View {
                 .fixedSize()
         }
         if result.permissionRequired {
+            Button(copiedServicePath
+                   ? L("ui.button.copied", "Copied")
+                   : L("ui.button.copy_path", "Copy Path")) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(fdaRevealTargetURL.path, forType: .string)
+                copiedServicePath = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                    copiedServicePath = false
+                }
+            }
+            .fixedSize()
             Button(fdaRevealButtonTitle) {
                 NSWorkspace.shared.activateFileViewerSelecting([fdaRevealTargetURL])
             }
@@ -569,7 +588,7 @@ struct FormatView: View {
 
                             Text(
                                 selectedFormat == .ntfs
-                                    ? (usesHelperForNTFSFormat
+                                    ? (usesHelperWithoutPassword
                                         ? L("format_ui.ntfs_note_helper", "Creates a clean, verified NTFS volume via the MountBridge background service and automatically mounts it for reading and writing — no extra password prompt needed.")
                                         : L("format_ui.ntfs_note_admin", "Creates a clean, verified NTFS volume and mounts it automatically. macOS will ask for your administrator password."))
                                     : L("format_ui.native_note", "Formatted directly using built-in macOS disk tools without an administrator password prompt.")
@@ -698,7 +717,7 @@ struct FormatView: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
         }
-        .frame(minWidth: 520, idealWidth: 560, maxWidth: 680, minHeight: 650, idealHeight: 700, maxHeight: 780)
+        .frame(minWidth: 520, idealWidth: 560, maxWidth: 680, minHeight: 520, idealHeight: 680, maxHeight: 780)
         .background(Color(nsColor: .windowBackgroundColor))
         .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)
         .interactiveDismissDisabled(isFormattingThisDisk)

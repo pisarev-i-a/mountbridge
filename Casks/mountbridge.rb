@@ -2,8 +2,8 @@
 # Homebrew Cask template for MountBridge releases.
 
 cask "mountbridge" do
-  version "1.0.0"
-  sha256 "73dbf77098e71bcdc345879ac594da1599c793ad6f2f940dd1726507cd2db0f1"
+  version "1.1.1"
+  sha256 "b234ff3ed8d982dd89711afc4416e0da5f67ff5f3660c111c967f2e93dc21d0a"
 
   url "https://github.com/pisarev-i-a/mountbridge/releases/download/v#{version}/MountBridge-#{version}-macOS-universal.dmg"
   name "MountBridge"
@@ -45,15 +45,17 @@ cask "mountbridge" do
       ]
 
   caveats <<~EOS
-    This cask installs the stable MountBridge 1.0.0 release. It supports
-    macOS read-only NTFS access and does not include the local NFSv3 server.
+    MountBridge #{version} includes the built-in local NTFS read/write engine
+    (MountBridge NFS · NTFS-3G) with direct-linked Safe write caching.
 
-    MountBridge 1.1.0 adds built-in NTFS write support. For that version,
-    install the matching official release in /Applications and open Set Up NTFS.
-    Approve the helper installation and grant Full Disk Access if macOS asks.
+    After installing into /Applications, open MountBridge and run Set Up NTFS
+    to install or update the privileged helper (protocol 10). If macOS asks for
+    Full Disk Access, use Copy Path -> Open Full Disk Access -> "+" -> Shift+Cmd+G
+    to enable MountBridge NTFS.app (one permission covers both NTFS mounting and
+    NTFS formatting).
 
-    Safely eject managed volumes before updating or removing MountBridge.
-    After a fresh install of 1.1.0, use Enable Write on the volume card or
-    configure automatic mounting in Settings.
+    Safely eject managed volumes before updating or uninstalling MountBridge.
+    Automatic mounting is off on a fresh install; use Enable Write on the volume
+    card or configure automatic mounting in Settings.
   EOS
 end

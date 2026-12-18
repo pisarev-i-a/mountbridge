@@ -5,7 +5,7 @@ import IOKit
 import Darwin
 
 let appVersionString: String =
-    (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.0.0"
+    (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.1.1"
 let appBundleIdentifier: String =
     Bundle.main.bundleIdentifier ?? "io.github.mountbridge.app"
 let daemonPlistName: String =

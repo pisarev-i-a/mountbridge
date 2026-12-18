@@ -429,10 +429,15 @@ static int sync_volume_locked(mb_ntfs_volume_t *v) {
         if (!err) err = errno ? errno : EIO;
     }
     if (vol->dev) {
+        /* ntfs_device_sync() invokes d_ops->sync() whenever NDevDirty(dev) is set.
+         * Only invoke d_ops->sync() directly when libntfs-3g did not mark the device
+         * dirty (e.g., flushing an underlying write-back cache barrier) so we never
+         * issue redundant back-to-back DKIOCSYNCHRONIZECACHE / F_FULLFSYNC flushes. */
+        bool was_dirty = NDevDirty(vol->dev) != 0;
         if (ntfs_device_sync(vol->dev) != 0 && !err) {
             err = errno ? errno : EIO;
         }
-        if (vol->dev->d_ops && vol->dev->d_ops->sync &&
+        if (!was_dirty && vol->dev->d_ops && vol->dev->d_ops->sync &&
             vol->dev->d_ops->sync(vol->dev) != 0 && !err) {
             err = errno ? errno : EIO;
         }
@@ -1623,10 +1628,10 @@ int mb_ntfs_write(mb_ntfs_volume_t *v,
         total += (size_t)put;
     }
 
+    if ((na->data_flags & ATTR_COMPRESSION_MASK) && ntfs_attr_pclose(na) != 0 && rc == 0) {
+        rc = err_or_default(EIO);
+    }
     if (total > 0) {
-        if ((na->data_flags & ATTR_COMPRESSION_MASK) && ntfs_attr_pclose(na) != 0 && rc == 0) {
-            rc = err_or_default(EIO);
-        }
         ni->data_size = na->data_size;
         ni->allocated_size = (NAttrCompressed(na) || NAttrSparse(na))
                                  ? na->compressed_size

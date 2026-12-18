@@ -432,7 +432,7 @@ struct HelpView: View {
                 .padding(.vertical, 12)
             }
         }
-        .frame(minWidth: 580, idealWidth: 640, maxWidth: 740, minHeight: 580, idealHeight: 660, maxHeight: 760)
+        .frame(minWidth: 560, idealWidth: 640, maxWidth: 740, minHeight: 460, idealHeight: 660, maxHeight: 760)
         .background(Color(nsColor: .windowBackgroundColor))
         .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)
     }

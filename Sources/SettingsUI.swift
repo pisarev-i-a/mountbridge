@@ -137,23 +137,23 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if showCloseButton {
-                Divider()
-                HStack {
-                    Text("MountBridge \(AppIdentity.version)")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                    Spacer()
+            Divider()
+            HStack {
+                Text("MountBridge \(AppIdentity.displayVersion)")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                Spacer()
+                if showCloseButton {
                     Button(L("ui.button.done", "Done")) {
                         dismiss()
                     }
                     .keyboardShortcut(.cancelAction)
                 }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 12)
             }
+            .padding(.horizontal, 22)
+            .padding(.vertical, 12)
         }
-        .frame(minWidth: 540, idealWidth: 600, maxWidth: 660, minHeight: 460, idealHeight: 560, maxHeight: 680)
+        .frame(minWidth: 540, idealWidth: 600, maxWidth: 660, minHeight: 460, idealHeight: 600, maxHeight: 720)
         .background(Color(nsColor: .windowBackgroundColor))
         .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)
         .onAppear {

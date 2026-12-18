@@ -1,6 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* MountBridge Arabic Localization */
-
 "about.arch.apple_silicon" = "Apple Silicon";
 "about.arch.apple_silicon_universal" = "Apple Silicon (شامل)";
 "about.arch.intel" = "Intel";
@@ -58,6 +55,7 @@
 "format.error.missing_tools" = "لم يُعثر على مكوّنات تهيئة NTFS المضمّنة. أعد تثبيت MountBridge.";
 "format.error.scheme_unsupported" = "مخطط الأقسام %@ غير مدعوم للتنسيق المحدّد أو لحجم القرص.";
 "format.error.unmount_failed" = "تعذّر إلغاء تحميل \"%@\" بأمان قبل التهيئة: %@";
+"format.helper.auth_invalid" = "انتهت صلاحية تفويض المسؤول أو لم تطابق القرص المحدد. يُرجى المحاولة مرة أخرى.";
 "format.helper.devid_required" = "مطلوب تخويل المسؤول لتهيئة قرص بتنسيق NTFS.";
 "format.helper.invalid_args" = "معلمات تهيئة NTFS غير صالحة.";
 "format.helper.mkntfs_missing" = "مكوّن تهيئة NTFS مفقود أو تالف في خدمة NTFS. أعد تثبيت خدمة NTFS.";
@@ -90,7 +88,8 @@
 "format.progress.unmounting" = "جارٍ إلغاء تحميل «%@» بأمان عبر خدمة NTFS…";
 "format.result.cancelled" = "أُلغيت التهيئة. لم يُعدَّل القرص.";
 "format.result.failed" = "فشلت التهيئة: %@";
-"format.result.fda_required" = "رفض macOS الوصول المباشر إلى القرص لتهيئة NTFS. فعّل الوصول الكامل إلى القرص لـ MountBridge (أو لخدمة MountBridge NTFS) في إعدادات النظام ← الخصوصية والأمن ← الوصول الكامل إلى القرص، ثم أعد المحاولة.";
+"format.result.fda_required" = "رفض macOS الوصول المباشر للقرص لتهيئة NTFS. قم بإعداد خدمة MountBridge NTFS وفعّل «الوصول الكامل للقرص» لـ MountBridge NTFS (أو MountBridge) في إعدادات النظام ← الخصوصية والأمن ← الوصول الكامل للقرص، ثم أعد المحاولة.";
+"format.result.fda_required_service" = "رفض macOS وصول خدمة MountBridge NTFS إلى القرص للتهيئة. افتح إعدادات النظام ← الخصوصية والأمن ← الوصول الكامل للقرص، وانقر على «+»، واختر MountBridge NTFS.app (عبر Shift+Cmd+G أو نسخ المسار)، ثم فعّله وأعد المحاولة.";
 "format.result.native_ok" = "تمت تهيئة القرص \"%@\" (%@) بتنسيق %@ (%@).";
 "format.result.ntfs_ok" = "تمت تهيئة القرص \"%@\" (%@) بتنسيق NTFS (%@) واجتاز فحص السلامة.";
 "format.result.unconfirmed_part" = "انتهت تهيئة NTFS دون تأكيد القسم الجديد. راجع السجل وقائمة الأقراص.";
@@ -210,6 +209,9 @@
 "maintenance.changed_after.rec" = "لم تُؤكَّد الحالة الآمنة. حدّث قائمة الأقراص.";
 "maintenance.changed_after.title" = "تغيّر القرص بعد العملية";
 "maintenance.error.create_log" = "تعذّر إنشاء سجل العملية.";
+"maintenance.legacy.detail" = "يوجد تعارض في الاتصالات. لم يتم تأكيد أي أخطاء في NTFS.";
+"maintenance.legacy.rec" = "أغلق الملفات المفتوحة وأخرج القرص بأمان في DiskPilot. إذا كنت قد أزلت DiskPilot، فاحفظ عملك وأعد تشغيل Mac. ثم حدّث قائمة الأقراص.";
+"maintenance.legacy.title" = "اتصال DiskPilot يمنع استخدام وحدة التخزين هذه";
 "maintenance.locked.detail" = "تتطلب وحدة التخزين كلمة سر أو مفتاح استرداد أولاً.";
 "maintenance.locked.rec" = "افتح قفل وحدة التخزين في أداة القرص. لا يحتفظ MountBridge بكلمة سرك أبدًا.";
 "maintenance.locked.title" = "وحدة التخزين مقفلة";
@@ -278,6 +280,7 @@
 "maintenance_ui.disclosure_data_loss" = "ملفات محذوفة أو قرص غير قابل للقراءة أو أصوات طقطقة؟";
 "maintenance_ui.disclosure_data_loss_body" = "لا تكتب بيانات جديدة على القرص المتأثر ولا تشغّل الإصلاح قبل نسخ الملفات المهمة احتياطيًا. ينسخ إنقاذ الملفات الملفات القابلة للقراءة فقط؛ ولا يمكنه استرداد الملفات المحذوفة أو القطاعات التالفة. في حال وجود عطل مادي في العتاد، تواصل مع مختص في استرداد البيانات. التهيئة ليست استردادًا.";
 "maintenance_ui.disk_busy" = "هناك عملية أخرى قيد التنفيذ حاليًا على هذا القرص؛ الفحوصات غير متوفرة مؤقتًا.";
+"maintenance_ui.drive_diagnostics" = "تشخيص القرص";
 "maintenance_ui.open_repair_log" = "فتح تقرير الإصلاح";
 "maintenance_ui.open_saved_files" = "فتح الملفات المحفوظة والتقرير";
 "maintenance_ui.open_verify_log" = "فتح تقرير التحقق";
@@ -336,6 +339,7 @@
 "ntfs.journal.note.replay" = "لم يُنهِ Windows الكتابة على هذا القرص بشكل سليم. أعاد MountBridge تشغيل إدخالات سجل NTFS المعلّقة (الكتل المحدّثة: %lld) وتحقق من وحدة التخزين. حُفظت نسخة احتياطية للاسترداد والتراجع.";
 "ntfs.journal.progress" = "جارٍ مسح سجل NTFS… ستستمر العملية تلقائيًا.";
 "ntfs.journal.progress_detail" = "جارٍ مسح سجل NTFS… %@";
+"ntfs.legacy.conflict" = "لا يزال DiskPilot متصلاً بوحدة التخزين هذه. أغلق الملفات المفتوحة وأخرج القرص بأمان في DiskPilot. إذا كنت قد أزلت DiskPilot، فاحفظ عملك وأعد تشغيل Mac. ثم حدّث قائمة الأقراص.";
 "ntfs.mount.already_rw" = "وحدة تخزين NTFS هذه محمّلة بالفعل للقراءة والكتابة.";
 "ntfs.mount.changed_before_mount" = "تغيّرت حالة القرص قبل تحميل NTFS.";
 "ntfs.mount.changed_during_check" = "تغيّر القرص أثناء فحص سلامة NTFS.";
@@ -344,7 +348,6 @@
 "ntfs.mount.driver_running" = "%@\nلا يزال برنامج تشغيل NTFS قيد التشغيل؛ أُوقفت إعادة التحميل مؤقتًا.";
 "ntfs.mount.invalid_target" = "NTFS: تغيّر القرص أو أنه غير مؤهل للوصول للكتابة.";
 "ntfs.mount.no_token" = "تعذّر التحقق من معرّف تحميل NTFS آمن.";
-"ntfs.legacy.conflict" = "لا يزال DiskPilot متصلاً بوحدة التخزين هذه. أغلق الملفات المفتوحة وأخرج القرص بأمان في DiskPilot. إذا كنت قد أزلت DiskPilot، فاحفظ عملك وأعد تشغيل Mac. ثم حدّث قائمة الأقراص.";
 "ntfs.mount.path_busy" = "مسار تحميل NTFS قيد الاستخدام بالفعل؛ لم يُستبدل أي شيء.";
 "ntfs.mount.preflight_blocked" = "حظر فحص السلامة الوصول للكتابة على NTFS. %@";
 "ntfs.mount.prepare_failed" = "تعذّر تجهيز مجلد تحميل NTFS.";
@@ -413,9 +416,9 @@
 "onboarding.step2.subtitle" = "تتولى الخدمة الخلفية تحميل NTFS واسترداد السجل وتهيئة الأقراص بأمان دون مطالبات متكررة بكلمة السر.";
 "onboarding.step2.title" = "الخدمة الخلفية";
 "onboarding.step2.update_btn" = "تحديث خدمة NTFS…";
-"onboarding.step3.inst1" = "1. انقر على «إظهار الخدمة» لتحديد موقع MountBridge NTFS.app في Finder.";
-"onboarding.step3.inst2" = "2. انقر على «فتح الوصول الكامل إلى القرص» لفتح إعدادات الخصوصية والأمن.";
-"onboarding.step3.inst3" = "3. اسحب أيقونة MountBridge NTFS.app إلى القائمة وفعّل مفتاحها.";
+"onboarding.step3.inst1" = "1. انقر على «نسخ المسار» (أو «إظهار الخدمة») للحصول على MountBridge NTFS.app.";
+"onboarding.step3.inst2" = "2. انقر على «فتح الوصول الكامل للقرص»، ثم انقر على «+» أسفل القائمة.";
+"onboarding.step3.inst3" = "3. اضغط Shift+Cmd+G، والصق المسار، واختر MountBridge NTFS.app ثم فعّل المفتاح.";
 "onboarding.step3.live_granted" = "برنامج تشغيل الكتابة على NTFS جاهز. يُفحص الوصول إلى كل وحدة تخزين على حدة.";
 "onboarding.step3.live_not_running" = "شغّل الخدمة الخلفية أو ثبّتها في الخطوة 2 للتحقق من الوصول الكامل إلى القرص.";
 "onboarding.step3.live_service_ready" = "الخدمة الخلفية نشطة. امنح الوصول الكامل إلى القرص أدناه لكي يسمح macOS بالوصول المباشر إلى الأقراص الخارجية.";
@@ -498,6 +501,7 @@
 "ui.a11y.status_bar_warning" = "MountBridge — يلزم الانتباه";
 "ui.a11y.storage_usage" = "استخدام مساحة التخزين";
 "ui.a11y.storage_value" = "%@ متوفرة من %@، %d%% مستخدمة";
+"ui.access.not_responding" = "لا استجابة";
 "ui.app.tagline" = "الأقراص الخارجية وNTFS الآمن لنظام macOS";
 "ui.badge.hardware_risk" = "خطر في العتاد";
 "ui.badge.needs_repair" = "يحتاج إلى إصلاح";
@@ -507,10 +511,12 @@
 "ui.button.copied" = "تم النسخ";
 "ui.button.copy_diagnostics" = "نسخ التشخيص";
 "ui.button.copy_log" = "نسخ السجل";
+"ui.button.copy_path" = "نسخ المسار";
 "ui.button.disable" = "تعطيل";
 "ui.button.disk_utility" = "أداة القرص";
 "ui.button.dismiss" = "تجاهل";
 "ui.button.done" = "تم";
+"ui.button.drive_diagnostics" = "تشخيص القرص…";
 "ui.button.eject" = "إخراج القرص";
 "ui.button.eject_all" = "إخراج الكل";
 "ui.button.ejecting" = "جارٍ الإخراج…";
@@ -615,6 +621,7 @@
 "ui.msg.mounting" = "جارٍ تحميل \"%@\"…";
 "ui.msg.ntfs_installer_missing" = "لم يُعثر على مثبّت خدمة NTFS. أعد تثبيت MountBridge.";
 "ui.msg.ntfs_setting_up" = "جارٍ إعداد خدمة NTFS. قد يطلب macOS كلمة سر المسؤول…";
+"ui.msg.ntfs_setup_cancelled" = "تم إلغاء إعداد خدمة NTFS.";
 "ui.msg.ntfs_write_enabled" = "\"%@\": تم تفعيل الكتابة على NTFS.";
 "ui.msg.operation_in_progress" = "انتظر حتى تنتهي العملية الجارية على هذا القرص.";
 "ui.msg.path_copied" = "تم نسخ مسار التوصيل إلى الحافظة.";
@@ -630,7 +637,12 @@
 "ui.notif.eject_ok.title" = "آمن للفصل";
 "ui.notif.format_fail.title" = "فشلت التهيئة";
 "ui.notif.format_ok.title" = "تمت تهيئة القرص";
-"ui.ntfs_sheet.fda_hint" = "افتح إعدادات النظام ← الخصوصية والأمن ← الوصول الكامل إلى القرص، واسحب MountBridge NTFS إلى القائمة وفعّله. ثم حدّث قائمة الأقراص في MountBridge واختر «تفعيل الكتابة».";
+"ui.ntfs.auto_mode" = "تحميل وحدات NTFS تلقائيًا";
+"ui.ntfs.manual" = "يدوي";
+"ui.ntfs.no_response" = "لم يتلقَّ macOS ردًا من وحدة التخزين هذه. أوقف نقل الملفات مؤقتًا واحفظ المستندات المفتوحة على جهاز Mac.";
+"ui.ntfs.this_session" = "لهذه الجلسة فقط";
+"ui.ntfs.unmount" = "إلغاء تحميل وحدة التخزين";
+"ui.ntfs_sheet.fda_hint" = "افتح إعدادات النظام ← الخصوصية والأمن ← الوصول الكامل للقرص، وانقر على «+»، واختر MountBridge NTFS.app (عبر Shift+Cmd+G أو نسخ المسار) وفعّله. ثم حدّث قائمة الأقراص واختر «تفعيل الكتابة».";
 "ui.ntfs_sheet.overview" = "يتم تفعيل الوصول للكتابة تلقائيًا بمجرد اجتياز القرص فحوصات السلامة وظهور «قراءة وكتابة». قبل تفعيل الكتابة، يتحقق MountBridge من صحة وحدة التخزين دون تعديل ملفاتك.";
 "ui.ntfs_sheet.safety" = "يفحص MountBridge نظافة وحدة التخزين وسجلات Windows المعلّقة وحالة الإسبات. يتم استرداد جلسات Windows المتقطعة مع دعم التراجع، بينما تبقى الأقراص في وضع الإسبات أو المُعلَّمة لـ chkdsk للقراءة فقط.";
 "ui.ntfs_sheet.subtitle" = "قراءة وكتابة وتهيئة آمنة لأقراص Windows NTFS";
@@ -672,14 +684,3 @@
 "volume.format_unrecognized" = "تنسيق غير معروف";
 "volume.linux_driver_needed" = "Linux · يتطلب برنامج تشغيل";
 "volume.no_data_partitions" = "لا توجد أقسام بيانات";
-"ui.ntfs.auto_mode" = "تحميل وحدات NTFS تلقائيًا";
-"ui.ntfs.this_session" = "لهذه الجلسة فقط";
-"ui.ntfs.manual" = "يدوي";
-"ui.ntfs.unmount" = "إلغاء تحميل وحدة التخزين";
-"maintenance.legacy.title" = "اتصال DiskPilot يمنع استخدام وحدة التخزين هذه";
-"maintenance.legacy.detail" = "يوجد تعارض في الاتصالات. لم يتم تأكيد أي أخطاء في NTFS.";
-"maintenance.legacy.rec" = "أغلق الملفات المفتوحة وأخرج القرص بأمان في DiskPilot. إذا كنت قد أزلت DiskPilot، فاحفظ عملك وأعد تشغيل Mac. ثم حدّث قائمة الأقراص.";
-"ui.button.drive_diagnostics" = "تشخيص القرص…";
-"maintenance_ui.drive_diagnostics" = "تشخيص القرص";
-"ui.access.not_responding" = "لا استجابة";
-"ui.ntfs.no_response" = "لم يتلقَّ macOS ردًا من وحدة التخزين هذه. أوقف نقل الملفات مؤقتًا واحفظ المستندات المفتوحة على جهاز Mac.";

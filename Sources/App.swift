@@ -678,9 +678,30 @@ final class Model: ObservableObject {
         reveal(groups[index].whole)
     }
 
-    private static func normalizedFilePath(_ path: String) -> String {
+    private static func lexicalPath(_ path: String) -> String {
         guard !path.isEmpty else { return "" }
-        var current = URL(fileURLWithPath: path).standardizedFileURL
+        // Never call FileManager.fileExists or resolvingSymlinksInPath on mountpoints
+        // (especially /Volumes/MountBridge-*) from the main thread: a stalled NFS mount
+        // would freeze the UI on drag hover/drop.
+        var normalized = URL(fileURLWithPath: path, isDirectory: false).standardizedFileURL.path
+        if normalized == "/private/Volumes" {
+            normalized = "/Volumes"
+        } else if normalized.hasPrefix("/private/Volumes/") {
+            normalized = String(normalized.dropFirst("/private".count))
+        }
+        while normalized.count > 1 && normalized.hasSuffix("/") {
+            normalized.removeLast()
+        }
+        return normalized
+    }
+
+    private static func normalizedFilePath(_ path: String) -> String {
+        let lex = lexicalPath(path)
+        guard !lex.isEmpty else { return "" }
+        if lex == "/Volumes" || lex.hasPrefix("/Volumes/") {
+            return lex
+        }
+        var current = URL(fileURLWithPath: lex).standardizedFileURL
         var tail: [String] = []
         let fm = FileManager.default
         while current.path != "/" && !fm.fileExists(atPath: current.path) {
@@ -695,11 +716,7 @@ final class Model: ObservableObject {
         for component in tail.reversed() {
             resolved.appendPathComponent(component)
         }
-        var normalized = resolved.standardizedFileURL.path
-        while normalized.count > 1 && normalized.hasSuffix("/") {
-            normalized.removeLast()
-        }
-        return normalized
+        return lexicalPath(resolved.path)
     }
 
     static func volumeForDroppedURL(_ url: URL, volumes: [Volume]) -> Volume? {
@@ -714,7 +731,7 @@ final class Model: ObservableObject {
         var bestMatch: Volume?
         var bestLength = -1
         for volume in volumes where !volume.internalDisk && volume.mounted {
-            let mountPath = normalizedFilePath(volume.mount)
+            let mountPath = lexicalPath(volume.mount)
             guard !mountPath.isEmpty,
                   mountPath != "/",
                   mountPath != "/System",
@@ -988,6 +1005,38 @@ final class Model: ObservableObject {
                     }
                 }
                 guard !token.cancelled, !localNTFSFailed, reverifiedUnmountTarget(siblings), !token.cancelled else { return }
+                // External APFS volumes reside on synthesized container disks (e.g. disk5s1 backed by whole disk4).
+                // Unmount single-store non-startup synthesized APFS containers before unmounting the physical whole disk.
+                let containerIDs = Set(siblings.map { wholeDiskKey(for: $0.id) }).subtracting([whole])
+                var containerFailure: CommandResult? = nil
+                if !containerIDs.isEmpty,
+                   let allTrees = plist(["list", "-plist"], timeout: 4)?["AllDisksAndPartitions"] as? [[String: Any]] {
+                    let protected = startupPhysicalDevices(allTrees)
+                    for tree in allTrees {
+                        guard !token.cancelled else { return }
+                        guard let cid = tree["DeviceIdentifier"] as? String,
+                              containerIDs.contains(cid),
+                              validWholeDisk(cid),
+                              !protected.contains(cid) else { continue }
+                        let stores = tree["APFSPhysicalStores"] as? [[String: Any]] ?? []
+                        let singleStoreOwned = stores.count == 1 && stores.allSatisfy { store in
+                            let dev = store["DeviceIdentifier"] as? String ?? ""
+                            return dev == whole || dev.hasPrefix(whole + "s")
+                        }
+                        if singleStoreOwned {
+                            let res = run("/usr/sbin/diskutil", ["unmountDisk", cid], timeout: 5)
+                            if res.code != 0 || res.timedOut {
+                                containerFailure = res
+                                break
+                            }
+                        }
+                    }
+                }
+                guard !token.cancelled else { return }
+                if let failure = containerFailure {
+                    tracker.finish(whole, Reply(ok: false, message: explain(failure), uncertain: failure.timedOut))
+                    return
+                }
                 let result = run("/usr/sbin/diskutil", ["unmountDisk", whole], timeout: 5)
                 let ok = result.code == 0 && !result.timedOut
                 tracker.finish(whole, Reply(ok: ok, message: ok ? "" : explain(result), uncertain: result.timedOut))
@@ -1616,11 +1665,19 @@ final class Model: ObservableObject {
             report(L("ui.msg.ejection_in_progress", "Ejection is in progress for this drive."), error: true)
             return
         }
+        if let advice = v.connectionAdvice {
+            report(advice, error: true)
+            return
+        }
         DispatchQueue.global(qos: .userInitiated).async {
             let n = sameVolume(v)
             DispatchQueue.main.async {
                 guard let n, n.mounted else {
                     self.report(L("ui.msg.volume_unmounted", "Volume is no longer mounted."), error: true)
+                    return
+                }
+                if let advice = n.connectionAdvice {
+                    self.report(advice, error: true)
                     return
                 }
                 NSWorkspace.shared.open(URL(fileURLWithPath: n.mount, isDirectory: true))
@@ -1658,12 +1715,20 @@ final class Model: ObservableObject {
             report(L("ui.msg.ejection_in_progress", "Ejection is in progress for this drive."), error: true)
             return
         }
+        if let advice = v.connectionAdvice {
+            report(advice, error: true)
+            return
+        }
         let terminalURL = PreferredTerminal.resolveURL(for: preferredTerminalBundleID)
         DispatchQueue.global(qos: .userInitiated).async {
             let n = sameVolume(v)
             DispatchQueue.main.async {
                 guard let n, n.mounted else {
                     self.report(L("ui.msg.volume_unmounted", "Volume is no longer mounted."), error: true)
+                    return
+                }
+                if let advice = n.connectionAdvice {
+                    self.report(advice, error: true)
                     return
                 }
                 NSWorkspace.shared.open(
@@ -1783,11 +1848,17 @@ final class Model: ObservableObject {
         }
     }
 
-    func setupNTFS(quietUI: Bool = false, completion: ((Reply) -> Void)? = nil) {
-        guard !busy, !maintenanceRunning, !formattingRunning, !hasActiveEjections else {
+    func setupNTFS(quietUI: Bool = true, completion: ((Reply) -> Void)? = nil) {
+        guard !busy, !maintenanceRunning, !formattingRunning, !hasActiveEjections, busyWholes.isEmpty else {
             let failure = Reply(ok: false, message: L("ntfs.service.busy", "NTFS service busy"), code: ReplyCode.busy)
             report(failure.message, error: true)
             completion?(failure)
+            return
+        }
+        if !AppIdentity.isDeveloperIDSigned && !OnboardingEnvironmentSnapshot.detectRunningFromApplications() {
+            let locMsg = L("onboarding.step2.move_apps_desc", "Move MountBridge to the Applications folder and reopen it so the background service can connect securely.")
+            report(locMsg, error: true)
+            completion?(Reply(ok: false, message: locMsg, code: ReplyCode.permissionRequired))
             return
         }
         guard let installer = Bundle.main.url(forResource: "install-ntfs", withExtension: "sh") else {
@@ -1817,15 +1888,18 @@ final class Model: ObservableObject {
                         return Reply(ok: false, message: L("ntfs.service.busy", "NTFS service busy"), code: ReplyCode.busy)
                     }
                     if result.text.contains("(-128)") {
-                        return Reply(ok: false, message: L("ntfs.service.setup_required", "NTFS setup required"), code: ReplyCode.cancelled)
+                        return Reply(
+                            ok: false,
+                            message: L("ui.msg.ntfs_setup_cancelled", "NTFS service setup was cancelled."),
+                            code: ReplyCode.cancelled
+                        )
                     }
                 }
                 let status = ntfsServiceStatus()
-                return Reply(
-                    ok: result.code == 0 && status.ok,
-                    message: result.code == 0 ? status.message : explain(result),
-                    protocolVersion: result.code == 0 ? status.protocolVersion : nil
-                )
+                if result.code != 0 {
+                    return Reply(ok: false, message: explain(result), uncertain: result.timedOut)
+                }
+                return status
             },
             done: {
                 self.checkNTFSUpdate()
@@ -2662,7 +2736,7 @@ struct MenuBarPopoverView: View {
                         systemImage: "folder",
                         helpText: L("ui.button.open", "Open"),
                         accessibilityText: L("menu.open_named", "Open “%@”", v.name),
-                        disabled: diskBusy
+                        disabled: diskBusy || v.hasConnectionIssue
                     ) {
                         onDismissPopover()
                         model.open(v)
@@ -2672,7 +2746,7 @@ struct MenuBarPopoverView: View {
                         systemImage: "terminal",
                         helpText: L("ui.menu.open_terminal", "Open in Terminal"),
                         accessibilityText: L("ui.menu.open_terminal", "Open in Terminal"),
-                        disabled: diskBusy
+                        disabled: diskBusy || v.hasConnectionIssue
                     ) {
                         onDismissPopover()
                         model.openInTerminal(v)
@@ -2773,7 +2847,7 @@ struct MenuBarPopoverView: View {
                 } label: {
                     Label(L("ui.button.open", "Open"), systemImage: "folder")
                 }
-                .disabled(diskBusy)
+                .disabled(diskBusy || v.hasConnectionIssue)
 
                 Button {
                     onDismissPopover()
@@ -2781,7 +2855,7 @@ struct MenuBarPopoverView: View {
                 } label: {
                     Label(L("ui.menu.open_terminal", "Open in Terminal"), systemImage: "terminal")
                 }
-                .disabled(diskBusy)
+                .disabled(diskBusy || v.hasConnectionIssue)
 
                 Button {
                     model.copyPath(v)
@@ -3139,7 +3213,7 @@ struct MainView: View {
         .contentShape(Rectangle())
         .onTapGesture(count: 2) {
             model.selectedWhole = v.whole
-            if v.mounted && !diskBusy {
+            if v.mounted && !diskBusy && !v.hasConnectionIssue {
                 model.open(v)
             }
         }
@@ -3150,14 +3224,14 @@ struct MainView: View {
                 } label: {
                     Label(L("ui.button.open", "Open"), systemImage: "folder")
                 }
-                .disabled(diskBusy)
+                .disabled(diskBusy || v.hasConnectionIssue)
 
                 Button {
                     model.openInTerminal(v)
                 } label: {
                     Label(L("ui.menu.open_terminal", "Open in Terminal"), systemImage: "terminal")
                 }
-                .disabled(diskBusy)
+                .disabled(diskBusy || v.hasConnectionIssue)
 
                 Button {
                     model.copyPath(v)
@@ -3232,6 +3306,7 @@ struct MainView: View {
             Button { model.open(v) } label: {
                 Label(L("ui.button.open", "Open"), systemImage: "folder")
             }
+            .disabled(v.hasConnectionIssue)
         }
         if !v.mounted && v.canMount {
             Button(L("ui.button.mount", "Mount")) { model.mount(v, readOnly: false) }
@@ -3301,6 +3376,7 @@ struct MainView: View {
             if v.mounted {
                 Button(L("ui.menu.copy_path", "Copy Mount Path")) { model.copyPath(v) }
                 Button(L("ui.menu.open_terminal", "Open in Terminal")) { model.openInTerminal(v) }
+                    .disabled(v.hasConnectionIssue)
                 Divider()
             }
             Button {
@@ -3809,10 +3885,10 @@ struct MainView: View {
         HStack(spacing: 8) {
             if model.ntfsOutdated || (model.ntfsConfigured && model.ntfsUpdateAvailable) {
                 Button(L("ui.button.update_ntfs", "Update NTFS Service…")) {
-                    model.setupNTFS()
+                    model.setupNTFS(quietUI: true)
                 }
                 .controlSize(.small)
-                .disabled(model.globalBusy)
+                .disabled(model.globalBusy || model.hasUninterruptibleOperation)
             }
 
             if !model.ntfsReady || model.ntfsPermissionRequired {
@@ -3861,19 +3937,43 @@ struct MainView: View {
                         .foregroundStyle(.orange)
                         .padding(.top, 1)
                         .accessibilityHidden(true)
-                    Text(L("ui.ntfs_sheet.fda_hint", "Open System Settings → Privacy & Security → Full Disk Access, drag MountBridge NTFS into the list, and enable it. Refresh the drive list and select Enable Write."))
+                    Text(L("ui.ntfs_sheet.fda_hint", "Open System Settings → Privacy & Security → Full Disk Access, click “+”, select MountBridge NTFS.app (use Shift+Cmd+G or Copy Path), and enable it. Refresh the drive list and select Enable Write."))
                         .font(.callout)
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: 8) {
-                    Button(L("ui.button.reveal_service", "Reveal Service")) {
-                        NSWorkspace.shared.activateFileViewerSelecting([resolvedServiceAppURL()])
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        Button(L("ui.button.copy_path", "Copy Path")) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(resolvedServiceAppURL().path, forType: .string)
+                            model.report(L("ui.msg.path_copied", "Mount path copied to clipboard."))
+                        }.fixedSize()
+                        Button(L("ui.button.reveal_service", "Reveal Service")) {
+                            NSWorkspace.shared.activateFileViewerSelecting([resolvedServiceAppURL()])
+                        }.fixedSize()
+                        Button(L("ui.button.open_privacy", "Open Privacy Settings")) {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }.fixedSize()
                     }
-                    Button(L("ui.button.open_privacy", "Open Privacy Settings")) {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
-                            NSWorkspace.shared.open(url)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            Button(L("ui.button.copy_path", "Copy Path")) {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(resolvedServiceAppURL().path, forType: .string)
+                                model.report(L("ui.msg.path_copied", "Mount path copied to clipboard."))
+                            }.fixedSize()
+                            Button(L("ui.button.reveal_service", "Reveal Service")) {
+                                NSWorkspace.shared.activateFileViewerSelecting([resolvedServiceAppURL()])
+                            }.fixedSize()
                         }
+                        Button(L("ui.button.open_privacy", "Open Privacy Settings")) {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }.fixedSize()
                     }
                 }
                 .controlSize(.small)
@@ -3912,8 +4012,9 @@ struct MainView: View {
                            ? L("ui.button.update_ntfs", "Update NTFS Service…")
                            : L("ui.button.setup_ntfs", "Set Up NTFS Service…")) {
                         activeSheet = nil
-                        model.setupNTFS()
+                        model.setupNTFS(quietUI: true)
                     }
+                    .disabled(model.globalBusy || model.hasUninterruptibleOperation)
                 }
                 Spacer()
                 Button(L("ui.button.got_it", "Got It")) { activeSheet = nil }
@@ -4634,11 +4735,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         case #selector(openSelectedDriveMenu):
             if let selected {
                 menuItem.title = L("menu.open_named", "Open “%@”", selected.name)
-                return selected.mounted && !model.isEjecting(selected)
+                return selected.mounted && !model.isEjecting(selected) && !selected.hasConnectionIssue
             }
             menuItem.title = L("menu.open_selected", "Open Selected Drive")
             return false
-        case #selector(openSelectedTerminalMenu), #selector(copySelectedPathMenu):
+        case #selector(openSelectedTerminalMenu):
+            guard let selected else { return false }
+            return selected.mounted && !model.isEjecting(selected) && !selected.hasConnectionIssue
+        case #selector(copySelectedPathMenu):
             guard let selected else { return false }
             return selected.mounted && !model.isEjecting(selected)
         case #selector(mountOrEnableWriteSelectedMenu):
@@ -5252,13 +5356,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             openItem.target = self
             openItem.representedObject = v.identity
             openItem.image = menuSymbol("folder")
-            openItem.isEnabled = !model.isEjecting(v)
+            openItem.isEnabled = !model.isEjecting(v) && !v.hasConnectionIssue
 
             let termItem = sub.addItem(withTitle: L("ui.menu.open_terminal", "Open in Terminal"), action: #selector(openTerminalMenu(_:)), keyEquivalent: "")
             termItem.target = self
             termItem.representedObject = v.identity
             termItem.image = menuSymbol("terminal")
-            termItem.isEnabled = !model.isEjecting(v)
+            termItem.isEnabled = !model.isEjecting(v) && !v.hasConnectionIssue
 
             let copyPathItem = sub.addItem(withTitle: L("ui.menu.copy_path", "Copy Mount Path"), action: #selector(copyPathMenu(_:)), keyEquivalent: "")
             copyPathItem.target = self
@@ -5548,7 +5652,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             return
         }
         if CommandLine.arguments.contains("--diagnostics") {
-            print("version=\(AppIdentity.version)")
+            print("version=\(AppIdentity.displayVersion)")
             print("login_status=\(SMAppService.mainApp.status.rawValue)")
             print("automount=\(UserDefaults.standard.object(forKey: "auto") as? Bool ?? false)")
             print("eject_on_sleep=\(UserDefaults.standard.bool(forKey: "ejectOnSleep"))")

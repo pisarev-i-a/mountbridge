@@ -149,19 +149,26 @@ import Security
         check(options.contains("norecover") && !options.contains("remove_hiberfile") && !options.contains("force"), "no automatic recovery or hibernation removal")
         check(ntfsLocalMountOptions(uid: 501, readOnly: true).hasSuffix(",ro"), "explicit read-only option")
 
-        // Helper protocol v9 action routing & validation
-        check(ntfsProtocolVersion == 9, "helper upgrade includes the label-aware driver and guard")
+        // Helper protocol v10 action routing & validation
+        check(ntfsProtocolVersion == 10, "helper upgrade includes single-use ad-hoc format auth and local NFS fixes")
         let statusReply = handle(Request(action: "status", device: "", identity: ""), 501)
-        check(statusReply.protocolVersion == ntfsProtocolVersion && statusReply.backendKind != nil, "helper status reports protocol v9 and backendKind")
+        check(statusReply.protocolVersion == ntfsProtocolVersion && statusReply.backendKind != nil, "helper status reports protocol v10 and backendKind")
         let unsupportedReply = handle(Request(action: "destroyEverything", device: "disk12s1", identity: valid.identity), 501)
         check(!unsupportedReply.ok && unsupportedReply.code == ReplyCode.unsupported, "unknown helper action refused with structured unsupported code")
 
-        // Ad-hoc peer must be rejected for destructive action == "format" with notStarted fallback to osascript
+        // Ad-hoc peer without an authorization token requests admin auth via notStarted + protocolVersion v10
+        let adhocFormatReq = Request(action: "format", device: "disk12", identity: "99", formatLabel: "Archive", formatScheme: "GPT", formatSize: 1_000_000_000, formatMediaName: "SSD", formatSession: "99")
         let adhocFormatReply = handle(
-            Request(action: "format", device: "disk12", identity: "99", formatLabel: "Archive", formatScheme: "GPT", formatSize: 1_000_000_000, formatMediaName: "SSD", formatSession: "99"),
+            adhocFormatReq,
             VerifiedPeer(uid: 501, isDeveloperIDSigned: false)
         )
-        check(!adhocFormatReply.ok && adhocFormatReply.notStarted == true && adhocFormatReply.code == ReplyCode.notStarted, "ad-hoc peer refused for destructive format with notStarted fallback to osascript")
+        check(!adhocFormatReply.ok && adhocFormatReply.notStarted == true && adhocFormatReply.protocolVersion == ntfsProtocolVersion && adhocFormatReply.code == ReplyCode.notStarted, "ad-hoc peer without format token signals helper auth handshake")
+
+        // Ad-hoc peer with an invalid/nonexistent authorization token fails closed with permissionRequired
+        var badTokenReq = adhocFormatReq
+        badTokenReq.formatAuthToken = String(repeating: "a", count: 64)
+        let badTokenReply = handle(badTokenReq, VerifiedPeer(uid: 501, isDeveloperIDSigned: false))
+        check(!badTokenReply.ok && badTokenReply.notStarted != true && badTokenReply.code == ReplyCode.permissionRequired, "ad-hoc peer with invalid format token fails closed")
 
         let devIDPeer = VerifiedPeer(uid: 501, isDeveloperIDSigned: true)
         let badFormatPart = handle(Request(action: "format", device: "disk12s1", identity: valid.identity), devIDPeer)
@@ -1503,6 +1510,116 @@ import Security
             hasFullDiskAccess: false
         )
         check(!fskitNoFDA.ok && fskitNoFDA.permissionRequired == true && fskitNoFDA.code == ReplyCode.permissionRequired, "Developer ID FSKit status reports permissionRequired when helper lacks FDA")
+
+        // Protocol v10: single-use format authorization ticket validation & anti-replay guarantees
+        do {
+            let parent = FileManager.default.temporaryDirectory.appendingPathComponent("mb-auth-test-\(UUID().uuidString)")
+            let authDir = parent.appendingPathComponent("format-auth")
+            try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+            try FileManager.default.createDirectory(at: authDir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+            defer { try? FileManager.default.removeItem(at: parent) }
+
+            let me = getuid()
+            let nowEpoch: Int64 = 1_800_000_000
+            let req = Request(
+                action: "format",
+                device: "disk12",
+                identity: "777",
+                formatLabel: "Archive",
+                formatScheme: "GPT",
+                formatSize: 1_000_000_000,
+                formatMediaName: "Studio SSD",
+                formatSession: "777"
+            )
+            func writeTicket(
+                token: String,
+                uid: UInt32 = UInt32(me),
+                whole: String = "disk12",
+                label: String = "Archive",
+                scheme: String = "GPT",
+                size: Int64 = 1_000_000_000,
+                mediaName: String = "Studio SSD",
+                mediaSession: String = "777",
+                issuedAt: Int64 = nowEpoch,
+                expiresAt: Int64 = nowEpoch + 60,
+                mode: Int = 0o600
+            ) throws -> URL {
+                let ticket = FormatAuthorizationTicket(
+                    token: token,
+                    uid: uid,
+                    whole: whole,
+                    label: label,
+                    scheme: scheme,
+                    size: size,
+                    mediaName: mediaName,
+                    mediaSession: mediaSession,
+                    issuedAt: issuedAt,
+                    expiresAt: expiresAt
+                )
+                let url = authDir.appendingPathComponent("token-\(token).json")
+                let data = try JSONEncoder().encode(ticket)
+                try data.write(to: url)
+                try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: url.path)
+                return url
+            }
+
+            let tok1 = String(repeating: "a", count: 64)
+            _ = try writeTicket(token: tok1)
+            check(
+                consumeFormatAuthorizationTicket(token: tok1, request: req, peerUID: me, authDirectory: authDir.path, expectedOwner: me, now: nowEpoch + 5),
+                "valid single-use format authorization ticket succeeds once"
+            )
+            check(
+                !consumeFormatAuthorizationTicket(token: tok1, request: req, peerUID: me, authDirectory: authDir.path, expectedOwner: me, now: nowEpoch + 6),
+                "replaying an already consumed format authorization ticket is rejected"
+            )
+
+            let tokWrongUID = String(repeating: "b", count: 64)
+            _ = try writeTicket(token: tokWrongUID, uid: UInt32(me) + 1)
+            check(
+                !consumeFormatAuthorizationTicket(token: tokWrongUID, request: req, peerUID: me, authDirectory: authDir.path, expectedOwner: me, now: nowEpoch + 5),
+                "format ticket for a different UID is rejected and unlinked"
+            )
+            check(!FileManager.default.fileExists(atPath: authDir.appendingPathComponent("token-\(tokWrongUID).json").path), "rejected format ticket is still consumed")
+
+            let tokWrongLabel = String(repeating: "c", count: 64)
+            _ = try writeTicket(token: tokWrongLabel, label: "OtherLabel")
+            check(
+                !consumeFormatAuthorizationTicket(token: tokWrongLabel, request: req, peerUID: me, authDirectory: authDir.path, expectedOwner: me, now: nowEpoch + 5),
+                "format ticket with mismatched volume label is rejected"
+            )
+
+            let tokExpired = String(repeating: "d", count: 64)
+            _ = try writeTicket(token: tokExpired, issuedAt: nowEpoch - 120, expiresAt: nowEpoch - 60)
+            check(
+                !consumeFormatAuthorizationTicket(token: tokExpired, request: req, peerUID: me, authDirectory: authDir.path, expectedOwner: me, now: nowEpoch),
+                "expired format ticket is rejected"
+            )
+
+            let tokHardLink = String(repeating: "e", count: 64)
+            let hlURL = try writeTicket(token: tokHardLink)
+            let hlAlias = authDir.appendingPathComponent("alias.json")
+            try FileManager.default.linkItem(at: hlURL, to: hlAlias)
+            check(
+                !consumeFormatAuthorizationTicket(token: tokHardLink, request: req, peerUID: me, authDirectory: authDir.path, expectedOwner: me, now: nowEpoch + 5),
+                "hard-linked format ticket (st_nlink > 1) is rejected"
+            )
+            try? FileManager.default.removeItem(at: hlAlias)
+
+            check(
+                !consumeFormatAuthorizationTicket(token: "NOT-A-VALID-HEX-TOKEN", request: req, peerUID: me, authDirectory: authDir.path, expectedOwner: me, now: nowEpoch + 5),
+                "malformed format authorization token is rejected"
+            )
+
+            let tokBadMode = String(repeating: "f", count: 64)
+            _ = try writeTicket(token: tokBadMode)
+            try FileManager.default.setAttributes([.posixPermissions: 0o720], ofItemAtPath: authDir.path)
+            check(
+                !consumeFormatAuthorizationTicket(token: tokBadMode, request: req, peerUID: me, authDirectory: authDir.path, expectedOwner: me, now: nowEpoch + 5),
+                "group-writable format authorization directory is rejected"
+            )
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: authDir.path)
+        }
 
         print("\(n) NTFS checks passed")
     }

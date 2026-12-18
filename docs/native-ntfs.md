@@ -80,19 +80,20 @@ Built into `.build/fskit/MountBridgeNTFS.appex` and embedded by `Scripts/build.p
 | **System-Only Linkage** | **Implemented & Verified** | `otool -L` verified zero references to `macFUSE`, `libfuse`, `fuse-t`, `libintl`, or shared `libntfs`. |
 | **Production macOS Activation** | **Requires Apple Developer ID** | Apple restricts `com.apple.developer.fskit.fsmodule` activation on macOS 15.4+ to releases signed with an Apple Developer ID + Apple-provisioned FSKit entitlement. Local ad-hoc signed builds are verified compile/test artifacts only and will not be loaded by macOS for live physical mounts until signed with a valid Developer ID profile. |
 
-### Building & Running the 37-Check Verification Suite
+### Building & Running the 47-Check Verification Suite
 
 ```sh
 # Build Universal 2 MountBridgeNTFS.appex + standalone fskit-ntfs-tests binary
 python3 Scripts/build-fskit-ntfs.py --arch universal
 
-# Run all 37 end-to-end integration checks (512B + 4096B disposable images)
+# Run all 47 end-to-end integration checks (512B + 4096B disposable images + ObjC wrapper)
 python3 Scripts/test-fskit-ntfs.py
 ```
 
-The test harness (`Scripts/test-fskit-ntfs.py` + `Tests/FSKitNTFS/FSKitNTFSTests.c`) runs entirely on disposable images inside `.build/` and writes a machine-readable report to `.build/fskit/test-report.json`:
+The test harness (`Scripts/test-fskit-ntfs.py` + `Tests/FSKitNTFS/FSKitNTFSTests.c` + Objective-C wrapper tests) runs entirely on disposable images inside `.build/` and writes a machine-readable report to `.build/fskit/test-report.json`:
 - **1 bundle check:** `codesign --verify --strict`, `Info.plist` FSKit attributes, and zero FUSE/`libintl` linkage.
-- **18 checks on 512-byte sector images + 18 checks on 4096-byte sector images (36 checks):** `FSKitBlockIO` 4K alignment/RMW/OOB/EROFS unit checks, non-NTFS rejection, probe UUID/label/health, RW mount + `statfs`, nested/Unicode directories, multi-MB + unaligned overwrites, `setattr` truncate/timestamps/`UF_HIDDEN`, 240-entry paginated `readdir`, full `rename` matrix, hardlinks + symlinks, `unlink`/`rmdir` + 120-file B+tree shrink, sync + umount + fresh remount byte-for-byte check, 4 negative safety-gate checks (dirty, hibernated, pending-log, fast-startup) + byte-identical fixture hash verification, and final `ntfs-preflight --check-only` exit `0`.
+- **21 checks on 512-byte sector images + 21 checks on 4096-byte sector images (42 checks):** `FSKitBlockIO` 4K alignment/RMW/512e MBR partial-tail/OOB/EROFS unit checks, non-NTFS rejection, probe UUID/label/health, RW mount + `statfs`, nested/Unicode directories, multi-MB + unaligned overwrites, `setattr` truncate/timestamps/`UF_HIDDEN`, 240-entry paginated `readdir` (with/without attrs and re-entrant `getattr`), full `rename` matrix + create rollback, hardlinks + symlinks, `unlink`/`rmdir` + 120-file B+tree shrink, 64-bit `MFT_REF` sequence-number `-ESTALE` protection, sync + umount + fresh remount byte-for-byte check, 4 negative safety-gate checks (dirty, hibernated, pending-log, fast-startup) + byte-identical fixture hash verification, DOS 8.3 hardlink regression, and final `ntfs-preflight --check-only` exit `0`.
+- **4 Objective-C wrapper checks:** `MBFSKitNTFSVolume` `enumerateDirectory` with attributes (zero deadlock), `dirVerifier` invalidation across mutations, `volumeStatistics` before/after close, and final `ntfs-preflight --check-only` verification.
 
 > **Verification Scope & Limitations:** Passing the offline integration checks on disposable 512B/4096B images proves engine, alignment, safety-gate, MFT sequence-number, and NTFS structural correctness at the C/libntfs-3g boundary, but does **not** substitute for signed end-to-end live Finder/VFS testing inside macOS 15.4+ under an Apple Developer ID FSKit entitlement (including sleep/wake, hot-unplug revocation, and Windows `chkdsk` cross-validation).
 

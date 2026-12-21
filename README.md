@@ -6,7 +6,7 @@
 
 **Read and write NTFS files in Finder. Manage and safely eject external drives from one Mac app.**
 
-[**Download MountBridge 1.1.1**][dmg] · [Installation guide (PDF)][guide] · [Release notes and checksums][release] · [Русский](README.ru.md)
+[**Download MountBridge 1.1.2**][dmg] · [Installation guide (PDF)][guide] · [Release notes and checksums][release] · [Русский](README.ru.md)
 
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-126581?style=flat-square)
 ![Universal](https://img.shields.io/badge/Apple%20Silicon%20%26%20Intel-Universal-136e77?style=flat-square)
@@ -16,7 +16,7 @@
 
 MountBridge is a free, open-source macOS app for external drives. Copy, edit, rename and delete files on NTFS volumes in Finder. Choose how each volume connects, see which apps are using a drive and eject all its partitions together.
 
-**MountBridge 1.1.1** includes the built-in local NTFS engine, direct-linked safe write cache, and a guided setup in 50 languages. No subscription or kernel extension is required.
+**MountBridge 1.1.2** includes the built-in local NTFS engine, direct-linked safe write cache, fast safe ejection with live blocker control, cancellable read-only verification, and a guided setup in 50 languages. No subscription or kernel extension is required.
 
 <p align="center">
   <img src="docs/assets/ui-light.png" width="680" alt="MountBridge showing two writable NTFS volumes with Drive Diagnostics and one APFS volume with Check &amp; Repair">
@@ -38,8 +38,8 @@ Automatic mounting is optional and off on a fresh install. Enable it in Settings
 | --- | --- |
 | Share files with Windows | Uses the bundled NTFS-3G engine. Volumes marked for a Windows check or left in hibernation stay read-only. |
 | Connect multiple disks | Tracks live device identities, handles GPT and MBR layouts and filters system partitions. |
-| Eject safely | Shows busy apps, waits for pending writes and supports optional ejection on sleep with reconnection on wake. |
-| Check a volume | **Drive Diagnostics** shows access, filesystem and available health information. **Check & Repair** covers supported APFS, HFS+, exFAT and FAT volumes. |
+| Eject safely | Shows busy apps and processes with write/read badges, lets you quit or explicitly confirm Force Stop & Eject without ever force-unmounting, waits for pending writes, and supports optional ejection on sleep with reconnection on wake. |
+| Check a volume | **Drive Diagnostics** shows access, filesystem and available health information. **Check & Repair** covers supported APFS, HFS+, exFAT and FAT volumes with cancellable read-only verification and uninterruptible confirmed repair. |
 | Save readable files | Copies accessible data to the Mac or another physical drive. |
 | Prepare a new drive | Supports NTFS, exFAT, APFS, HFS+ and FAT32 on compatible layouts. Formatting erases the entire selected disk. |
 
@@ -63,7 +63,7 @@ Finder can group writable volumes under an NFS connection. The group may appear 
 
 ![How Finder connects to the local NTFS driver](docs/assets/architecture-light.svg)
 
-[Setup and troubleshooting](docs/ntfs-setup.md) · [Verification](docs/verification-1.1.1.md) · [Changelog](CHANGELOG.md)
+[Setup and troubleshooting](docs/ntfs-setup.md) · [Verification](docs/verification-1.1.2.md) · [Changelog](CHANGELOG.md)
 
 ## Build from source
 
@@ -77,6 +77,6 @@ The build produces `.build/MountBridge.app` and the disk image in `.build/releas
 
 [GPL-3.0-or-later](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md)
 
-[dmg]: https://github.com/pisarev-i-a/mountbridge/releases/download/v1.1.1/MountBridge-1.1.1-macOS-universal.dmg
-[guide]: https://github.com/pisarev-i-a/mountbridge/releases/download/v1.1.1/MountBridge-Installation-Guide.pdf
-[release]: https://github.com/pisarev-i-a/mountbridge/releases/tag/v1.1.1
+[dmg]: https://github.com/pisarev-i-a/mountbridge/releases/download/v1.1.2/MountBridge-1.1.2-macOS-universal.dmg
+[guide]: https://github.com/pisarev-i-a/mountbridge/releases/download/v1.1.2/MountBridge-Installation-Guide.pdf
+[release]: https://github.com/pisarev-i-a/mountbridge/releases/tag/v1.1.2

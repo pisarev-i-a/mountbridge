@@ -5,7 +5,7 @@
 - Exercise mount, unmount, ejection, maintenance, recovery, and formatting tests **only** on disposable disk images created inside `.build/` or a temporary directory.
 - Never open, unmount, format, or write to real external or internal disks (`/Volumes/*` or physical `/dev/disk*`) during automated or manual testing.
 - Never alter production disk inventory logic to include virtual test images.
-- Never force-unmount, `SIGKILL` blocking applications, or present formatting as a data recovery path.
+- Never force-unmount (`umount -f` / `diskutil unmount force`), never automatically `SIGKILL` blocking applications (client process force-stop is allowed only after explicit user confirmation on non-protected console-user processes verified by `(pid, start_time)` and live mount handle, and is always followed by ordinary clean unmount and full write-back flush), and never present formatting as a data recovery path.
 - Preserve honest NTFS capability labels in UI, CLI, and diagnostics (clearly distinguishing macOS read-only mounts, FSKit modules, and FUSE-T/NTFS-3G backends).
 
 ## NTFS Preflight & Journal Replay Invariants

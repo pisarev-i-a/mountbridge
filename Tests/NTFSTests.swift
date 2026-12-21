@@ -149,12 +149,30 @@ import Security
         check(options.contains("norecover") && !options.contains("remove_hiberfile") && !options.contains("force"), "no automatic recovery or hibernation removal")
         check(ntfsLocalMountOptions(uid: 501, readOnly: true).hasSuffix(",ro"), "explicit read-only option")
 
-        // Helper protocol v10 action routing & validation
-        check(ntfsProtocolVersion == 10, "helper upgrade includes single-use ad-hoc format auth and local NFS fixes")
+        // Helper protocol v11 action routing & validation
+        check(ntfsProtocolVersion == 11, "helper upgrade includes protocol v11 read-only blocker inspection and sliced drain")
         let statusReply = handle(Request(action: "status", device: "", identity: ""), 501)
-        check(statusReply.protocolVersion == ntfsProtocolVersion && statusReply.backendKind != nil, "helper status reports protocol v10 and backendKind")
+        check(statusReply.protocolVersion == ntfsProtocolVersion && statusReply.backendKind != nil, "helper status reports protocol v11 and backendKind")
         let unsupportedReply = handle(Request(action: "destroyEverything", device: "disk12s1", identity: valid.identity), 501)
         check(!unsupportedReply.ok && unsupportedReply.code == ReplyCode.unsupported, "unknown helper action refused with structured unsupported code")
+
+        // Protocol v11 read-only blockers action rejects invalid devices and internal disks
+        let badBlockerDev = handle(Request(action: "blockers", device: "disk1;id", identity: ""), 501)
+        check(!badBlockerDev.ok && badBlockerDev.code == ReplyCode.unsupported && badBlockerDev.blockers == nil, "blockers action rejects malformed device identifiers")
+        let internalBlocker = handle(Request(action: "blockers", device: "disk0", identity: ""), 501)
+        check(!internalBlocker.ok && internalBlocker.blockers == nil, "blockers action refuses internal disk0")
+
+        // Reply.blockers Codable round-trip & legacy compatibility
+        let sampleBlocker = BlockingProcess(
+            pid: 4242, startSec: 1_700_000_000, startUsec: 500, uid: 501,
+            name: "QuickTime Player", bundleID: "com.apple.QuickTimePlayerX",
+            isWriting: false, isCWDOnly: false, category: .regularApp, executableOnDisk: false
+        )
+        let blockerReplyEncoded = try JSONEncoder().encode(Reply(ok: true, message: "", protocolVersion: ntfsProtocolVersion, code: ReplyCode.ok, blockers: [sampleBlocker]))
+        let blockerReplyDecoded = try JSONDecoder().decode(Reply.self, from: blockerReplyEncoded)
+        check(blockerReplyDecoded.blockers == [sampleBlocker], "Reply.blockers round-trips cleanly through Codable")
+        let legacyReplyDecoded = try JSONDecoder().decode(Reply.self, from: Data(#"{"ok":true,"message":"ok"}"#.utf8))
+        check(legacyReplyDecoded.blockers == nil, "legacy Reply JSON without blockers field decodes cleanly")
 
         // Ad-hoc peer without an authorization token requests admin auth via notStarted + protocolVersion v10
         let adhocFormatReq = Request(action: "format", device: "disk12", identity: "99", formatLabel: "Archive", formatScheme: "GPT", formatSize: 1_000_000_000, formatMediaName: "SSD", formatSession: "99")
@@ -265,7 +283,7 @@ import Security
             check(exclusive >= 0 && flock(exclusive, LOCK_EX | LOCK_NB) == 0 && !attempt().ok,
                   "active exclusive installer probe blocks a new operation")
             close(exclusive)
-            check(mkdir(installer, 0o700) == 0 && attempt("status").ok, "status remains available during setup")
+            check(mkdir(installer, 0o700) == 0 && attempt("status").ok && attempt("blockers").ok, "read-only status and blockers remain available during setup")
             for action in ["mount", "unmount", "format", "pruneUndo"] {
                 check(attempt(action, work: { fatalError("setup admitted a disk operation") }).code == ReplyCode.busy,
                       "setup blocks " + action)
@@ -1192,8 +1210,36 @@ import Security
         check(slowReply.ok && slowReply.code == ReplyCode.journalRecovered && slowJournal.unmounts == 1 && slowReply.message.hasSuffix("\njournal note"), "structured journalProgress resumes cleanly with only 1 initial RO unmount and sets journalRecovered code")
 
         let endlessJournal = StructuredJournalCase(valid, progressRounds: 100)
-        let endlessReply = endlessJournal.perform()
-        check(!endlessReply.ok && endlessReply.code == ReplyCode.journalProgress && endlessJournal.requests == ntfsJournalRounds + 1 && endlessJournal.notes == 0, "journal recovery rounds are bounded and failures carry no recovery note")
+        var streamedProgress: [String] = []
+        let endlessReply = mountNTFSWithHandoff(endlessJournal.volume!, operations: NTFSHandoffOperations(
+            request: { _ in
+                endlessJournal.requests += 1
+                if endlessJournal.volume?.mount.isEmpty == false {
+                    return Reply(ok: false, message: "NTFS write blocked. Cannot read NTFS metadata: Resource busy", code: ReplyCode.busy)
+                }
+                return Reply(ok: false, message: "Clearing the NTFS journal… 40%", code: ReplyCode.journalProgress)
+            },
+            validate: { _ in endlessJournal.volume },
+            unmount: { _ in endlessJournal.unmounts += 1; endlessJournal.volume?.mount = ""; return CommandResult(code: 0, text: "") },
+            restore: { _ in Reply(ok: true, message: "read only") },
+            wait: {},
+            journalNote: { _, _ in endlessJournal.notes += 1; return "journal note" },
+            waitReplay: { _ in false }
+        ), progress: { text in
+            streamedProgress.append(text)
+        })
+        check(
+            !endlessReply.ok
+                && endlessReply.code == ReplyCode.journalProgress
+                && endlessReply.retryable == true
+                && endlessJournal.requests == ntfsJournalRounds + 1
+                && endlessJournal.notes == 0
+                && streamedProgress.count == ntfsJournalRounds - 1
+                && endlessReply.message.contains("40%")
+                && endlessReply.message.contains("Enable Write")
+                && !endlessReply.message.contains("Continuing automatically"),
+            "journal recovery streams live progress and returns honest paused message instead of stuck continuing banner"
+        )
 
         let lostJournal = StructuredJournalCase(valid, progressRounds: 1)
         lostJournal.finalReply = Reply(ok: false, message: "progress", uncertain: true, code: ReplyCode.journalProgress)

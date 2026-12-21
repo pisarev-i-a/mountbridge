@@ -1444,7 +1444,7 @@ func withNTFSOperationLock(
     owner: uid_t = 0,
     perform: () -> Reply
 ) -> Reply {
-    if action == "status" { return perform() }
+    if action == "status" || action == "blockers" { return perform() }
     func blocked() -> Reply {
         Reply(ok: false, message: L("ntfs.service.busy", "NTFS helper is currently performing a disk operation…"),
               protocolVersion: ntfsProtocolVersion, retryable: true, code: ReplyCode.busy)
@@ -1600,6 +1600,56 @@ private func handleLocalized(_ request: Request, _ peer: VerifiedPeer) -> Reply 
         return helperDeviceLocks.withLock(for: request.device) {
             handleFormatInHelper(request)
         }
+    }
+
+    if request.action == "blockers" {
+        guard validWholeDisk(request.device) || validDevice(request.device) else {
+            return Reply(
+                ok: false,
+                message: L("ntfs.handle.invalid_action", "Unsupported or invalid NTFS helper command."),
+                protocolVersion: ntfsProtocolVersion,
+                code: ReplyCode.unsupported
+            )
+        }
+        let whole = wholeDiskKey(for: request.device)
+        let inventory = Inventory.read(timeout: 5)
+        guard inventory.error == nil,
+              inventory.wholes.contains(whole),
+              let disk = diskDescription(whole),
+              disk["Internal"] as? Bool == false,
+              disk["VirtualOrPhysical"] as? String == "Physical" else {
+            return Reply(
+                ok: false,
+                message: L("ntfs.handle.not_external", "NTFS: selected volume is not an eligible external physical drive."),
+                protocolVersion: ntfsProtocolVersion,
+                code: ReplyCode.unsupported
+            )
+        }
+        let mounted = mountedFilesystems()
+        let siblings = inventory.volumes.filter { $0.whole == whole }
+        let directMounts = mounted.filter { record in
+            if let bsd = bsdDeviceFromMountSource(record.source) {
+                if bsd == whole || bsd.hasPrefix(whole + "s") || siblings.contains(where: { $0.id == bsd }) {
+                    return true
+                }
+            }
+            return record.source == "/dev/" + whole
+                || record.source.hasPrefix("/dev/" + whole + "s")
+                || siblings.contains(where: { "/dev/" + $0.id == record.source })
+        }.map(\.path)
+        let mounts = Array(Set(
+            siblings.filter(\.mounted).map(\.mount)
+                + directMounts
+                + (inventory.mountsByWhole[whole] ?? [])
+        ).filter(isSafeVolumeMountPath).sorted().prefix(8))
+        let found = scanBlockingProcesses(mounts: mounts)
+        return Reply(
+            ok: true,
+            message: "",
+            protocolVersion: ntfsProtocolVersion,
+            code: ReplyCode.ok,
+            blockers: found
+        )
     }
 
     guard ["mount", "unmount"].contains(request.action), validDevice(request.device) else {

@@ -5,7 +5,7 @@ import IOKit
 import Darwin
 
 let appVersionString: String =
-    (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.1.1"
+    (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.1.2"
 let appBundleIdentifier: String =
     Bundle.main.bundleIdentifier ?? "io.github.mountbridge.app"
 let daemonPlistName: String =
@@ -644,6 +644,37 @@ func sameVolume(_ v: Volume) -> Volume? {
     return now
 }
 
+enum BlockerCategory: String, Codable, Equatable {
+    case systemHelper
+    case background
+    case regularApp
+    case systemDaemon
+    case protected
+}
+
+struct BlockingProcess: Codable, Equatable, Identifiable {
+    var pid: Int32
+    var startSec: UInt64
+    var startUsec: UInt64
+    var uid: UInt32
+    var name: String
+    var bundleID: String? = nil
+    var isWriting: Bool = false
+    var isCWDOnly: Bool = false
+    var category: BlockerCategory = .background
+    var executableOnDisk: Bool = false
+
+    var id: String { "\(pid)-\(startSec)-\(startUsec)" }
+
+    var canGentleStop: Bool {
+        category == .systemHelper || category == .background || category == .regularApp
+    }
+
+    var canForceStop: Bool {
+        canGentleStop && uid != 0 && uid == getuid()
+    }
+}
+
 struct Reply: Codable {
     var ok: Bool
     var message: String
@@ -654,6 +685,7 @@ struct Reply: Codable {
     var permissionRequired: Bool? = nil
     var code: String? = nil
     var backendKind: String? = nil
+    var blockers: [BlockingProcess]? = nil
 }
 
 func explain(_ r: CommandResult) -> String {

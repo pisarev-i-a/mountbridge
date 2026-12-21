@@ -16,13 +16,14 @@ struct HealthReport: Codable, Equatable {
     var logPath: String? = nil
     var repairLogPath: String? = nil
     var mediaReadOnly: Bool? = nil
+    var cancelled: Bool? = nil
 
     var repairAllowed: Bool {
         isRepairAllowed()
     }
 
     func isRepairAllowed(at now: Date = Date()) -> Bool {
-        kind == .needsRepair && mediaReadOnly != true && now.timeIntervalSince(date) < 600
+        kind == .needsRepair && mediaReadOnly != true && cancelled != true && now.timeIntervalSince(date) < 600
     }
 }
 
@@ -157,7 +158,8 @@ func overview(_ v: Volume, info: [String: Any], issue: String = "") -> HealthRep
 }
 
 /// Disk repair must never be killed by the generic command timeout. Keep an on-disk
-/// transcript and wait for macOS; cancellation is supported only by copy operations.
+/// transcript and wait for macOS; cancellation is supported only by read-only
+/// verification and file copy operations (never by repair).
 func maintenanceCommand(
     _ path: String,
     _ args: [String],
@@ -165,6 +167,9 @@ func maintenanceCommand(
     cancel: EjectCancellation? = nil,
     progress: (String) -> Void
 ) -> CommandResult {
+    if cancel?.cancelled == true {
+        return CommandResult(code: -15, text: "")
+    }
     let writeFD = createExclusiveFile(at: log, mode: 0o600)
     guard writeFD >= 0 else {
         return CommandResult(code: -1, text: L("maintenance.error.create_log", "Failed to create operation log."))
@@ -203,9 +208,10 @@ func maintenanceCommand(
             if !requestedStop {
                 requestedStop = true
                 stopTime = Date()
+                progress(L("maintenance.progress.stopping", "Stopping verification…"))
                 if process.isRunning { process.terminate() }
             } else if let t = stopTime, Date().timeIntervalSince(t) >= 5.0, process.isRunning {
-                // Only cancellable copy operations pass a non-nil cancel token; diskutil repair never does.
+                // Only read-only verification and copy operations pass a non-nil cancel token; diskutil repair never does.
                 kill(process.processIdentifier, SIGKILL)
                 stopTime = nil
             }
@@ -256,13 +262,35 @@ func enrichFilesystemType(_ v: Volume, volumeInfo: [String: Any]?) -> Volume {
 }
 
 struct MaintenanceEnvironment {
-    var validate: (Volume) -> Volume? = validatedVolume
-    var info: (Volume) -> [String: Any]? = { plist(["info", "-plist", $0.whole], timeout: 10) }
-    var volumeInfo: (Volume) -> [String: Any]? = { plist(["info", "-plist", $0.id], timeout: 10) }
-    var command: ([String], URL, (String) -> Void) -> CommandResult = {
-        maintenanceCommand("/usr/sbin/diskutil", $0, log: $1, progress: $2)
+    var validate: (Volume) -> Volume?
+    var info: (Volume) -> [String: Any]?
+    var volumeInfo: (Volume) -> [String: Any]?
+    var command: ([String], URL, (String) -> Void) -> CommandResult
+    var cancellableCommand: (([String], URL, EjectCancellation?, (String) -> Void) -> CommandResult)?
+    var makeLog: (String) -> URL?
+
+    init(
+        validate: @escaping (Volume) -> Volume? = validatedVolume,
+        info: @escaping (Volume) -> [String: Any]? = { plist(["info", "-plist", $0.whole], timeout: 10) },
+        volumeInfo: @escaping (Volume) -> [String: Any]? = { plist(["info", "-plist", $0.id], timeout: 10) },
+        command: (([String], URL, (String) -> Void) -> CommandResult)? = nil,
+        cancellableCommand: (([String], URL, EjectCancellation?, (String) -> Void) -> CommandResult)? = nil,
+        makeLog: @escaping (String) -> URL? = maintenanceLog
+    ) {
+        self.validate = validate
+        self.info = info
+        self.volumeInfo = volumeInfo
+        if let command {
+            self.command = command
+            self.cancellableCommand = cancellableCommand
+        } else {
+            self.command = { maintenanceCommand("/usr/sbin/diskutil", $0, log: $1, progress: $2) }
+            self.cancellableCommand = cancellableCommand ?? {
+                maintenanceCommand("/usr/sbin/diskutil", $0, log: $1, cancel: $2, progress: $3)
+            }
+        }
+        self.makeLog = makeLog
     }
-    var makeLog: (String) -> URL? = maintenanceLog
 }
 
 func maintenanceOutcome(_ v: Volume, result: CommandResult, repaired: Bool = false) -> HealthReport {
@@ -349,9 +377,32 @@ func maintainVolume(
     repair: Bool,
     approval: HealthReport? = nil,
     acknowledged: Bool = false,
+    cancellation: EjectCancellation? = nil,
     environment env: MaintenanceEnvironment = .init(),
     progress: (String) -> Void
 ) -> HealthReport {
+    // Only read-only verification can be cancelled; repair must always run to completion.
+    let activeCancellation: EjectCancellation? = repair ? nil : cancellation
+
+    func cancelledReport(logPath: String? = nil) -> HealthReport {
+        HealthReport(
+            identity: v.identity,
+            kind: .overview,
+            title: L("maintenance.outcome.cancelled.title", "Verification stopped"),
+            detail: L("maintenance.outcome.cancelled.detail", "File system verification was stopped before completion. Your drive was not modified."),
+            recommendation: L("maintenance.outcome.cancelled.rec", "You can run file system verification again anytime."),
+            logPath: logPath,
+            cancelled: true
+        )
+    }
+
+    func runStep(_ args: [String], log: URL, cancel: EjectCancellation?) -> CommandResult {
+        if let cancellable = env.cancellableCommand {
+            return cancellable(args, log, cancel, progress)
+        }
+        return env.command(args, log, progress)
+    }
+
     func blocked(_ text: String) -> HealthReport {
         HealthReport(
             identity: v.identity,
@@ -410,6 +461,9 @@ func maintainVolume(
     if repair && info["WritableMedia"] as? Bool != true {
         return blocked(L("maintenance.blocked.read_only", "Media is write-protected or writable status was not confirmed. Repair was not started."))
     }
+    if activeCancellation?.cancelled == true {
+        return cancelledReport()
+    }
     guard let log = env.makeLog(repair ? "repair" : "verify") else {
         return blocked(L("maintenance.blocked.changed_or_log", "Drive changed or log file could not be created."))
     }
@@ -419,7 +473,10 @@ func maintainVolume(
             ? L("maintenance.progress.repairing", "macOS is repairing the filesystem. Do not disconnect the drive; wait for completion.")
             : L("maintenance.progress.verifying", "macOS is verifying the filesystem. File access may pause briefly.")
     )
-    let result = env.command([repair ? "repairVolume" : "verifyVolume", current.id], log, progress)
+    let result = runStep([repair ? "repairVolume" : "verifyVolume", current.id], log: log, cancel: activeCancellation)
+    if !repair && activeCancellation?.cancelled == true {
+        return cancelledReport(logPath: log.path)
+    }
     let after = attachment()
     var report = maintenanceOutcome(after ?? v, result: result)
     report.logPath = log.path
@@ -444,7 +501,7 @@ func maintainVolume(
             return report
         }
         progress(L("maintenance.progress.reverify", "Repair finished. Running an independent re-verification…"))
-        let verification = env.command(["verifyVolume", current.id], verificationLog, progress)
+        let verification = runStep(["verifyVolume", current.id], log: verificationLog, cancel: nil)
         let final = attachment()
         report = maintenanceOutcome(final ?? v, result: verification, repaired: true)
         report.logPath = verificationLog.path

@@ -3,20 +3,48 @@ import Foundation
 import Darwin
 
 struct NTFSHandoffOperations {
-    var request: (Volume) -> Reply = {
-        helperCall(Request(
-            action: "mount",
-            device: $0.id,
-            identity: $0.identity,
-            cacheMode: NTFSCacheMode.preferred.rawValue
-        ))
+    var request: (Volume) -> Reply
+    var validate: (Volume) -> Volume?
+    var unmount: (Volume) -> CommandResult
+    var restore: (Volume) -> Reply
+    var wait: () -> Void
+    var journalNote: (Volume, Date) -> String?
+    var waitReplay: (Volume) -> Bool
+    var waitReplayProgress: ((Volume, ((String) -> Void)?) -> Bool)?
+
+    init(
+        request: @escaping (Volume) -> Reply = {
+            helperCall(Request(
+                action: "mount",
+                device: $0.id,
+                identity: $0.identity,
+                cacheMode: NTFSCacheMode.preferred.rawValue
+            ))
+        },
+        validate: @escaping (Volume) -> Volume? = validatedVolume,
+        unmount: @escaping (Volume) -> CommandResult = { unmountWithArbitration($0.id, timeout: 30) },
+        restore: @escaping (Volume) -> Reply = { mountNative($0, readOnly: true) },
+        wait: @escaping () -> Void = { Thread.sleep(forTimeInterval: 0.2) },
+        journalNote: @escaping (Volume, Date) -> String? = { ntfsJournalNote($0.id, since: $1) },
+        waitReplay: ((Volume) -> Bool)? = nil,
+        waitReplayProgress: ((Volume, ((String) -> Void)?) -> Bool)? = nil
+    ) {
+        self.request = request
+        self.validate = validate
+        self.unmount = unmount
+        self.restore = restore
+        self.wait = wait
+        self.journalNote = journalNote
+        if let waitReplay {
+            self.waitReplay = waitReplay
+            self.waitReplayProgress = waitReplayProgress
+        } else {
+            self.waitReplay = { waitForActiveNTFSReplay($0.id, timeout: 120) }
+            self.waitReplayProgress = waitReplayProgress ?? {
+                waitForActiveNTFSReplay($0.id, timeout: 120, progress: $1)
+            }
+        }
     }
-    var validate: (Volume) -> Volume? = validatedVolume
-    var unmount: (Volume) -> CommandResult = { unmountWithArbitration($0.id, timeout: 30) }
-    var restore: (Volume) -> Reply = { mountNative($0, readOnly: true) }
-    var wait: () -> Void = { Thread.sleep(forTimeInterval: 0.2) }
-    var journalNote: (Volume, Date) -> String? = { ntfsJournalNote($0.id, since: $1) }
-    var waitReplay: (Volume) -> Bool = { waitForActiveNTFSReplay($0.id, timeout: 120) }
 }
 
 /// Legacy text marker kept for backward compatibility with older protocol v5 helpers.
@@ -45,7 +73,8 @@ private func isRootOwnedSafeDirectory(_ directory: String) -> Bool {
 func waitForActiveNTFSReplay(
     _ device: String,
     timeout: Double = 120,
-    directory: String = "/var/run/local.mountbridge"
+    directory: String = "/var/run/local.mountbridge",
+    progress: ((String) -> Void)? = nil
 ) -> Bool {
     guard validDevice(device) else { return false }
     guard isRootOwnedSafeDirectory(directory) else { return false }
@@ -94,9 +123,17 @@ func waitForActiveNTFSReplay(
     }
 
     guard replayLocked() && statusIsRunning() else { return false }
-    let deadline = ProcessInfo.processInfo.systemUptime + timeout
+    let started = ProcessInfo.processInfo.systemUptime
+    let deadline = started + timeout
+    var lastReport = started - 2.0
     while ProcessInfo.processInfo.systemUptime < deadline {
         if !replayLocked() { return true }
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - lastReport >= 2.0 {
+            lastReport = now
+            let elapsed = max(1, Int(now - started))
+            progress?(L("ntfs.replay.in_progress", "Replaying pending Windows NTFS journal… (%ds)", elapsed))
+        }
         Thread.sleep(forTimeInterval: 0.5)
     }
     return !replayLocked()
@@ -106,13 +143,56 @@ private func isJournalProgressReply(_ reply: Reply) -> Bool {
     reply.code == ReplyCode.journalProgress || reply.message.contains(ntfsJournalProgressMarker)
 }
 
-func mountNTFSWithHandoff(_ volume: Volume, operations ops: NTFSHandoffOperations = .init()) -> Reply {
+private func extractPercentFragment(from text: String) -> String? {
+    guard let range = text.range(of: #"\b[0-9]{1,3}%"#, options: .regularExpression) else {
+        return nil
+    }
+    return String(text[range])
+}
+
+func mountNTFSWithHandoff(
+    _ volume: Volume,
+    operations ops: NTFSHandoffOperations = .init(),
+    progress: ((String) -> Void)? = nil
+) -> Reply {
     let startedAt = Date()
-    var reply = mountNTFSRound(volume, operations: ops)
+    var activeOps = ops
+    if let progress {
+        if let progressWait = ops.waitReplayProgress {
+            activeOps.waitReplay = { target in
+                progressWait(target, progress)
+            }
+        } else {
+            let baseWaitReplay = ops.waitReplay
+            activeOps.waitReplay = { target in
+                progress(L("ntfs.replay.in_progress", "Replaying pending Windows NTFS journal… (%ds)", 1))
+                return baseWaitReplay(target)
+            }
+        }
+    }
+    var reply = mountNTFSRound(volume, operations: activeOps)
     var rounds = 1
     while !reply.ok, reply.uncertain != true, isJournalProgressReply(reply), rounds < ntfsJournalRounds {
+        progress?(reply.message)
         rounds += 1
-        reply = mountNTFSRound(volume, operations: ops)
+        reply = mountNTFSRound(volume, operations: activeOps)
+    }
+    if !reply.ok, reply.uncertain != true, isJournalProgressReply(reply) {
+        // Bounded automatic rounds stopped; never leave a misleading "continuing automatically..." banner stuck.
+        if let pct = extractPercentFragment(from: reply.message) {
+            reply.message = L(
+                "ntfs.journal.paused",
+                "NTFS journal cleanup did not finish yet (%@). Select “Enable Write” to continue.",
+                pct
+            )
+        } else {
+            reply.message = L(
+                "ntfs.journal.paused_generic",
+                "NTFS journal cleanup did not finish yet. Select “Enable Write” to continue."
+            )
+        }
+        reply.retryable = true
+        reply.code = ReplyCode.journalProgress
     }
     if reply.ok, let note = ops.journalNote(volume, startedAt) {
         reply.message += "\n" + note

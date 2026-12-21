@@ -6,7 +6,7 @@ Please report issues in either public release line. Include the exact version, b
 
 | Version | Scope |
 | ------- | ----- |
-| 1.1.x | Includes the local MountBridge NFS service (`v1.1.0` build 11; `v1.1.1` build 13 adds direct-linked write cache and protocol 10 single-use format authorization). |
+| 1.1.x | Includes the local MountBridge NFS service (`v1.1.0` build 11; `v1.1.1` build 13 adds direct-linked write cache and protocol 10 single-use format authorization; `v1.1.2` build 14 adds protocol 11 read-only blocker inspection, cancellable read-only filesystem verification, and user-confirmed client process force-stop with clean unmount). |
 | 1.0.x | Earlier release without the built-in NFSv3 server. |
 
 ## Reporting a Vulnerability
@@ -28,7 +28,7 @@ MountBridge operates on external block devices and optionally installs a privile
 
 ### 1. Local NTFS service
 
-The default 1.1.1 build uses NTFS-3G through a local NFSv3 server (`mb-nfs`, directly linked with MountBridge's Safe write cache via `-DMBCACHE_DIRECT_LINK` without `DYLD_INSERT_LIBRARIES`) and runs a privileged `mb-nfs` process per managed attachment. The service requires administrator approval to install. Full Disk Access may be requested separately by macOS. Automatic mounting is off on new installations. Upgrades preserve existing preferences.
+The default 1.1.2 build uses NTFS-3G through a local NFSv3 server (`mb-nfs`, directly linked with MountBridge's Safe write cache via `-DMBCACHE_DIRECT_LINK` without `DYLD_INSERT_LIBRARIES`) and runs a privileged `mb-nfs` process per managed attachment. The service requires administrator approval to install. Full Disk Access may be requested separately by macOS. Automatic mounting is off on new installations. Upgrades preserve existing preferences.
 
 The server’s Unix socket lives under a private, randomly named directory in `/private/var/run`. Image tests run unprivileged with a separate temporary directory. No TCP or UDP listener, MOUNT service, or portmapper registration is needed. RPC AUTH_SYS alone is not a trust boundary. Access depends on socket directory permissions, the kernel mount, session-specific handles, the console UID and the helper's existing authorization checks.
 
@@ -79,7 +79,7 @@ MountBridge enforces distinct IPC trust boundaries in `MountBridgeHelper` depend
   - Privileged NTFS formatting (`action == "format"`) is enabled inside the root helper only for Developer ID peers.
 - **Ad-Hoc Signed Builds (Open-Source / Local Developer Builds)**:
   - IPC peers are authenticated via `LOCAL_PEERTOKEN`, requiring the active console user (`uid >= 501`) and `SecCodeCopyPath` matching `/Applications/MountBridge.app/Contents/MacOS/MountBridge`.
-  - Because an ad-hoc signature cannot cryptographically prove who re-signed a user-writable `/Applications/MountBridge.app`, ad-hoc mode limits the helper to `status`, `mount`, `unmount`, and `pruneUndo` strictly on verified external physical drives (mounted with `nodev,nosuid`).
+  - Because an ad-hoc signature cannot cryptographically prove who re-signed a user-writable `/Applications/MountBridge.app`, ad-hoc mode limits the helper to `status`, `blockers` (strictly read-only process metadata on verified external physical disks, never exposing personal file paths or sending signals), `mount`, `unmount`, and `pruneUndo` strictly on verified external physical drives (mounted with `nodev,nosuid`).
   - **Destructive `format` is strictly blocked** in the helper without either Developer ID signing or a valid, root-owned single-use authorization ticket minted under an explicit administrator prompt (bound to the caller's UID, disk, session, size, scheme, and label, with a 60-second TTL and atomic unlink-before-parse consumption).
   - When running as `root` (`uid == 0`), external `.lproj/Localizable.strings` files are loaded only if the file and every ancestor directory are root-owned and non-group/world-writable; otherwise the helper falls back to compiled built-in string tables.
 
@@ -88,3 +88,10 @@ MountBridge enforces distinct IPC trust boundaries in `MountBridgeHelper` depend
 - `ntfs-preflight`, `ntfs-replay`, and `ntfs-undo` are statically linked against a SHA-256 pinned NTFS-3G 2026.7.7 source build with zero third-party dynamic libraries.
 - Writable replay refuses to run without an active `MOUNTBRIDGE_UNDO` journal; every block write records both before/after bytes and flushes with `F_FULLFSYNC` prior to modifying the target device. If an interrupted replay is later followed by an external clean repair (such as Windows `chkdsk`), `ntfs-preflight` switches to strict `ntfs-undo` (no `--resume`) so stale undo records can never overwrite newer Windows modifications.
 - **Residual risk**: Parsing untrusted or intentionally malformed NTFS disk images invokes C code from upstream `libntfs-3g`. Do not connect hostile physical storage devices to a privileged helper without isolation.
+
+### 6. Safe Blocker Inspection & User-Confirmed Client Force-Stop
+
+- The root helper's `blockers` IPC action (protocol 11) is strictly **read-only**: it validates that the requested device is a live external physical disk, runs `/usr/sbin/lsof -b -w -nP -Fpcufa` (never `-Fn`, so personal file paths are never collected or returned), and never signals or terminates any process.
+- Process termination runs exclusively unprivileged in the console user's app (`uid == getuid() != 0`), enforcing an immutable denylist (`launchd`, `WindowServer`, `Finder`, `MountBridge`, `MountBridgeHelper`, `mb-guard`, `mb-nfs`, `ntfs-*`, Spotlight/system daemons) plus user-protected apps.
+- Automatic Tier-1 release touches only stateless console-user preview helpers (`QuickLookUIService`, `qlmanage`, `ThumbnailExtension`) with no write handles open.
+- Explicit user-confirmed **Force Stop & Eject** verifies `(pid, startSec, startUsec)` via `PROC_PIDTBSDINFO` (anti-PID-reuse), `uid == getuid()`, protection status, and live mount handle before both Phase A (graceful `terminate()` / `SIGTERM`) and Phase B (`forceTerminate()` / `SIGKILL`), highlights active writers (`isWriting`) with a warning, and always follows up with ordinary clean `umount` + full write-back cache flush (`DKIOCSYNCHRONIZECACHE`) + `diskutil eject` (never `umount -f`).

@@ -3,21 +3,187 @@ import AppKit
 import Darwin
 
 func blockerPIDs(_ output: String) -> Set<pid_t> {
-    Set(
-        output
-            .split(separator: "\n")
-            .filter { $0.first == "p" }
-            .compactMap { Int32($0.dropFirst()) }
-            .filter { $0 > 1 }
-    )
+    blockerPIDsFromFieldOutput(output)
 }
 
 func executableOnVolume(_ executable: String, mounts: [String]) -> Bool {
-    mounts.contains { $0.hasPrefix("/Volumes/") && executable.hasPrefix($0 + "/") }
+    mounts.contains { isSafeVolumeMountPath($0) && executable.hasPrefix($0 + "/") }
 }
 
-/// Enabled explicitly in settings. No forced quit, global UI or keyboard control.
-/// Apps get their usual Quit request; standalone executables must live on the target disk.
+private func runningApplication(for pid: Int32) -> NSRunningApplication? {
+    NSRunningApplication(processIdentifier: pid)
+}
+
+private func sanitizeAppDisplayName(_ raw: String?) -> String? {
+    guard let raw else { return nil }
+    let trimmed = raw
+        .prefix(100)
+        .filter { !$0.isNewline && !$0.unicodeScalars.contains(where: { $0.value < 32 || $0.value == 127 }) }
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, !trimmed.contains("/"), !trimmed.contains("\\") else { return nil }
+    return trimmed
+}
+
+/// Enriches raw POSIX/helper blocker records with macOS AppKit application names,
+/// bundle identifiers, activation policies, and user-configured protected apps.
+func enrichBlockingProcesses(
+    _ raw: [BlockingProcess],
+    protectedBundleIDs: Set<String>
+) -> [BlockingProcess] {
+    let mergedProtected = protectedBundleIDs.union(BlockerProtection.defaultBundleIDs)
+    var enriched: [BlockingProcess] = []
+    enriched.reserveCapacity(raw.count)
+
+    for var proc in raw {
+        let app = runningApplication(for: proc.pid)
+        let bundleID = app?.bundleIdentifier
+        proc.bundleID = bundleID
+        if let localized = sanitizeAppDisplayName(app?.localizedName) {
+            proc.name = localized
+        }
+        let execPath = processExecutablePath(pid: proc.pid)
+        if isSpotlightSystemDaemonName(proc.name) || proc.uid == 0 {
+            proc.category = .systemDaemon
+        } else if isImmutableProtectedBlocker(
+            pid: proc.pid,
+            name: proc.name,
+            bundleID: bundleID,
+            executablePath: execPath
+        ) || shouldProtectBlocker(bundleID: bundleID, protectedBundleIDs: mergedProtected) {
+            proc.category = .protected
+        } else if let app, app.activationPolicy == .regular {
+            proc.category = .regularApp
+        } else if !proc.isWriting && isStatelessPreviewHelperName(proc.name, executablePath: execPath) {
+            proc.category = .systemHelper
+        } else {
+            proc.category = .background
+        }
+        enriched.append(proc)
+    }
+
+    return sortBlockingProcesses(enriched)
+}
+
+/// Queries the privileged helper (`action: "blockers"`, read-only, no file paths) when available
+/// to see both user processes and root daemons (`mds_stores`, `mdworker*`), merging with local
+/// non-blocking `lsof -b` and AppKit metadata.
+func inspectLiveBlockers(
+    whole: String,
+    mounts: [String],
+    failure: CommandResult,
+    helperReady: Bool,
+    protectedBundleIDs: Set<String>
+) -> [BlockingProcess] {
+    var byPID: [Int32: BlockingProcess] = [:]
+
+    if helperReady && validWholeDisk(whole) {
+        let reply = helperCall(Request(action: "blockers", device: whole, identity: ""), timeout: 4)
+        if reply.ok, let rootBlockers = reply.blockers {
+            for proc in rootBlockers {
+                byPID[proc.pid] = proc
+            }
+        }
+    }
+
+    let localBlockers = scanBlockingProcesses(mounts: mounts, fallbackFailure: failure)
+    for proc in localBlockers {
+        if var existing = byPID[proc.pid] {
+            existing.isWriting = existing.isWriting || proc.isWriting
+            existing.isCWDOnly = existing.isCWDOnly && proc.isCWDOnly
+            existing.executableOnDisk = existing.executableOnDisk || proc.executableOnDisk
+            if existing.startSec == 0 && proc.startSec > 0 {
+                existing.startSec = proc.startSec
+                existing.startUsec = proc.startUsec
+            }
+            byPID[proc.pid] = existing
+        } else {
+            byPID[proc.pid] = proc
+        }
+    }
+
+    return enrichBlockingProcesses(Array(byPID.values), protectedBundleIDs: protectedBundleIDs)
+}
+
+private func appKitBlockerStopHooks() -> BlockerStopHooks {
+    var hooks = BlockerStopHooks()
+    hooks.bundleIDForPID = { pid in
+        runningApplication(for: pid)?.bundleIdentifier
+    }
+    hooks.isRegularApp = { pid in
+        runningApplication(for: pid)?.activationPolicy == .regular
+    }
+    hooks.gentleStop = { pid in
+        if let app = runningApplication(for: pid), app.activationPolicy == .regular {
+            if Thread.isMainThread {
+                return app.terminate()
+            }
+            return DispatchQueue.main.sync { app.terminate() }
+        }
+        return kill(pid, SIGTERM) == 0
+    }
+    hooks.forceStop = { pid in
+        if let app = runningApplication(for: pid), app.activationPolicy == .regular {
+            let accepted: Bool
+            if Thread.isMainThread {
+                accepted = app.forceTerminate()
+            } else {
+                accepted = DispatchQueue.main.sync { app.forceTerminate() }
+            }
+            if accepted { return true }
+        }
+        return kill(pid, SIGKILL) == 0
+    }
+    return hooks
+}
+
+/// Tier-1 automatic zero-data-loss release for stateless preview/thumbnail helpers
+/// (`QuickLookUIService`, `qlmanage`, `ThumbnailExtension`) owned by the current console user.
+/// Never touches writers, regular apps, Finder, or system daemons.
+func releaseStatelessPreviewHelpers(
+    _ blockers: [BlockingProcess],
+    mounts: [String],
+    cancelled: () -> Bool = { false }
+) -> Bool {
+    let helpers = blockers.filter {
+        $0.category == .systemHelper && !$0.isWriting && $0.uid != 0 && $0.uid == getuid()
+    }
+    guard !helpers.isEmpty, !cancelled() else { return false }
+    let report = stopBlockingProcessesCore(
+        helpers,
+        mounts: mounts,
+        force: false,
+        protectedBundleIDs: BlockerProtection.defaultBundleIDs,
+        gentleWaitLimit: 0.8,
+        forceWaitLimit: 0.0,
+        cancelled: cancelled,
+        hooks: appKitBlockerStopHooks()
+    )
+    return report.anySignaled
+}
+
+/// User-triggered blocker release (gentle `force: false`, or confirmed two-phase `force: true`).
+func stopBlockingProcesses(
+    _ targets: [BlockingProcess],
+    mounts: [String],
+    force: Bool,
+    protectedBundleIDs: Set<String> = BlockerProtection.configuredBundleIDs(),
+    cancelled: () -> Bool = { false }
+) -> BlockerStopReport {
+    stopBlockingProcessesCore(
+        targets,
+        mounts: mounts,
+        force: force,
+        protectedBundleIDs: protectedBundleIDs,
+        gentleWaitLimit: force ? 2.5 : 2.0,
+        forceWaitLimit: 2.0,
+        cancelled: cancelled,
+        hooks: appKitBlockerStopHooks()
+    )
+}
+
+/// Enabled explicitly in settings (`closeBlockers`). Sends normal Quit requests to non-protected
+/// regular apps and `SIGTERM` to non-protected user background/CLI processes holding the drive
+/// (never automatic `SIGKILL`, never touches Finder or protected apps).
 final class BlockerReleaser {
     private var requested = Set<String>()
     private let cancelled: () -> Bool
@@ -33,60 +199,29 @@ final class BlockerReleaser {
     }
 
     func release(_ mounts: [String]) -> String {
-        var pids = Set<pid_t>()
-        var messages: [String] = []
-        let validMounts = Array(Set(mounts.filter { $0.hasPrefix("/Volumes/") }).sorted().prefix(8))
+        let validMounts = Array(Set(mounts.filter(isSafeVolumeMountPath)).sorted().prefix(8))
         guard !validMounts.isEmpty, !cancelled() else { return "" }
 
-        let scan = run("/usr/sbin/lsof", ["-nP", "-Fp", "+f", "--"] + validMounts, timeout: 5)
-        if !scan.timedOut {
-            pids.formUnion(blockerPIDs(scan.text))
+        let scanned = enrichBlockingProcesses(
+            scanBlockingProcesses(mounts: validMounts),
+            protectedBundleIDs: protectedBundleIDs
+        )
+        let freshTargets = scanned.filter { proc in
+            guard proc.canGentleStop, proc.uid != 0, proc.uid == getuid() else { return false }
+            return !requested.contains(proc.id)
         }
+        guard !freshTargets.isEmpty else { return "" }
 
-        for pid in pids.sorted().prefix(16) where pid != getpid() && pid != getppid() && !cancelled() {
-            var path = [CChar](repeating: 0, count: 4096)
-            guard proc_pidpath(pid, &path, UInt32(path.count)) > 0 else { continue }
-            let executable = String(cString: path)
-            let key = "\(pid)|\(executable)"
-            guard !requested.contains(key) else { continue }
-
-            // Recheck that this exact process still holds a volume before acting.
-            let recheck = run("/usr/sbin/lsof", ["-nP", "-a", "-p", String(pid), "-Fp", "+f", "--"] + validMounts, timeout: 4)
-            guard !recheck.timedOut && blockerPIDs(recheck.text).contains(pid) else { continue }
-
-            var again = [CChar](repeating: 0, count: 4096)
-            guard proc_pidpath(pid, &again, UInt32(again.count)) > 0,
-                  String(cString: again) == executable else {
-                continue
-            }
-
-            let app = NSRunningApplication(processIdentifier: pid)
-            if shouldProtectBlocker(bundleID: app?.bundleIdentifier, protectedBundleIDs: protectedBundleIDs) {
-                continue
-            }
-            guard !cancelled() else { break }
-
-            if let app, app.activationPolicy == .regular {
-                requested.insert(key)
-                var accepted = false
-                if Thread.isMainThread {
-                    accepted = app.terminate()
-                } else {
-                    DispatchQueue.main.sync {
-                        accepted = app.terminate()
-                    }
-                }
-                if accepted {
-                    let appName = app.localizedName ?? L("blocker.app_fallback", "application")
-                    messages.append(L("blocker.app_quit", "Requested quit for %@ (PID %d).", appName, pid))
-                }
-            } else if executableOnVolume(executable, mounts: validMounts) {
-                requested.insert(key)
-                if kill(pid, SIGTERM) == 0 {
-                    messages.append(L("blocker.disk_proc_term", "Sent termination signal to program running from disk (PID %d).", pid))
-                }
-            }
+        for target in freshTargets {
+            requested.insert(target.id)
         }
-        return messages.joined(separator: " ")
+        let report = stopBlockingProcesses(
+            freshTargets,
+            mounts: validMounts,
+            force: false,
+            protectedBundleIDs: protectedBundleIDs,
+            cancelled: cancelled
+        )
+        return report.anySignaled ? report.summary : ""
     }
 }

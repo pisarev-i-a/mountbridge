@@ -261,6 +261,11 @@ struct EjectCard: Identifiable {
     var running: Bool
     var warning: Bool
     var identity: String? = nil
+    var blockers: [BlockingProcess] = []
+    var mounts: [String] = []
+    var stoppingBlockers: Bool = false
+    var confirmingForceStop: Bool = false
+    var stopStatusMessage: String? = nil
     var id: String { whole }
 }
 
@@ -284,7 +289,7 @@ final class Model: ObservableObject {
     @Published var refreshing = false
     private var refreshInFlight = false
     private enum Feedback {
-        case general, inventory, mount(String, expectsWrite: Bool)
+        case general, inventory, mount(String, expectsWrite: Bool), drive(identity: String?, whole: String)
     }
     private var feedback = Feedback.general
     private var feedbackRevision: UInt64 = 0
@@ -355,6 +360,7 @@ final class Model: ObservableObject {
     @Published var maintenanceWholes = Set<String>()
     @Published var rescueResults: [String: RescueResult] = [:]
     var rescueTokensByWhole: [String: EjectCancellation] = [:]
+    var verifyTokensByWhole: [String: EjectCancellation] = [:]
     @Published var ntfsPreferences = NTFSPreferences(
         saved: UserDefaults.standard.dictionary(forKey: NTFSPreferences.defaultsKey) as? [String: String] ?? [:]
     )
@@ -1245,6 +1251,42 @@ final class Model: ObservableObject {
         warning = false
     }
 
+    func dismissFeedback() {
+        clearFeedback()
+    }
+
+    func dismissRecoveryNote(for identity: String) {
+        recoveryNotes.removeValue(forKey: identity)
+        failedWriteNotes.removeValue(forKey: identity)
+    }
+
+    func reportDriveResult(
+        _ text: String,
+        identity: String? = nil,
+        whole: String,
+        error: Bool = false,
+        lifetime: TimeInterval = 8
+    ) {
+        report(text, error: error)
+        feedback = .drive(identity: identity, whole: whole)
+        guard !error, lifetime > 0 else { return }
+        let revision = feedbackRevision
+        DispatchQueue.main.asyncAfter(deadline: .now() + lifetime) { [weak self] in
+            guard let self, self.feedbackRevision == revision, !self.warning else { return }
+            self.clearFeedback()
+        }
+    }
+
+    func reportTransient(_ text: String, lifetime: TimeInterval = 8) {
+        report(text, error: false)
+        guard lifetime > 0 else { return }
+        let revision = feedbackRevision
+        DispatchQueue.main.asyncAfter(deadline: .now() + lifetime) { [weak self] in
+            guard let self, self.feedbackRevision == revision, !self.warning else { return }
+            self.clearFeedback()
+        }
+    }
+
     // Only the operation that produced a success banner can expire it.
     // A later failure with identical text must remain visible and logged.
     func reportMountResult(_ reply: Reply, identity: String, expectsWrite: Bool = false, lifetime: TimeInterval = 8) {
@@ -1361,6 +1403,24 @@ final class Model: ObservableObject {
         done: (() -> Void)? = nil,
         completed: ((Reply) -> Void)? = nil
     ) {
+        operationWithProgress(
+            title,
+            whole: whole,
+            mountFeedback: mountFeedback,
+            work: { _ in work() },
+            done: done,
+            completed: completed
+        )
+    }
+
+    func operationWithProgress(
+        _ title: String,
+        whole: String? = nil,
+        mountFeedback: (identity: String, expectsWrite: Bool)? = nil,
+        work: @escaping (@escaping (String) -> Void) -> Reply,
+        done: (() -> Void)? = nil,
+        completed: ((Reply) -> Void)? = nil
+    ) {
         if let whole {
             guard !isDiskBusy(whole) else { done?(); return }
             busyWholes.insert(whole)
@@ -1372,11 +1432,20 @@ final class Model: ObservableObject {
         warning = false
         let queue = whole != nil ? diskOpQueue : worker
         queue.async {
-            let r = work()
+            let r = work { text in
+                DispatchQueue.main.async {
+                    if let whole, !self.busyWholes.contains(whole) { return }
+                    if whole == nil && !self.globalBusy { return }
+                    self.message = text
+                    self.warning = false
+                }
+            }
             DispatchQueue.main.async {
                 if let mountFeedback {
                     self.reportMountResult(r, identity: mountFeedback.identity,
                                            expectsWrite: mountFeedback.expectsWrite && r.code != ReplyCode.readOnlyFallback)
+                } else if let whole {
+                    self.reportDriveResult(r.message, whole: whole, error: !r.ok)
                 } else {
                     self.report(r.message, error: !r.ok)
                 }
@@ -1433,13 +1502,13 @@ final class Model: ObservableObject {
         }
         ejections.removeValue(forKey: v.whole)
         let useNTFSWriter = v.ntfs && !readOnly && ntfsReady
-        operation(
+        operationWithProgress(
             L("ui.msg.mounting", "Mounting \"%@\"…", v.name),
             whole: v.whole,
             mountFeedback: (v.identity, useNTFSWriter),
-            work: {
+            work: { progress in
                 if useNTFSWriter {
-                    return mountNTFSWithHandoff(v)
+                    return mountNTFSWithHandoff(v, progress: progress)
                 }
                 return mountNative(v, readOnly: readOnly)
             },
@@ -1490,7 +1559,9 @@ final class Model: ObservableObject {
         suppressed.formUnion(siblings)
         mountQueue.forget(Set(volumes.filter { $0.whole == v.whole }.map(\.identity)))
         let token = EjectCancellation()
-        let releaser = closeBlockers ? BlockerReleaser(cancelled: { token.cancelled }) : nil
+        let protectedIDs = Set(protectedBundleIDs).union(BlockerProtection.defaultBundleIDs)
+        let helperReadyForScan = ntfsConfigured || ntfsReady
+        let releaser = closeBlockers ? BlockerReleaser(protectedBundleIDs: protectedIDs, cancelled: { token.cancelled }) : nil
         let shouldCleanJunk = cleanJunkBeforeEject
         ejectTokens[v.whole] = token
         ejections[v.whole] = EjectCard(
@@ -1501,15 +1572,38 @@ final class Model: ObservableObject {
             warning: false
         )
         if announce {
-            report(L("ui.msg.eject_accepted", "Ejection requested for \"%@\". All partitions on this drive will be unmounted together.", v.name))
+            reportDriveResult(
+                L("ui.msg.eject_accepted", "Ejection requested for \"%@\". All partitions on this drive will be unmounted together.", v.name),
+                whole: v.whole,
+                error: false
+            )
         }
         diskOpQueue.async {
             var environment = ejectEnvironment(v, cancellation: token, cleanJunkBeforeEject: shouldCleanJunk)
+            environment.inspectBlockers = { mounts, failure in
+                inspectLiveBlockers(
+                    whole: v.whole,
+                    mounts: mounts,
+                    failure: failure,
+                    helperReady: helperReadyForScan,
+                    protectedBundleIDs: protectedIDs
+                )
+            }
+            environment.releaseStatelessHelpers = { blockers, mounts in
+                releaseStatelessPreviewHelpers(blockers, mounts: mounts, cancelled: { token.cancelled })
+            }
             if let releaser { environment.releaseBlockers = { releaser.release($0) } }
             let result = EjectEngine().perform(environment: environment, cancellation: token) { progress in
                 DispatchQueue.main.async {
                     guard self.ejectTokens[v.whole] === token else { return }
                     self.ejections[v.whole]?.message = progress.message
+                    if !progress.blockers.isEmpty || !progress.mounts.isEmpty {
+                        self.ejections[v.whole]?.blockers = progress.blockers
+                        self.ejections[v.whole]?.mounts = progress.mounts
+                        if !progress.blockers.contains(where: \.canForceStop) {
+                            self.ejections[v.whole]?.confirmingForceStop = false
+                        }
+                    }
                 }
             }
             DispatchQueue.main.async {
@@ -1524,7 +1618,7 @@ final class Model: ObservableObject {
                     identity: v.identity
                 )
                 let eventMessage = L("ui.msg.volume_event", "“%@”: %@", v.name, result.message)
-                self.report(eventMessage, error: !result.ok)
+                self.reportDriveResult(eventMessage, whole: v.whole, error: !result.ok)
                 if result.ok {
                     NotificationManager.send(
                         id: "eject-ok-\(v.whole)-\(UUID().uuidString)",
@@ -1566,10 +1660,59 @@ final class Model: ObservableObject {
 
     func cancelEjection(_ whole: String) {
         ejectTokens[whole]?.cancel()
+        ejections[whole]?.confirmingForceStop = false
         ejections[whole]?.message = L(
             "ui.msg.eject_cancelling",
             "Stopping wait. An already sent macOS request may still finish; wait for the result."
         )
+    }
+
+    func requestForceStopConfirmation(for whole: String) {
+        guard let card = ejections[whole], card.running, !card.stoppingBlockers,
+              card.blockers.contains(where: \.canForceStop) else { return }
+        ejections[whole]?.confirmingForceStop = true
+    }
+
+    func cancelForceStopConfirmation(for whole: String) {
+        ejections[whole]?.confirmingForceStop = false
+    }
+
+    func stopEjectionBlockers(for whole: String, force: Bool) {
+        guard let card = ejections[whole], card.running, !card.stoppingBlockers,
+              let token = ejectTokens[whole], !token.cancelled else { return }
+        let targets = card.blockers.filter { force ? $0.canForceStop : $0.canGentleStop }
+        guard !targets.isEmpty, !card.mounts.isEmpty else { return }
+        let protectedIDs = Set(protectedBundleIDs).union(BlockerProtection.defaultBundleIDs)
+        let mounts = card.mounts
+
+        ejections[whole]?.stoppingBlockers = true
+        ejections[whole]?.confirmingForceStop = false
+        ejections[whole]?.stopStatusMessage = L(
+            "eject.blocker.stopping",
+            "Stopping selected processes and retrying safe ejection…"
+        )
+
+        diskOpQueue.async {
+            let stopReport = stopBlockingProcesses(
+                targets,
+                mounts: mounts,
+                force: force,
+                protectedBundleIDs: protectedIDs,
+                cancelled: { token.cancelled }
+            )
+            // Wake EjectEngine immediately so ordinary clean unmount + cache flush runs right away.
+            token.wake()
+            DispatchQueue.main.async {
+                guard self.ejectTokens[whole] === token else { return }
+                self.ejections[whole]?.stoppingBlockers = false
+                if !stopReport.summary.isEmpty {
+                    self.ejections[whole]?.stopStatusMessage = stopReport.summary
+                    let stamp = Date().formatted(Date.FormatStyle(date: .numeric, time: .standard, locale: Locale(identifier: L10n.resolvedLanguageCode)))
+                    self.events.insert(stamp + " · " + stopReport.summary, at: 0)
+                    if self.events.count > 80 { self.events.removeLast(self.events.count - 80) }
+                }
+            }
+        }
     }
 
     func cancelAllEjections() {
@@ -1584,6 +1727,9 @@ final class Model: ObservableObject {
         sleepCancellation?.cancel()
         sleepCancellation = nil
         for token in rescueTokensByWhole.values {
+            token.cancel()
+        }
+        for token in verifyTokensByWhole.values {
             token.cancel()
         }
         cancelAllEjections()
@@ -1625,7 +1771,14 @@ final class Model: ObservableObject {
             token.wake()
         }
         let removed = Set(volumes.filter { $0.id == id || $0.whole == id }.map(\.identity))
-        if case .mount(let identity, _) = feedback, removed.contains(identity) { clearFeedback() }
+        switch feedback {
+        case .mount(let identity, _) where removed.contains(identity):
+            clearFeedback()
+        case .drive(let identity, let ownerWhole) where ownerWhole == id || ownerWhole == whole || (identity != nil && removed.contains(identity!)):
+            clearFeedback()
+        default:
+            break
+        }
         retriedAfterGrant.subtract(removed)
         deniedNTFS.subtract(removed)
         retryAccess.subtract(removed)
@@ -1644,14 +1797,14 @@ final class Model: ObservableObject {
         if let card = ejections[id], !card.running {
             ejections.removeValue(forKey: id)
             if !card.warning {
-                report(L("ui.msg.disconnected", "Drive disconnected from Mac. Eject it again next time before unplugging."))
+                reportTransient(L("ui.msg.disconnected", "Drive disconnected from Mac. Eject it again next time before unplugging."))
             }
         } else if whole != id, let card = ejections[whole], !card.running {
             let otherPartitionsRemaining = volumes.contains { $0.whole == whole && $0.id != id }
             if !otherPartitionsRemaining {
                 ejections.removeValue(forKey: whole)
                 if !card.warning {
-                    report(L("ui.msg.disconnected", "Drive disconnected from Mac. Eject it again next time before unplugging."))
+                    reportTransient(L("ui.msg.disconnected", "Drive disconnected from Mac. Eject it again next time before unplugging."))
                 }
             }
         }
@@ -1699,7 +1852,7 @@ final class Model: ObservableObject {
                 }
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(n.mount, forType: .string)
-                self.report(L("ui.msg.path_copied", "Mount path copied to clipboard."))
+                self.reportTransient(L("ui.msg.path_copied", "Mount path copied to clipboard."), lifetime: 5)
             }
         }
     }
@@ -1707,7 +1860,7 @@ final class Model: ObservableObject {
     func copyDeviceID(_ v: Volume) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString("/dev/\(v.id)", forType: .string)
-        report(L("ui.msg.device_copied", "Device ID copied: /dev/%@", v.id))
+        reportTransient(L("ui.msg.device_copied", "Device ID copied: /dev/%@", v.id), lifetime: 5)
     }
 
     func openInTerminal(_ v: Volume) {
@@ -2210,6 +2363,196 @@ private struct DriveCardContainer<Content: View>: View {
     }
 }
 
+private struct EjectBlockerSectionView: View {
+    @ObservedObject var model: Model
+    let card: EjectCard
+    let compact: Bool
+
+    private var gentleTargets: [BlockingProcess] {
+        card.blockers.filter(\.canGentleStop)
+    }
+
+    private var forceTargets: [BlockingProcess] {
+        card.blockers.filter(\.canForceStop)
+    }
+
+    private var writingForceTargets: [BlockingProcess] {
+        forceTargets.filter(\.isWriting)
+    }
+
+    private var hasFinderOnly: Bool {
+        !card.blockers.isEmpty
+            && gentleTargets.isEmpty
+            && card.blockers.contains(where: { $0.bundleID?.lowercased() == "com.apple.finder" || $0.name.lowercased() == "finder" })
+    }
+
+    private var hasSystemDaemonOnly: Bool {
+        !card.blockers.isEmpty
+            && gentleTargets.isEmpty
+            && card.blockers.contains(where: { $0.category == .systemDaemon })
+    }
+
+    private func badgeInfo(for proc: BlockingProcess) -> (text: String, tint: Color) {
+        if proc.isWriting {
+            return (L("eject.blocker.badge.writing", "Writing"), .red)
+        }
+        switch proc.category {
+        case .systemDaemon:
+            return (L("eject.blocker.badge.system", "macOS System"), .secondary)
+        case .protected:
+            return (L("eject.blocker.badge.protected", "Protected"), .secondary)
+        case .systemHelper, .background, .regularApp:
+            if proc.isCWDOnly {
+                return (L("eject.blocker.badge.folder", "Folder open"), .orange)
+            }
+            return (L("eject.blocker.badge.reading", "Reading"), .teal)
+        }
+    }
+
+    var body: some View {
+        let visibleLimit = compact ? 4 : 6
+        let visibleBlockers = Array(card.blockers.prefix(visibleLimit))
+        let overflowCount = max(0, card.blockers.count - visibleBlockers.count)
+
+        VStack(alignment: .leading, spacing: compact ? 5 : 7) {
+            if !visibleBlockers.isEmpty {
+                VStack(alignment: .leading, spacing: compact ? 3 : 4) {
+                    ForEach(visibleBlockers) { proc in
+                        let badge = badgeInfo(for: proc)
+                        HStack(spacing: 6) {
+                            Image(systemName: proc.isWriting ? "pencil.circle.fill" : (proc.category == .protected ? "lock.fill" : "app.fill"))
+                                .font(.system(size: compact ? 9.5 : 10.5))
+                                .foregroundStyle(proc.isWriting ? Color.red : Color.secondary)
+                                .accessibilityHidden(true)
+                            Text(verbatim: "\(proc.name) (PID \(proc.pid))")
+                                .font(.system(size: compact ? 10.5 : 11.5, weight: .medium))
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Spacer(minLength: 4)
+                            Text(badge.text)
+                                .font(.system(size: compact ? 9 : 10, weight: .semibold))
+                                .foregroundStyle(badge.tint)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1.5)
+                                .background(badge.tint.opacity(0.12), in: Capsule())
+                        }
+                    }
+                    if overflowCount > 0 {
+                        Text(L("eject.blocker.more_count", "+%d more", overflowCount))
+                            .font(.system(size: compact ? 9.5 : 10.5))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.horizontal, compact ? 7 : 9)
+                .padding(.vertical, compact ? 5 : 6)
+                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+
+            if let stopStatus = card.stopStatusMessage, !stopStatus.isEmpty {
+                HStack(spacing: 6) {
+                    if card.stoppingBlockers {
+                        ProgressView().controlSize(.mini)
+                    }
+                    Text(stopStatus)
+                        .font(.system(size: compact ? 10 : 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if card.confirmingForceStop && !forceTargets.isEmpty {
+                VStack(alignment: .leading, spacing: compact ? 5 : 7) {
+                    HStack(alignment: .top, spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: compact ? 11 : 12))
+                            .foregroundStyle(.orange)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(L("eject.force_stop.title", "Force-stop blocking processes and eject safely?"))
+                                .font(.system(size: compact ? 10.5 : 11.5, weight: .semibold))
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(L("eject.force_stop.body", "Unsaved changes in these apps may be lost. Afterward, MountBridge flushes all disk buffers and ejects normally without force-unmounting."))
+                                .font(.system(size: compact ? 10 : 11))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if !writingForceTargets.isEmpty {
+                                let names = writingForceTargets.prefix(3).map(\.name).joined(separator: ", ")
+                                Text(L("eject.force_stop.writing_warn", "Warning: %@ is actively writing to the drive. Force-stopping may leave an incomplete file.", names))
+                                    .font(.system(size: compact ? 10 : 11, weight: .medium))
+                                    .foregroundStyle(.red)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+
+                    HStack(spacing: 6) {
+                        Button(L("ui.button.cancel", "Cancel")) {
+                            model.cancelForceStopConfirmation(for: card.whole)
+                        }
+                        .controlSize(compact ? .mini : .small)
+
+                        Button(L("ui.button.force_stop_confirm", "Force Stop & Eject")) {
+                            model.stopEjectionBlockers(for: card.whole, force: true)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.orange)
+                        .controlSize(compact ? .mini : .small)
+                        .disabled(card.stoppingBlockers)
+                    }
+                }
+                .padding(compact ? 7 : 9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.orange.opacity(0.11), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Color.orange.opacity(0.32), lineWidth: 1)
+                )
+            } else if !gentleTargets.isEmpty || !forceTargets.isEmpty {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        blockerActionButtons
+                    }
+                    VStack(alignment: .leading, spacing: 5) {
+                        blockerActionButtons
+                    }
+                }
+                .disabled(card.stoppingBlockers)
+            } else if hasFinderOnly {
+                Text(L("eject.blocker.hint.finder", "Close Finder windows showing this drive to release it."))
+                    .font(.system(size: compact ? 10 : 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if hasSystemDaemonOnly {
+                Text(L("eject.blocker.hint.spotlight", "macOS indexing (Spotlight) is using this drive. Waiting for it to finish safely…"))
+                    .font(.system(size: compact ? 10 : 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var blockerActionButtons: some View {
+        if !gentleTargets.isEmpty {
+            Button(L("ui.button.quit_and_eject", "Quit & Eject")) {
+                model.stopEjectionBlockers(for: card.whole, force: false)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.teal)
+            .controlSize(compact ? .mini : .small)
+            .fixedSize()
+        }
+        if !forceTargets.isEmpty {
+            Button(L("ui.button.force_stop_eject", "Force Stop & Eject…")) {
+                model.requestForceStopConfirmation(for: card.whole)
+            }
+            .controlSize(compact ? .mini : .small)
+            .fixedSize()
+        }
+    }
+}
+
 private struct FooterLinkButton: View {
     let title: String
     let systemImage: String?
@@ -2611,35 +2954,42 @@ struct MenuBarPopoverView: View {
 
     @ViewBuilder
     private func popoverEjectionCard(_ card: EjectCard) -> some View {
-        HStack(spacing: 8) {
-            if card.running {
-                ProgressView().controlSize(.mini)
-            } else {
-                Image(systemName: card.warning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(card.warning ? Color.orange : Color.teal)
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(card.name) · \(card.whole)")
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .lineLimit(1)
-                Text(card.message)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 4)
-            if card.running {
-                Button(L("ui.button.cancel_wait", "Cancel Wait")) {
-                    model.cancelEjection(card.whole)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                if card.running {
+                    ProgressView().controlSize(.mini)
+                } else {
+                    Image(systemName: card.warning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(card.warning ? Color.orange : Color.teal)
+                        .accessibilityHidden(true)
                 }
-                .controlSize(.mini)
-            } else {
-                Button(L("ui.button.dismiss", "Dismiss")) {
-                    model.ejections.removeValue(forKey: card.whole)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(card.name) · \(card.whole)")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .lineLimit(1)
+                    Text(card.message)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .controlSize(.mini)
+                Spacer(minLength: 4)
+                if card.running {
+                    Button(L("ui.button.cancel_wait", "Cancel Wait")) {
+                        model.cancelEjection(card.whole)
+                    }
+                    .controlSize(.mini)
+                } else {
+                    Button(L("ui.button.dismiss", "Dismiss")) {
+                        model.ejections.removeValue(forKey: card.whole)
+                    }
+                    .controlSize(.mini)
+                }
+            }
+
+            if card.running && (!card.blockers.isEmpty || card.stoppingBlockers) {
+                EjectBlockerSectionView(model: model, card: card, compact: true)
             }
         }
         .padding(.horizontal, 10)
@@ -3142,11 +3492,24 @@ struct MainView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if let note = v.connectionAdvice ?? model.recoveryNotes[v.identity] {
+            if let advice = v.connectionAdvice {
                 HStack(alignment: .top, spacing: 6) {
                     Image(systemName: "info.circle.fill")
                         .font(.system(size: 11))
                         .foregroundStyle(.orange)
+                        .padding(.top, 1)
+                        .accessibilityHidden(true)
+                    Text(advice)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else if let note = model.recoveryNotes[v.identity] {
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(model.failedWriteNotes[v.identity] != nil ? Color.orange : Color.teal)
                         .padding(.top, 1)
                         .accessibilityHidden(true)
                     Text(note)
@@ -3154,6 +3517,18 @@ struct MainView: View {
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Button {
+                        model.dismissRecoveryNote(for: v.identity)
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 1)
+                    .help(L("ui.button.dismiss", "Dismiss"))
+                    .accessibilityLabel(L("ui.button.dismiss", "Dismiss"))
                 }
             }
 
@@ -3517,17 +3892,36 @@ struct MainView: View {
                     busy: model.busy || model.hasActiveEjections,
                     refreshing: model.refreshing
                 ) {
+                    let bannerBusy = model.busy || model.hasActiveEjections
                     HStack(spacing: 8) {
-                        Image(systemName: model.warning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                            .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(model.warning ? Color.orange : Color.teal)
-                            .accessibilityHidden(true)
+                        if bannerBusy && !model.warning {
+                            ProgressView()
+                                .controlSize(.mini)
+                                .accessibilityHidden(true)
+                        } else {
+                            Image(systemName: model.warning ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundStyle(model.warning ? Color.orange : Color.teal)
+                                .accessibilityHidden(true)
+                        }
                         Text(model.message)
                             .font(.system(size: 12))
                             .foregroundStyle(.primary)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 0)
+                        Spacer(minLength: 4)
+                        if !bannerBusy && model.initialized {
+                            Button {
+                                model.dismissFeedback()
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .help(L("ui.button.dismiss", "Dismiss"))
+                            .accessibilityLabel(L("ui.button.dismiss", "Dismiss"))
+                        }
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
@@ -3545,7 +3939,7 @@ struct MainView: View {
                     ScrollView {
                         LazyVStack(spacing: 10) {
                             ForEach(model.ejections.values.sorted { $0.whole < $1.whole }) { card in
-                                VStack(alignment: .leading, spacing: 6) {
+                                VStack(alignment: .leading, spacing: 8) {
                                     HStack(spacing: 8) {
                                         if card.running {
                                             ProgressView().controlSize(.small)
@@ -3568,6 +3962,9 @@ struct MainView: View {
                                         .font(.system(size: 12))
                                         .textSelection(.enabled)
                                         .fixedSize(horizontal: false, vertical: true)
+                                    if card.running && (!card.blockers.isEmpty || card.stoppingBlockers) {
+                                        EjectBlockerSectionView(model: model, card: card, compact: false)
+                                    }
                                 }
                                 .padding(13)
                                 .background((card.warning ? Color.orange : Color.teal).opacity(0.09), in: RoundedRectangle(cornerRadius: 12, style: .continuous))

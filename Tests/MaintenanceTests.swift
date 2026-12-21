@@ -377,6 +377,88 @@ import Darwin
             "ENOSPC fast-aborts remaining rescue items immediately"
         )
 
+        // 1.1.2: Read-only verifyVolume is safely cancellable; repairVolume remains strictly uninterruptible
+        do {
+            var verifySawCancelToken = false
+            var repairSawCancelToken: Bool? = nil
+            let cancelVerify = EjectCancellation()
+            let cancelEnv = MaintenanceEnvironment(
+                validate: { _ in volume },
+                info: { _ in ["WritableMedia": true] },
+                cancellableCommand: { args, _, cancel, _ in
+                    if args.first == "verifyVolume" {
+                        verifySawCancelToken = (cancel != nil)
+                        cancel?.cancel()
+                        return CommandResult(code: -15, text: "")
+                    }
+                    repairSawCancelToken = (cancel != nil)
+                    return CommandResult(code: 0, text: "OK")
+                },
+                makeLog: { URL(fileURLWithPath: "/tmp/test-only-" + $0) }
+            )
+            let stoppedVerify = maintainVolume(
+                volume,
+                repair: false,
+                cancellation: cancelVerify,
+                environment: cancelEnv
+            ) { _ in }
+            check(
+                verifySawCancelToken
+                    && stoppedVerify.kind == .overview
+                    && stoppedVerify.cancelled == true
+                    && !stoppedVerify.repairAllowed,
+                "read-only verifyVolume receives cancellation token and returns calm non-repairable stopped report"
+            )
+
+            let preCancelledForRepair = EjectCancellation()
+            preCancelledForRepair.cancel()
+            var postVerifySawCancelToken: Bool? = nil
+            let repairEnv = MaintenanceEnvironment(
+                validate: { _ in volume },
+                info: { _ in ["WritableMedia": true] },
+                cancellableCommand: { args, _, cancel, _ in
+                    if args.first == "repairVolume" {
+                        repairSawCancelToken = (cancel != nil)
+                    } else if args.first == "verifyVolume" {
+                        postVerifySawCancelToken = (cancel != nil)
+                    }
+                    return CommandResult(code: 0, text: "OK")
+                },
+                makeLog: { URL(fileURLWithPath: "/tmp/test-only-" + $0) }
+            )
+            let repairResult = maintainVolume(
+                volume,
+                repair: true,
+                approval: damage,
+                acknowledged: true,
+                cancellation: preCancelledForRepair,
+                environment: repairEnv
+            ) { _ in }
+            check(
+                repairResult.kind == .repaired
+                    && repairSawCancelToken == false
+                    && postVerifySawCancelToken == false,
+                "repairVolume and post-repair verification ignore cancellation tokens and remain strictly uninterruptible"
+            )
+
+            // Real maintenanceCommand cancellation stops read-only subprocess promptly
+            let sleepLog = FileManager.default.temporaryDirectory
+                .appendingPathComponent("MountBridge-CancelTest-\(UUID().uuidString).log")
+            defer { try? FileManager.default.removeItem(at: sleepLog) }
+            let cmdCancel = EjectCancellation()
+            let cmdStart = ProcessInfo.processInfo.systemUptime
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.15) {
+                cmdCancel.cancel()
+            }
+            var sawStoppingProgress = false
+            _ = maintenanceCommand("/bin/sleep", ["30"], log: sleepLog, cancel: cmdCancel) { msg in
+                if msg.contains("Stopping") { sawStoppingProgress = true }
+            }
+            let cmdElapsed = ProcessInfo.processInfo.systemUptime - cmdStart
+            check(cmdElapsed < 2.5 && sawStoppingProgress,
+                  "maintenanceCommand cancels read-only subprocess promptly (\(String(format: "%.2fs", cmdElapsed)))")
+        }
+
         print("\(n) maintenance and rescue tests passed")
     }
 }

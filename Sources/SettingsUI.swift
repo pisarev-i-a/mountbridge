@@ -369,9 +369,14 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     settingsToggleRow(
                         title: L("ui.settings.close_blockers", "Quit apps blocking safe ejection"),
-                        subtitle: L("settings.ejection.blockers_hint", "Asks blocking apps to quit normally (never force-quits) and stops background processes running from the drive."),
+                        subtitle: L("settings.ejection.blockers_hint", "Asks blocking apps to quit normally (never force-quits automatically) and gently stops user background processes holding the drive."),
                         isOn: $model.closeBlockers
                     )
+
+                    Text(L("settings.ejection.force_stop_note", "If an app does not release the drive, you can use “Force Stop & Eject…” directly on the ejection card. MountBridge never force-unmounts a drive and always flushes disk buffers cleanly."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Divider()
 

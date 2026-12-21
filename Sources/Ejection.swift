@@ -29,8 +29,103 @@ enum BlockerProtection {
     }
 }
 
+let immutableProtectedProcessNames: Set<String> = [
+    "kernel_task", "launchd", "windowserver", "loginwindow", "finder",
+    "diskarbitrationd", "diskmanagementd", "storagekitd",
+    "mountbridge", "mountbridgehelper", "mb-guard", "mb-nfs",
+    "ntfs-preflight", "ntfs-replay", "ntfs-undo", "ntfs-3g-nfs", "ntfs-3g-nfs.bin", "go-nfsv4",
+    "mds", "mds_stores", "mdworker", "mdworker_shared", "fseventsd",
+    "coreaudiod", "bluetoothd", "configd", "opendirectoryd", "notifyd", "syslogd",
+    "usereventagent", "dock", "systemuiserver", "controlcenter", "spotlight",
+]
+
+let immutableProtectedBundleIDs: Set<String> = [
+    "com.apple.finder",
+    "com.apple.loginwindow",
+    "com.apple.dock",
+    "com.apple.systemuiserver",
+    "com.apple.controlcenter",
+    "com.apple.spotlight",
+    "io.github.mountbridge.app",
+    "local.mountbridge.app",
+    "io.github.mountbridge.ntfs.helper",
+    "local.mountbridge.ntfs.helper",
+]
+
+let spotlightSystemDaemonNames: Set<String> = [
+    "mds", "mds_stores", "mdworker", "mdworker_shared", "fseventsd",
+]
+
+let statelessPreviewHelperNames: Set<String> = [
+    "quicklookuiservice",
+    "qlmanage",
+    "quicklookthumbnailing",
+    "thumbnailextension",
+    "quicklooksatellite",
+    "thumbnailsagent",
+    "com.apple.quicklook.thumbnailsagent",
+]
+
+func isImmutableProtectedBlocker(
+    pid: Int32,
+    name: String,
+    bundleID: String? = nil,
+    executablePath: String? = nil
+) -> Bool {
+    if pid <= 1 || pid == getpid() || pid == getppid() {
+        return true
+    }
+    let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    if immutableProtectedProcessNames.contains(cleanName) {
+        return true
+    }
+    if let executablePath, !executablePath.isEmpty {
+        let base = URL(fileURLWithPath: executablePath).lastPathComponent.lowercased()
+        if immutableProtectedProcessNames.contains(base) {
+            return true
+        }
+    }
+    if let bundleID, !bundleID.isEmpty {
+        let lower = bundleID.lowercased()
+        if immutableProtectedBundleIDs.contains(lower)
+            || lower == AppIdentity.bundleIdentifier.lowercased()
+            || lower == (Bundle.main.bundleIdentifier ?? "").lowercased() {
+            return true
+        }
+    }
+    return false
+}
+
+func isSpotlightSystemDaemonName(_ name: String) -> Bool {
+    spotlightSystemDaemonNames.contains(name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+}
+
+func isStatelessPreviewHelperName(_ name: String, executablePath: String? = nil) -> Bool {
+    let lower = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    if statelessPreviewHelperNames.contains(lower) {
+        return true
+    }
+    if let executablePath, !executablePath.isEmpty {
+        let base = URL(fileURLWithPath: executablePath).lastPathComponent.lowercased()
+        if statelessPreviewHelperNames.contains(base) {
+            return true
+        }
+    }
+    return false
+}
+
+func processExecutablePath(pid: Int32) -> String? {
+    guard pid > 0 else { return nil }
+    var path = [CChar](repeating: 0, count: 4096)
+    guard proc_pidpath(pid, &path, UInt32(path.count)) > 0 else { return nil }
+    return String(cString: path)
+}
+
 func shouldProtectBlocker(bundleID: String?, protectedBundleIDs: Set<String>) -> Bool {
     guard let bundleID, !bundleID.isEmpty else { return false }
+    if immutableProtectedBundleIDs.contains(bundleID.lowercased()) {
+        return true
+    }
     return protectedBundleIDs.contains(bundleID)
 }
 
@@ -287,6 +382,8 @@ struct EjectResult {
 struct EjectProgress {
     let attempt: Int
     let message: String
+    var blockers: [BlockingProcess] = []
+    var mounts: [String] = []
 }
 
 enum EjectSnapshot {
@@ -439,28 +536,443 @@ private func listWorkingDirectories() -> String? {
     return String(decoding: bytes, as: UTF8.self)
 }
 
-func blockerSummary(_ mounts: [String], _ failure: CommandResult) -> String {
-    var processes = Set<String>()
-    let validMounts = Array(Set(mounts.filter { $0.hasPrefix("/Volumes/") }).sorted().prefix(8))
-    if !validMounts.isEmpty {
-        let result = run("/usr/sbin/lsof", ["-nP", "-Fpc", "+f", "--"] + validMounts, timeout: 5)
-        if !result.timedOut {
-            processes.formUnion(blockingProcesses(result.text))
+private func sanitizeBlockerProcessName(_ raw: Substring) -> String {
+    let trimmed = String(raw.prefix(100))
+        .filter { !$0.isNewline && !$0.isASCIIControl }
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, !trimmed.contains("/"), !trimmed.contains("\\") else { return "" }
+    return trimmed
+}
+
+private func blockerSortRank(_ category: BlockerCategory) -> Int {
+    switch category {
+    case .regularApp: return 0
+    case .background: return 1
+    case .systemHelper: return 2
+    case .protected: return 3
+    case .systemDaemon: return 4
+    }
+}
+
+/// Parses `lsof -b -w -nP -Fpcufa` output into structured `BlockingProcess` records
+/// without ever requesting or disclosing personal file paths.
+func parseDetailedBlockers(
+    _ output: String,
+    mounts: [String],
+    pidInfo: (Int32) -> (uid: UInt32, startSec: UInt64, startUsec: UInt64)? = processIdentityInfo,
+    pidPath: (Int32) -> String? = processExecutablePath,
+    selfPID: Int32 = getpid(),
+    parentPID: Int32 = getppid()
+) -> [BlockingProcess] {
+    struct Accumulator {
+        var name: String = ""
+        var uid: UInt32? = nil
+        var isWriting: Bool = false
+        var hasCWD: Bool = false
+        var hasNonCWDFD: Bool = false
+        var hasTxtFD: Bool = false
+    }
+
+    var map: [Int32: Accumulator] = [:]
+    var currentPID: Int32? = nil
+    var currentFD: String = ""
+
+    for line in output.split(separator: "\n") {
+        guard let prefix = line.first else { continue }
+        let value = line.dropFirst()
+        switch prefix {
+        case "p":
+            if let parsed = Int32(value), parsed > 1, parsed != selfPID, parsed != parentPID {
+                currentPID = parsed
+                currentFD = ""
+                if map[parsed] == nil {
+                    map[parsed] = Accumulator()
+                }
+            } else {
+                currentPID = nil
+                currentFD = ""
+            }
+        case "c":
+            if let pid = currentPID {
+                let clean = sanitizeBlockerProcessName(value)
+                if !clean.isEmpty {
+                    map[pid]?.name = clean
+                }
+            }
+        case "u":
+            if let pid = currentPID, let parsedUID = UInt32(value) {
+                map[pid]?.uid = parsedUID
+            }
+        case "f":
+            currentFD = String(value)
+            if let pid = currentPID {
+                if currentFD == "cwd" {
+                    map[pid]?.hasCWD = true
+                } else if currentFD == "txt" {
+                    map[pid]?.hasTxtFD = true
+                    map[pid]?.hasNonCWDFD = true
+                } else if !currentFD.isEmpty {
+                    map[pid]?.hasNonCWDFD = true
+                }
+            }
+        case "a":
+            if let pid = currentPID, currentFD != "cwd", currentFD != "txt" {
+                let mode = value.trimmingCharacters(in: .whitespaces)
+                if mode == "w" || mode == "u" {
+                    map[pid]?.isWriting = true
+                }
+            }
+        default:
+            break
         }
     }
-    if !processes.isEmpty {
-        return L("eject.blockers.using", "In use by: %@.", processes.sorted().prefix(8).joined(separator: ", "))
+
+    let validMounts = mounts.filter(isSafeVolumeMountPath)
+    var results: [BlockingProcess] = []
+    for (pid, acc) in map {
+        let execPath = pidPath(pid)
+        let fallbackName = execPath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? ""
+        let resolvedName = acc.name.isEmpty ? sanitizeBlockerProcessName(Substring(fallbackName)) : acc.name
+        guard !resolvedName.isEmpty else { continue }
+
+        let info = pidInfo(pid)
+        let uid = info?.uid ?? acc.uid ?? 0
+        let startSec = info?.startSec ?? 0
+        let startUsec = info?.startUsec ?? 0
+        let onDisk = acc.hasTxtFD || (execPath.map { path in
+            validMounts.contains { path.hasPrefix($0 + "/") }
+        } ?? false)
+
+        let category: BlockerCategory
+        if isSpotlightSystemDaemonName(resolvedName) || uid == 0 {
+            category = .systemDaemon
+        } else if isImmutableProtectedBlocker(pid: pid, name: resolvedName, executablePath: execPath) {
+            category = .protected
+        } else if !acc.isWriting && isStatelessPreviewHelperName(resolvedName, executablePath: execPath) {
+            category = .systemHelper
+        } else {
+            category = .background
+        }
+
+        results.append(BlockingProcess(
+            pid: pid,
+            startSec: startSec,
+            startUsec: startUsec,
+            uid: uid,
+            name: resolvedName,
+            bundleID: nil,
+            isWriting: acc.isWriting,
+            isCWDOnly: acc.hasCWD && !acc.hasNonCWDFD && !acc.isWriting,
+            category: category,
+            executableOnDisk: onDisk
+        ))
+    }
+
+    return sortBlockingProcesses(results)
+}
+
+func sortBlockingProcesses(_ list: [BlockingProcess]) -> [BlockingProcess] {
+    list.sorted { a, b in
+        if a.isWriting != b.isWriting { return a.isWriting && !b.isWriting }
+        let ra = blockerSortRank(a.category)
+        let rb = blockerSortRank(b.category)
+        if ra != rb { return ra < rb }
+        let cmp = a.name.localizedCaseInsensitiveCompare(b.name)
+        if cmp != .orderedSame { return cmp == .orderedAscending }
+        return a.pid < b.pid
+    }
+}
+
+func parseDissenterBlocker(
+    from failureText: String,
+    pidInfo: (Int32) -> (uid: UInt32, startSec: UInt64, startUsec: UInt64)? = processIdentityInfo,
+    pidPath: (Int32) -> String? = processExecutablePath
+) -> BlockingProcess? {
+    let pattern = #"dissented by PID ([0-9]+) \(([^\r\n)]+)\)"#
+    guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+          let match = regex.firstMatch(in: failureText, range: NSRange(failureText.startIndex..., in: failureText)),
+          let p = Range(match.range(at: 1), in: failureText),
+          let n = Range(match.range(at: 2), in: failureText),
+          let pid = Int32(failureText[p]),
+          pid > 1, pid != getpid(), pid != getppid() else {
+        return nil
+    }
+    let rawName = URL(fileURLWithPath: String(failureText[n])).lastPathComponent
+    let name = sanitizeBlockerProcessName(Substring(rawName))
+    guard !name.isEmpty else { return nil }
+    let info = pidInfo(pid)
+    let execPath = pidPath(pid)
+    let uid = info?.uid ?? 0
+    let category: BlockerCategory
+    if isSpotlightSystemDaemonName(name) || uid == 0 {
+        category = .systemDaemon
+    } else if isImmutableProtectedBlocker(pid: pid, name: name, executablePath: execPath) {
+        category = .protected
+    } else if isStatelessPreviewHelperName(name, executablePath: execPath) {
+        category = .systemHelper
+    } else {
+        category = .background
+    }
+    return BlockingProcess(
+        pid: pid,
+        startSec: info?.startSec ?? 0,
+        startUsec: info?.startUsec ?? 0,
+        uid: uid,
+        name: name,
+        bundleID: nil,
+        isWriting: false,
+        isCWDOnly: false,
+        category: category,
+        executableOnDisk: false
+    )
+}
+
+/// Scans open files/CWDs on `mounts` using non-blocking `lsof -b -w -nP -Fpcufa`
+/// (with a guarded `+f` fallback only when all target mounts are responsive).
+func scanBlockingProcesses(
+    mounts: [String],
+    fallbackFailure: CommandResult? = nil,
+    runCommand: (String, [String], Double) -> CommandResult = run
+) -> [BlockingProcess] {
+    let validMounts = Array(Set(mounts.filter(isSafeVolumeMountPath)).sorted().prefix(8))
+    var found: [BlockingProcess] = []
+    if !validMounts.isEmpty {
+        let nonBlocking = runCommand("/usr/sbin/lsof", ["-b", "-w", "-nP", "-Fpcufa", "--"] + validMounts, 3.0)
+        if !nonBlocking.timedOut {
+            found = parseDetailedBlockers(nonBlocking.text, mounts: validMounts)
+        }
+        if found.isEmpty {
+            let mounted = mountedFilesystems()
+            let anyStalledNFS = validMounts.contains { path in
+                guard let record = mounted.first(where: { $0.path == path }) else { return false }
+                return record.kind.lowercased() == "nfs" && nfsNotResponding(record) != false
+            }
+            if !anyStalledNFS {
+                let fallbackScan = runCommand("/usr/sbin/lsof", ["-w", "-nP", "-Fpcufa", "+f", "--"] + validMounts, 2.5)
+                if !fallbackScan.timedOut {
+                    found = parseDetailedBlockers(fallbackScan.text, mounts: validMounts)
+                }
+            }
+        }
+    }
+    if let failureText = fallbackFailure?.text,
+       let dissenter = parseDissenterBlocker(from: failureText),
+       !found.contains(where: { $0.pid == dissenter.pid }) {
+        found.append(dissenter)
+        found = sortBlockingProcesses(found)
+    }
+    return Array(found.prefix(16))
+}
+
+func formatBlockerSummary(_ blockers: [BlockingProcess], fallbackFailure: CommandResult) -> String {
+    if !blockers.isEmpty {
+        let names = blockers.prefix(8).map { "\($0.name) (PID \($0.pid))" }
+        return L("eject.blockers.using", "In use by: %@.", names.joined(separator: ", "))
     }
     // Disk Arbitration can identify a dissenter even when lsof lacks access.
     let pattern = #"dissented by PID ([0-9]+) \(([^\r\n)]+)\)"#
     if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
-       let match = regex.firstMatch(in: failure.text, range: NSRange(failure.text.startIndex..., in: failure.text)),
-       let p = Range(match.range(at: 1), in: failure.text),
-       let n = Range(match.range(at: 2), in: failure.text) {
-        let procName = URL(fileURLWithPath: String(failure.text[n])).lastPathComponent
-        return L("eject.blockers.holding", "Held by %@ (PID %@).", procName, String(failure.text[p]))
+       let match = regex.firstMatch(in: fallbackFailure.text, range: NSRange(fallbackFailure.text.startIndex..., in: fallbackFailure.text)),
+       let p = Range(match.range(at: 1), in: fallbackFailure.text),
+       let n = Range(match.range(at: 2), in: fallbackFailure.text) {
+        let procName = URL(fileURLWithPath: String(fallbackFailure.text[n])).lastPathComponent
+        return L("eject.blockers.holding", "Held by %@ (PID %@).", procName, String(fallbackFailure.text[p]))
     }
     return L("eject.blockers.generic", "macOS reports the drive is busy. Process list may be unavailable.")
+}
+
+func blockerSummary(_ mounts: [String], _ failure: CommandResult) -> String {
+    let found = scanBlockingProcesses(mounts: mounts, fallbackFailure: failure)
+    return formatBlockerSummary(found, fallbackFailure: failure)
+}
+
+struct BlockerStopReport: Equatable {
+    var stopped: [String] = []
+    var forceStopped: [String] = []
+    var stillRunning: [String] = []
+    var skippedProtected: [String] = []
+    var summary: String = ""
+
+    var anySignaled: Bool { !stopped.isEmpty || !forceStopped.isEmpty }
+}
+
+/// Injectable POSIX/AppKit hooks so two-phase gentle->force blocker stopping can be
+/// exhaustively tested (including PID reuse, UID boundaries, and denylist immunity).
+struct BlockerStopHooks {
+    var currentUID: () -> UInt32 = { getuid() }
+    var selfPID: () -> Int32 = { getpid() }
+    var parentPID: () -> Int32 = { getppid() }
+    var pidInfo: (Int32) -> (uid: UInt32, startSec: UInt64, startUsec: UInt64)? = processIdentityInfo
+    var pidPath: (Int32) -> String? = processExecutablePath
+    var bundleIDForPID: (Int32) -> String? = { _ in nil }
+    var isRegularApp: (Int32) -> Bool = { _ in false }
+    var holdsMount: (Int32, [String]) -> Bool = { pid, mounts in
+        let validMounts = Array(Set(mounts.filter(isSafeVolumeMountPath)).sorted().prefix(8))
+        guard !validMounts.isEmpty else { return false }
+        let nonBlocking = run("/usr/sbin/lsof", ["-b", "-w", "-nP", "-a", "-p", String(pid), "-Fp", "--"] + validMounts, timeout: 3)
+        if !nonBlocking.timedOut && blockerPIDsFromFieldOutput(nonBlocking.text).contains(pid) {
+            return true
+        }
+        let mounted = mountedFilesystems()
+        let anyStalledNFS = validMounts.contains { path in
+            guard let record = mounted.first(where: { $0.path == path }) else { return false }
+            return record.kind.lowercased() == "nfs" && nfsNotResponding(record) != false
+        }
+        guard !anyStalledNFS else { return false }
+        let fallback = run("/usr/sbin/lsof", ["-w", "-nP", "-a", "-p", String(pid), "-Fp", "+f", "--"] + validMounts, timeout: 2.5)
+        return !fallback.timedOut && blockerPIDsFromFieldOutput(fallback.text).contains(pid)
+    }
+    var gentleStop: (Int32) -> Bool = { pid in kill(pid, SIGTERM) == 0 }
+    var forceStop: (Int32) -> Bool = { pid in kill(pid, SIGKILL) == 0 }
+    var waitStep: (Double) -> Void = { Thread.sleep(forTimeInterval: $0) }
+    var now: () -> Double = { ProcessInfo.processInfo.systemUptime }
+}
+
+func blockerPIDsFromFieldOutput(_ output: String) -> Set<pid_t> {
+    Set(
+        output
+            .split(separator: "\n")
+            .filter { $0.first == "p" }
+            .compactMap { Int32($0.dropFirst()) }
+            .filter { $0 > 1 }
+    )
+}
+
+/// Safely stops ONLY user-owned, non-protected client processes verified by
+/// `(pid, startSec, startUsec)`, `uid == getuid() != 0`, denylist/protection check,
+/// and live handle confirmation on `mounts`.
+///
+/// Phase A always attempts a graceful quit (`terminate()` / `SIGTERM`) first and polls
+/// for clean exit. Phase B (`SIGKILL` / `forceTerminate()`) runs ONLY when `force == true`
+/// AND only after re-verifying `(pid, startSec, startUsec)`, UID, protection, and active
+/// mount handle on each surviving process. Never unmounts or touches system daemons.
+func stopBlockingProcessesCore(
+    _ targets: [BlockingProcess],
+    mounts: [String],
+    force: Bool,
+    protectedBundleIDs: Set<String> = BlockerProtection.defaultBundleIDs,
+    gentleWaitLimit: Double = 2.5,
+    forceWaitLimit: Double = 2.0,
+    cancelled: () -> Bool = { false },
+    hooks: BlockerStopHooks = .init()
+) -> BlockerStopReport {
+    var report = BlockerStopReport()
+    let validMounts = Array(Set(mounts.filter(isSafeVolumeMountPath)).sorted().prefix(8))
+    let callerUID = hooks.currentUID()
+    let myPID = hooks.selfPID()
+    let myPPID = hooks.parentPID()
+    let mergedProtected = protectedBundleIDs.union(BlockerProtection.defaultBundleIDs)
+
+    guard !validMounts.isEmpty, callerUID != 0, !cancelled() else {
+        return report
+    }
+
+    func stillAliveSameProcess(_ target: BlockingProcess) -> Bool {
+        guard let live = hooks.pidInfo(target.pid) else { return false }
+        guard live.uid == callerUID && live.uid != 0 else { return false }
+        if target.startSec > 0 || target.startUsec > 0 {
+            return live.startSec == target.startSec && live.startUsec == target.startUsec
+        }
+        return true
+    }
+
+    func verifyEligible(_ target: BlockingProcess) -> Bool {
+        guard target.pid > 1,
+              target.pid != myPID,
+              target.pid != myPPID,
+              target.category != .protected,
+              target.category != .systemDaemon else {
+            return false
+        }
+        guard stillAliveSameProcess(target) else { return false }
+        let execPath = hooks.pidPath(target.pid)
+        let liveBundleID = hooks.bundleIDForPID(target.pid) ?? target.bundleID
+        if isImmutableProtectedBlocker(
+            pid: target.pid,
+            name: target.name,
+            bundleID: liveBundleID,
+            executablePath: execPath
+        ) || shouldProtectBlocker(bundleID: liveBundleID, protectedBundleIDs: mergedProtected) {
+            return false
+        }
+        return hooks.holdsMount(target.pid, validMounts)
+    }
+
+    var seenPIDs = Set<Int32>()
+    var gentleTargets: [BlockingProcess] = []
+    var messages: [String] = []
+
+    for target in targets.prefix(16) {
+        if cancelled() { break }
+        guard seenPIDs.insert(target.pid).inserted else { continue }
+        let execPath = hooks.pidPath(target.pid)
+        let liveBundleID = hooks.bundleIDForPID(target.pid) ?? target.bundleID
+        if target.category == .protected
+            || target.category == .systemDaemon
+            || isImmutableProtectedBlocker(pid: target.pid, name: target.name, bundleID: liveBundleID, executablePath: execPath)
+            || shouldProtectBlocker(bundleID: liveBundleID, protectedBundleIDs: mergedProtected) {
+            report.skippedProtected.append("\(target.name) (PID \(target.pid))")
+            continue
+        }
+        guard verifyEligible(target) else { continue }
+        if hooks.gentleStop(target.pid) {
+            gentleTargets.append(target)
+            let label = "\(target.name) (PID \(target.pid))"
+            if hooks.isRegularApp(target.pid) {
+                messages.append(L("blocker.app_quit", "Requested quit for %@ (PID %d).", target.name, target.pid))
+            } else {
+                messages.append(L("blocker.proc_term", "Requested stop for %@ (PID %d).", target.name, target.pid))
+            }
+            report.stopped.append(label)
+        }
+    }
+
+    guard !gentleTargets.isEmpty else {
+        if messages.isEmpty {
+            report.summary = L("blocker.stop.none_eligible", "No stoppable user processes remain on this drive.")
+        } else {
+            report.summary = messages.joined(separator: " ")
+        }
+        return report
+    }
+
+    // Poll cleanly for Phase A (graceful) exits before escalating or waking EjectEngine.
+    let gentleDeadline = hooks.now() + max(0.0, gentleWaitLimit)
+    while !cancelled() && hooks.now() < gentleDeadline {
+        let anyAlive = gentleTargets.contains(where: stillAliveSameProcess)
+        if !anyAlive { break }
+        hooks.waitStep(min(0.1, max(0.0, gentleDeadline - hooks.now())))
+    }
+
+    var survivors = gentleTargets.filter(stillAliveSameProcess)
+
+    if force && !survivors.isEmpty && !cancelled() {
+        var forcedTargets: [BlockingProcess] = []
+        for target in survivors {
+            if cancelled() { break }
+            // Re-verify exact process identity, UID, protection, and active mount handle before SIGKILL!
+            guard verifyEligible(target) else { continue }
+            if hooks.forceStop(target.pid) {
+                forcedTargets.append(target)
+                let label = "\(target.name) (PID \(target.pid))"
+                report.forceStopped.append(label)
+                messages.append(L("blocker.proc_force_stop", "Force-stopped %@ (PID %d).", target.name, target.pid))
+            }
+        }
+        if !forcedTargets.isEmpty {
+            let forceDeadline = hooks.now() + max(0.0, forceWaitLimit)
+            while !cancelled() && hooks.now() < forceDeadline {
+                let anyAlive = forcedTargets.contains(where: stillAliveSameProcess)
+                if !anyAlive { break }
+                hooks.waitStep(min(0.1, max(0.0, forceDeadline - hooks.now())))
+            }
+        }
+        survivors = gentleTargets.filter(stillAliveSameProcess)
+    }
+
+    report.stillRunning = survivors.map { "\($0.name) (PID \($0.pid))" }
+    report.summary = messages.joined(separator: " ")
+    return report
 }
 
 /// Injectable boundaries allow destructive scenarios to be exercised without user media.
@@ -468,8 +980,10 @@ struct EjectEnvironment {
     var snapshot: () -> EjectSnapshot
     var command: (_ timeout: Double) -> CommandResult
     var blockers: ([String], CommandResult) -> String
+    var inspectBlockers: (([String], CommandResult) -> [BlockingProcess])? = nil
     var now: () -> Double = { ProcessInfo.processInfo.systemUptime }
     var wait: (Double) -> Void
+    var releaseStatelessHelpers: (([BlockingProcess], [String]) -> Bool)? = nil
     var releaseBlockers: (([String]) -> String)? = nil
     var preEjectCleanup: (([String]) -> Void)? = nil
     var preEjectCleanupWithProgress: (([String], (String) -> Void) -> Void)? = nil
@@ -617,7 +1131,24 @@ struct EjectEngine {
             }
             if cancellation.cancelled { continue }
 
-            let detail = env.blockers(mounts, result)
+            let foundBlockers: [BlockingProcess]
+            let detail: String
+            if let inspect = env.inspectBlockers {
+                foundBlockers = inspect(mounts, result)
+                detail = formatBlockerSummary(foundBlockers, fallbackFailure: result)
+            } else {
+                foundBlockers = []
+                detail = env.blockers(mounts, result)
+            }
+
+            // Tier-1 safe release: stateless preview/thumbnail helpers owned by current user (never writers).
+            var releasedStateless = false
+            if !cancellation.cancelled,
+               !foundBlockers.isEmpty,
+               let releaseHelpers = env.releaseStatelessHelpers {
+                releasedStateless = releaseHelpers(foundBlockers, mounts)
+            }
+
             // Revalidate after diagnostics before asking applications to quit.
             var released = ""
             if !cancellation.cancelled,
@@ -626,6 +1157,9 @@ struct EjectEngine {
                checked == identity {
                 released = release(currentMounts)
             }
+            let remainingBlockers = releasedStateless
+                ? foundBlockers.filter { $0.category != .systemHelper }
+                : foundBlockers
             progress(EjectProgress(
                 attempt: attempt,
                 message: L(
@@ -633,9 +1167,19 @@ struct EjectEngine {
                     "%@ %@ Retrying automatically for up to 10 minutes. If an app prompts to save files, respond in its window.",
                     detail,
                     released
-                )
+                ),
+                blockers: remainingBlockers,
+                mounts: mounts
             ))
-            env.wait(min(retryInterval, max(0, deadline - env.now())))
+            let sleepDuration: Double
+            if releasedStateless && remainingBlockers.isEmpty {
+                sleepDuration = min(0.35, max(0, deadline - env.now()))
+            } else if !released.isEmpty {
+                sleepDuration = min(0.6, min(retryInterval, max(0, deadline - env.now())))
+            } else {
+                sleepDuration = min(retryInterval, max(0, deadline - env.now()))
+            }
+            env.wait(sleepDuration)
         }
     }
 }
@@ -705,27 +1249,33 @@ func isDriverDrainingReply(_ reply: Reply) -> Bool {
 }
 
 /// Polls helper unmount cleanly when mbcache is still draining large dirty buffers on USB HDDs.
+/// When a cancellation token is provided (interactive eject), helper requests are sliced into
+/// short 10-second windows so "Cancel Wait" responds promptly instead of blocking up to 70 seconds.
 func unmountLocalNTFSWithDrain(
     _ sibling: Volume,
     cancellation: EjectCancellation? = nil,
     maxWait: Double = 60,
     call: (Request, Int) -> Reply = helperCall,
     hasReceipt: (String) -> Bool = { localNTFSReceipt($0) != nil },
-    guardHeld: (String) -> Bool = ntfsGuardHeld
+    guardHeld: (String) -> Bool = ntfsGuardHeld,
+    progress: ((String) -> Void)? = nil
 ) -> Reply {
     let boundedMaxWait = max(1.0, maxWait)
     let deadline = ProcessInfo.processInfo.systemUptime + boundedMaxWait
     var request = Request(action: "unmount", device: sibling.id, identity: sibling.identity)
-    request.unmountTimeout = max(2, Int(ceil(boundedMaxWait)))
-    let initialCallTimeout = min(70, max(5, Int(ceil(boundedMaxWait)) + 2))
+    let sliceLimit: Double = cancellation != nil ? 10.0 : boundedMaxWait
+    let initialSlice = min(sliceLimit, boundedMaxWait)
+    request.unmountTimeout = max(2, Int(ceil(initialSlice)))
+    let initialCallTimeout = min(70, max(5, Int(ceil(initialSlice)) + 2))
     var reply = call(request, initialCallTimeout)
     while isDriverDrainingReply(reply) {
+        progress?(reply.message)
         if cancellation?.cancelled == true {
             return Reply(ok: false, message: L("eject.ntfs.cancelled", "Ejection canceled."), code: ReplyCode.cancelled)
         }
         let remaining = deadline - ProcessInfo.processInfo.systemUptime
         if remaining <= 0 { break }
-        let sleepInterval = min(1.5, remaining)
+        let sleepInterval = min(cancellation != nil ? 0.5 : 1.5, remaining)
         if let cancellation {
             cancellation.wait(sleepInterval)
         } else {
@@ -742,8 +1292,9 @@ func unmountLocalNTFSWithDrain(
         }
         let retryRemaining = deadline - ProcessInfo.processInfo.systemUptime
         if retryRemaining <= 0 { break }
-        request.unmountTimeout = max(2, Int(ceil(retryRemaining)))
-        let retryCallTimeout = min(70, max(5, Int(ceil(retryRemaining)) + 2))
+        let retrySlice = min(sliceLimit, retryRemaining)
+        request.unmountTimeout = max(2, Int(ceil(retrySlice)))
+        let retryCallTimeout = min(70, max(5, Int(ceil(retrySlice)) + 2))
         reply = call(request, retryCallTimeout)
     }
     return reply
@@ -759,14 +1310,18 @@ private func ntfsGuardHeld(_ id: String) -> Bool {
 /// of IOMedia identities, including currently unmounted siblings.
 func reverifiedUnmountTarget(
     _ siblings: [Volume],
-    readInventory: () -> Inventory = { Inventory.read(timeout: 3) },
+    readInventory: () -> Inventory = { Inventory.read(timeout: 6) },
     receiptFor: (String) -> NTFSLocalMount? = localNTFSReceipt,
     guardHeld: (String) -> Bool = ntfsGuardHeld
 ) -> Bool {
     guard let whole = siblings.first?.whole, validWholeDisk(whole),
           siblings.allSatisfy({ $0.whole == whole && !$0.internalDisk && !$0.hasLegacyExport
               && (UInt64($0.mediaSession) ?? 0) > 0 }) else { return false }
-    let fresh = readInventory()
+    var fresh = readInventory()
+    if fresh.error != nil {
+        Thread.sleep(forTimeInterval: 0.3)
+        fresh = readInventory()
+    }
     guard fresh.error == nil, fresh.wholes.contains(whole) else { return false }
     let current = fresh.volumes.filter { $0.whole == whole }
     return current.count == siblings.count &&
@@ -864,21 +1419,42 @@ func ejectEnvironment(
     cleanJunkBeforeEject: Bool = false
 ) -> EjectEnvironment {
     var lockedFingerprint: String? = nil
+    // Reuse the fresh inventory captured by snapshot() for the immediate pre-command check
+    // (valid for <= 0.75s) to avoid running `diskutil list -plist` twice back-to-back per attempt.
+    // Post-drain re-verification always performs a fresh Inventory.read().
+    var recentSnapshot: (time: Double, inventory: Inventory)? = nil
     return EjectEnvironment(
         snapshot: {
-            let snap = ejectSnapshot(volume, requireSelection: lockedFingerprint == nil)
+            let inv = Inventory.read(timeout: 15)
+            let snap = ejectSnapshot(volume, requireSelection: lockedFingerprint == nil, readInventory: { inv })
+            if inv.error == nil {
+                recentSnapshot = (ProcessInfo.processInfo.systemUptime, inv)
+            } else {
+                recentSnapshot = nil
+            }
             if lockedFingerprint == nil, case let .present(fp, _) = snap {
                 lockedFingerprint = fp
             }
             return snap
         },
         command: { timeout in
-            executeEjectCommand(
+            var usedRecent = false
+            let res = executeEjectCommand(
                 volume,
                 timeout: timeout,
                 cancellation: cancellation,
-                expectedPhysicalFingerprint: lockedFingerprint
+                expectedPhysicalFingerprint: lockedFingerprint,
+                readInventory: {
+                    if !usedRecent, let cached = recentSnapshot,
+                       ProcessInfo.processInfo.systemUptime - cached.time <= 0.75 {
+                        usedRecent = true
+                        return cached.inventory
+                    }
+                    return Inventory.read(timeout: 15)
+                }
             )
+            recentSnapshot = nil
+            return res
         },
         blockers: blockerSummary,
         wait: { cancellation.wait($0) },

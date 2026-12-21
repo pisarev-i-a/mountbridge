@@ -1469,6 +1469,73 @@ private func makeShowcaseModel() -> Model {
             precondition(prefixMiss == nil, "sibling prefix path must not falsely match volume")
         }
 
-        print("PASS: UI render, EN/RU localization, per-disk busy locking, Onboarding, Settings, Eject All & reconnect checks")
+        // 11. 1.1.2: Dismissible feedback/card notes & live EjectCard blocker + force-stop confirmation renders
+        do {
+            let myUID = getuid()
+            let ejectModel = Model()
+            ejectModel.initialized = true
+            ejectModel.applyVolumes(model.volumes)
+            ejectModel.reportDriveResult("File system verification passed", identity: model.volumes[0].identity, whole: model.volumes[0].whole, error: false, lifetime: 0)
+            precondition(!ejectModel.message.isEmpty)
+            ejectModel.dismissFeedback()
+            precondition(ejectModel.message.isEmpty && !ejectModel.warning, "dismissFeedback clears top status banner")
+
+            ejectModel.recoveryNotes[model.volumes[0].identity] = "Recoverable note"
+            ejectModel.failedWriteNotes[model.volumes[0].identity] = "Recoverable note"
+            ejectModel.dismissRecoveryNote(for: model.volumes[0].identity)
+            precondition(ejectModel.recoveryNotes[model.volumes[0].identity] == nil && ejectModel.failedWriteNotes[model.volumes[0].identity] == nil, "dismissRecoveryNote clears stored drive card note")
+
+            let liveBlockers: [BlockingProcess] = [
+                BlockingProcess(pid: 8101, startSec: 100, startUsec: 1, uid: myUID, name: "ffmpeg", isWriting: true, isCWDOnly: false, category: .background),
+                BlockingProcess(pid: 8102, startSec: 100, startUsec: 2, uid: myUID, name: "QuickTime Player", bundleID: "com.apple.QuickTimePlayerX", isWriting: false, isCWDOnly: false, category: .regularApp),
+                BlockingProcess(pid: 8103, startSec: 100, startUsec: 3, uid: myUID, name: "zsh", isWriting: false, isCWDOnly: true, category: .background),
+                BlockingProcess(pid: 8104, startSec: 100, startUsec: 4, uid: myUID, name: "Finder", bundleID: "com.apple.finder", isWriting: false, isCWDOnly: false, category: .protected),
+                BlockingProcess(pid: 8105, startSec: 100, startUsec: 5, uid: 0, name: "mds_stores", isWriting: false, isCWDOnly: false, category: .systemDaemon),
+            ]
+            ejectModel.ejections["disk4"] = EjectCard(
+                whole: "disk4",
+                name: "Studio NVMe",
+                message: "In use by: ffmpeg (PID 8101), QuickTime Player (PID 8102), zsh (PID 8103). Retrying automatically…",
+                running: true,
+                warning: false,
+                identity: model.volumes[0].identity,
+                blockers: liveBlockers,
+                mounts: ["/Volumes/Studio NVMe"],
+                stoppingBlockers: false,
+                confirmingForceStop: true
+            )
+            let renderRoot = tempDir
+            for (lang, tag, appearance, width) in [
+                (AppLanguage.en, "eject-card-en-light", NSAppearance.Name.aqua, CGFloat(540)),
+                (AppLanguage.ru, "eject-card-ru-dark", NSAppearance.Name.darkAqua, CGFloat(540)),
+                (AppLanguage.ar, "eject-card-ar-rtl", NSAppearance.Name.aqua, CGFloat(480)),
+            ] {
+                ejectModel.setLanguage(lang)
+                let mainOut = renderRoot.appendingPathComponent("mountbridge-uitest-\(tag).png").path
+                renderRetinaPNG(
+                    MainView(model: ejectModel),
+                    size: NSSize(width: width, height: 640),
+                    appearance: NSAppearance(named: appearance)!,
+                    scale: 1,
+                    to: mainOut
+                )
+                precondition(FileManager.default.fileExists(atPath: mainOut), "rendered \(tag)")
+                _ = try? FileManager.default.removeItem(atPath: mainOut)
+            }
+            ejectModel.setLanguage(.ru)
+            let popBlockerOut = renderRoot.appendingPathComponent("mountbridge-uitest-popover-blockers.png").path
+            renderRetinaPNG(
+                MenuBarPopoverView(model: ejectModel),
+                size: NSSize(width: MenuBarPopoverView.popoverWidth, height: 520),
+                appearance: NSAppearance(named: .darkAqua)!,
+                scale: 1,
+                to: popBlockerOut
+            )
+            precondition(FileManager.default.fileExists(atPath: popBlockerOut), "rendered popover with blockers")
+            _ = try? FileManager.default.removeItem(atPath: popBlockerOut)
+            ejectModel.setLanguage(.en)
+        }
+
+        print("PASS: UI render, EN/RU localization, per-disk busy locking, Onboarding, Settings, Eject All, blocker control & reconnect checks")
     }
 }

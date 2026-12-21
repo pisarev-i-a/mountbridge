@@ -135,7 +135,45 @@ import SwiftUI
         disconnectView.layoutSubtreeIfNeeded()
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
 
+        // 1.1.2: Successful verify/repair clears stale recoveryNotes & verifyToken never marks uninterruptible
+        do {
+            let cleanModel = Model()
+            cleanModel.volumes = [volume]
+            cleanModel.recoveryNotes[volume.identity] = "Old failure note"
+            let verifyToken = EjectCancellation()
+            cleanModel.busyWholes.insert(volume.whole)
+            cleanModel.maintenanceActiveWholes.insert(volume.whole)
+            cleanModel.verifyTokensByWhole[volume.whole] = verifyToken
+            precondition(!cleanModel.hasUninterruptibleOperation, "cancellable read-only verification must not mark uninterruptible")
+            precondition(cleanModel.verifyToken(for: volume.whole) === verifyToken, "verifyToken exposed for Stop Verification button")
+            cleanModel.verifyTokensByWhole.removeValue(forKey: volume.whole)
+            cleanModel.maintenanceActiveWholes.remove(volume.whole)
+            cleanModel.busyWholes.remove(volume.whole)
+
+            let verifiedReport = maintenanceOutcome(volume, result: CommandResult(code: 0, text: "OK"))
+            cleanModel.applyFilesystemReport(verifiedReport, for: volume)
+            precondition(cleanModel.recoveryNotes[volume.identity] == nil, "successful verification clears stale orange card note")
+            precondition(!cleanModel.warning && cleanModel.message == verifiedReport.title, "successful verification sets non-warning feedback")
+
+            let stoppedReport = HealthReport(
+                identity: volume.identity,
+                kind: .overview,
+                title: L("maintenance.outcome.cancelled.title", "Verification stopped"),
+                detail: L("maintenance.outcome.cancelled.detail", "Stopped"),
+                recommendation: L("maintenance.outcome.cancelled.rec", "Retry"),
+                cancelled: true
+            )
+            cleanModel.applyFilesystemReport(stoppedReport, for: volume)
+            precondition(cleanModel.recoveryNotes[volume.identity] == nil && !cleanModel.warning, "cancelled verification never leaves an orange warning note")
+
+            let damagedReport = maintenanceOutcome(volume, result: CommandResult(code: 1, text: "The volume was found corrupt and needs to be repaired."))
+            cleanModel.applyFilesystemReport(damagedReport, for: volume)
+            precondition(cleanModel.recoveryNotes[volume.identity] == damagedReport.title && cleanModel.warning, "real corruption still surfaces card note and warning")
+            cleanModel.diskDisappeared(volume.whole)
+            precondition(cleanModel.message.isEmpty && !cleanModel.warning && cleanModel.recoveryNotes[volume.identity] == nil, "disconnecting drive clears drive-scoped maintenance banner and note")
+        }
+
         precondition(!model.maintenanceRunning && !model.busy, "rendering recommendations must not repair a disk")
-        print("PASS: MaintenanceView renders adaptively with top rescue banner, cached disconnect preservation, per-disk locking & zero disk ops")
+        print("PASS: MaintenanceView renders adaptively with top rescue banner, cached disconnect preservation, cancellable verify, note cleanup, per-disk locking & zero disk ops")
     }
 }

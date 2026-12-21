@@ -468,7 +468,7 @@ struct HelpView: View {
             title: L("help.guide.eject.title", "Safe Ejection"),
             body: L(
                 "help.guide.eject.body",
-                "Eject Drive unmounts every partition on the physical disk, finishes pending NTFS writes, lists apps using the drive, and retries for up to 10 minutes. MountBridge never force-ejects drives or force-quits your apps."
+                "Eject Drive unmounts every partition on the physical disk, finishes pending NTFS writes, lists apps and processes using the drive, and lets you gently quit them or explicitly confirm Force Stop & Eject. MountBridge never force-unmounts drives and always flushes disk buffers cleanly."
             )
         )
         helpCard(
@@ -701,7 +701,7 @@ struct HelpView: View {
             title: L("help.faq.busy.title", "Why does macOS say my drive is busy?"),
             body: L(
                 "help.faq.busy.body",
-                "Another app, Terminal, Quick Look, or Spotlight is still using a file on the drive. MountBridge lists the active processes and retries automatically; you can also enable closing blocking apps in Settings → Ejection & Sleep."
+                "Another app, Terminal, Quick Look, or Spotlight is still using a file on the drive. MountBridge lists the active processes right on the ejection card so you can click Quit & Eject or confirm Force Stop & Eject, and you can enable automatic gentle closing in Settings → Ejection & Sleep."
             )
         )
         VStack(alignment: .leading, spacing: 10) {

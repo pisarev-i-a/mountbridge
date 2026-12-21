@@ -132,7 +132,11 @@ extension Model {
                         DispatchQueue.main.async {
                             self.formatProgress = L("format_ui.step4", "Step 4/4: Mounting \"%@\" for reading and writing…", newVolume.name)
                         }
-                        let mountReply = mountNTFSWithHandoff(newVolume)
+                        let mountReply = mountNTFSWithHandoff(newVolume) { text in
+                            DispatchQueue.main.async {
+                                self.formatProgress = text
+                            }
+                        }
                         mountReplyOut = mountReply
                         if mountReply.ok {
                             finalResult.message = L(
@@ -185,7 +189,12 @@ extension Model {
                 self.formattingRunning = !self.formattingWholes.isEmpty
                 self.formatResult = finalResult
                 self.formatProgress = finalResult.message
-                self.report(finalResult.message, error: !finalResult.ok && !finalResult.cancelled)
+                self.reportDriveResult(
+                    finalResult.message,
+                    identity: mountedVolIdentity,
+                    whole: whole,
+                    error: !finalResult.ok && !finalResult.cancelled
+                )
                 if !finalResult.cancelled {
                     NotificationManager.send(
                         id: "format-\(whole)-\(UUID().uuidString)",

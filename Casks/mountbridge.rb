@@ -2,8 +2,8 @@
 # Homebrew Cask template for MountBridge releases.
 
 cask "mountbridge" do
-  version "1.1.1"
-  sha256 "b234ff3ed8d982dd89711afc4416e0da5f67ff5f3660c111c967f2e93dc21d0a"
+  version "1.1.2"
+  sha256 "47cf2e57579cce9db2c95e81145e991d74341d5ec86e5e79b5bfd6fc604f1a90"
 
   url "https://github.com/pisarev-i-a/mountbridge/releases/download/v#{version}/MountBridge-#{version}-macOS-universal.dmg"
   name "MountBridge"
@@ -49,7 +49,7 @@ cask "mountbridge" do
     (MountBridge NFS · NTFS-3G) with direct-linked Safe write caching.
 
     After installing into /Applications, open MountBridge and run Set Up NTFS
-    to install or update the privileged helper (protocol 10). If macOS asks for
+    to install or update the privileged helper (protocol 11). If macOS asks for
     Full Disk Access, use Copy Path -> Open Full Disk Access -> "+" -> Shift+Cmd+G
     to enable MountBridge NTFS.app (one permission covers both NTFS mounting and
     NTFS formatting).

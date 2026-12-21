@@ -1,6 +1,6 @@
-# NTFS on macOS with MountBridge 1.1.1
+# NTFS on macOS with MountBridge 1.1.2
 
-**The default driver is MountBridge NFS · NTFS-3G.** MountBridge 1.1.1 (build 13) includes the NTFS engine, direct-linked safe write cache, and a private NFSv3 server. Finder and other apps use the built-in macOS NFS client. All file traffic stays on this Mac. The driver requires macOS 14 or later and works without a kernel extension, a separate FUSE runtime or changes to startup security.
+**The default driver is MountBridge NFS · NTFS-3G.** MountBridge 1.1.2 (build 14) includes the NTFS engine, direct-linked safe write cache, and a private NFSv3 server. Finder and other apps use the built-in macOS NFS client. All file traffic stays on this Mac. The driver requires macOS 14 or later and works without a kernel extension, a separate FUSE runtime or changes to startup security.
 
 ## 1. Set up writing
 
@@ -86,4 +86,4 @@ Run the executable inside the installed app at `/Applications/MountBridge.app/Co
 
 Both commands return JSON and reject ambiguous UUIDs, stale sessions and DiskPilot conflicts. After reconnecting a disk, inspect the inventory again. A timeout can mean the operation is still in progress. Do not disconnect a busy disk.
 
-See [build 13 verification](verification-1.1.1.md) for the disposable-image tests and the source files behind these checks.
+See [build 14 verification](verification-1.1.2.md) for the disposable-image tests and the source files behind these checks.

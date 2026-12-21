@@ -578,6 +578,328 @@ import Foundation
             "executeEjectCommand preserves localized busy reply without prepending English prefix"
         )
 
+        // 1.1.2: Structured blocker parsing (-Fpcufa), write detection, immutable protection & categories
+        do {
+            let myUID = getuid()
+            let sampleLsof = """
+            p5001
+            cQuickTime Player
+            u\(myUID)
+            f3
+            ar
+            p5002
+            czsh
+            u\(myUID)
+            fcwd
+            a 
+            p5003
+            cffmpeg
+            u\(myUID)
+            f4
+            aw
+            p5004
+            cQuickLookUIService
+            u\(myUID)
+            f5
+            ar
+            p5005
+            cmds_stores
+            u0
+            f6
+            ar
+            p5006
+            cFinder
+            u\(myUID)
+            f7
+            ar
+            p5007
+            cmb-nfs
+            u0
+            f8
+            au
+            p5008
+            c/Users/secrets/evil
+            u\(myUID)
+            f9
+            ar
+            p5009
+            cQuickLookUIService
+            u\(myUID)
+            f10
+            aw
+            """
+            let parsed = parseDetailedBlockers(
+                sampleLsof,
+                mounts: ["/Volumes/TestDisk"],
+                pidInfo: { pid in
+                    let uid: UInt32 = (pid == 5005 || pid == 5007) ? 0 : myUID
+                    return (uid: uid, startSec: UInt64(1_700_000_000 + pid), startUsec: 42)
+                },
+                pidPath: { pid in
+                    switch pid {
+                    case 5002: return "/bin/zsh"
+                    case 5003: return "/Volumes/TestDisk/bin/ffmpeg"
+                    case 5006: return "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder"
+                    default: return nil
+                    }
+                },
+                selfPID: 99998,
+                parentPID: 99999
+            )
+            let byPID = Dictionary(uniqueKeysWithValues: parsed.map { ($0.pid, $0) })
+            check(byPID[5003]?.isWriting == true && byPID[5003]?.executableOnDisk == true && byPID[5003]?.canForceStop == true,
+                  "writer process with aw descriptor is flagged isWriting and sorted first")
+            check(parsed.first?.pid == 5003 || parsed.first?.isWriting == true,
+                  "writing processes sort ahead of non-writing processes")
+            check(byPID[5002]?.isCWDOnly == true && byPID[5002]?.isWriting == false && byPID[5002]?.canForceStop == true,
+                  "shell holding only cwd is classified isCWDOnly and stoppable")
+            check(byPID[5004]?.category == .systemHelper && byPID[5004]?.isWriting == false,
+                  "non-writing QuickLookUIService is classified as Tier-1 stateless systemHelper")
+            check(byPID[5009]?.category == .background && byPID[5009]?.isWriting == true,
+                  "writing QuickLookUIService is NEVER auto-classified as stateless systemHelper")
+            check(byPID[5005]?.category == .systemDaemon && byPID[5005]?.canGentleStop == false && byPID[5005]?.canForceStop == false,
+                  "root Spotlight daemon mds_stores is classified systemDaemon and never stoppable")
+            check(byPID[5006]?.category == .protected && byPID[5006]?.canGentleStop == false && byPID[5006]?.canForceStop == false,
+                  "Finder is immutably protected")
+            check(byPID[5007]?.category == .systemDaemon && byPID[5007]?.canForceStop == false,
+                  "mb-nfs is immutably protected and never stoppable")
+            check(byPID[5008] == nil, "path-like process names are stripped and rejected")
+        }
+
+        // 1.1.2: Two-phase safe stop (denylist, UID isolation, anti-PID-reuse, mount recheck, gentle vs force)
+        do {
+            let myUID = getuid()
+            var gentleSignals: [Int32] = []
+            var forceSignals: [Int32] = []
+            var aliveSet: Set<Int32> = [6001, 6002, 6003, 6004, 6005, 6006, 6007]
+            var startTimes: [Int32: (UInt32, UInt64, UInt64)] = [
+                6001: (myUID, 1000, 1), // gentle exits cleanly
+                6002: (myUID, 1000, 2), // survives gentle -> force stops
+                6003: (0, 1000, 3),     // root -> refused
+                6004: (myUID + 1, 1000, 4), // different user -> refused
+                6005: (myUID, 1000, 5), // PID reused with different startSec -> refused
+                6006: (myUID, 1000, 6), // protected custom bundleID -> refused
+                6007: (myUID, 1000, 7), // mb-guard -> immutably refused
+            ]
+            var fakeClock = 0.0
+            var hooks = BlockerStopHooks(
+                currentUID: { myUID },
+                selfPID: { 99998 },
+                parentPID: { 99999 },
+                pidInfo: { pid in
+                    guard aliveSet.contains(pid), let t = startTimes[pid] else { return nil }
+                    return (uid: t.0, startSec: t.1, startUsec: t.2)
+                },
+                pidPath: { pid in
+                    pid == 6007 ? "/Library/PrivilegedHelperTools/local.mountbridge/bin/mb-guard" : "/usr/bin/dummy"
+                },
+                bundleIDForPID: { pid in
+                    pid == 6006 ? "com.example.protected" : nil
+                },
+                isRegularApp: { _ in false },
+                holdsMount: { _, _ in true },
+                gentleStop: { pid in
+                    gentleSignals.append(pid)
+                    if pid == 6001 { aliveSet.remove(6001) }
+                    return true
+                },
+                forceStop: { pid in
+                    forceSignals.append(pid)
+                    aliveSet.remove(pid)
+                    return true
+                },
+                waitStep: { fakeClock += $0 },
+                now: { fakeClock }
+            )
+
+            let targets: [BlockingProcess] = [
+                BlockingProcess(pid: 6001, startSec: 1000, startUsec: 1, uid: myUID, name: "Preview", category: .background),
+                BlockingProcess(pid: 6002, startSec: 1000, startUsec: 2, uid: myUID, name: "HungApp", category: .background),
+                BlockingProcess(pid: 6003, startSec: 1000, startUsec: 3, uid: 0, name: "rootd", category: .background),
+                BlockingProcess(pid: 6004, startSec: 1000, startUsec: 4, uid: myUID + 1, name: "otheruser", category: .background),
+                BlockingProcess(pid: 6005, startSec: 9999, startUsec: 5, uid: myUID, name: "RecycledPID", category: .background),
+                BlockingProcess(pid: 6006, startSec: 1000, startUsec: 6, uid: myUID, name: "ProtectedApp", bundleID: "com.example.protected", category: .regularApp),
+                BlockingProcess(pid: 6007, startSec: 1000, startUsec: 7, uid: myUID, name: "mb-guard", category: .background),
+                BlockingProcess(pid: 1, startSec: 1, startUsec: 0, uid: 0, name: "launchd", category: .background),
+            ]
+
+            // First test gentle-only mode (force: false): must NEVER send forceStop
+            let gentleOnly = stopBlockingProcessesCore(
+                targets,
+                mounts: ["/Volumes/TestDisk"],
+                force: false,
+                protectedBundleIDs: ["com.apple.finder", "com.example.protected"],
+                gentleWaitLimit: 0.3,
+                forceWaitLimit: 0.3,
+                hooks: hooks
+            )
+            check(gentleSignals == [6001, 6002] && forceSignals.isEmpty && gentleOnly.stillRunning.count == 1,
+                  "gentle mode signals only verified user blockers and never escalates to SIGKILL")
+
+            // Reset 6001 and test force: true -> 6001 exits in Phase A (no SIGKILL), 6002 escalates in Phase B
+            aliveSet.insert(6001)
+            gentleSignals.removeAll()
+            forceSignals.removeAll()
+            let twoPhase = stopBlockingProcessesCore(
+                targets,
+                mounts: ["/Volumes/TestDisk"],
+                force: true,
+                protectedBundleIDs: ["com.apple.finder", "com.example.protected"],
+                gentleWaitLimit: 0.3,
+                forceWaitLimit: 0.3,
+                hooks: hooks
+            )
+            check(gentleSignals == [6001, 6002] && forceSignals == [6002] && twoPhase.stillRunning.isEmpty,
+                  "two-phase force stop escalates ONLY confirmed survivors and skips root, other UID, reused PID, custom protected & mb-guard")
+
+            // Verify Phase B re-checks start time & active mount before SIGKILL
+            aliveSet = [6010, 6011]
+            startTimes[6010] = (myUID, 2000, 10)
+            startTimes[6011] = (myUID, 2000, 11)
+            var mountReleasedAfterGentle = false
+            gentleSignals.removeAll()
+            forceSignals.removeAll()
+            hooks.gentleStop = { pid in
+                gentleSignals.append(pid)
+                if pid == 6010 { startTimes[6010] = (myUID, 9999, 10) } // simulated PID reuse during Phase A!
+                if pid == 6011 { mountReleasedAfterGentle = true }       // closed file handle during Phase A!
+                return true
+            }
+            hooks.holdsMount = { pid, _ in
+                !(pid == 6011 && mountReleasedAfterGentle)
+            }
+            let recheckTargets = [
+                BlockingProcess(pid: 6010, startSec: 2000, startUsec: 10, uid: myUID, name: "ReusedDuringPhaseA", category: .background),
+                BlockingProcess(pid: 6011, startSec: 2000, startUsec: 11, uid: myUID, name: "ReleasedFileDuringPhaseA", category: .background),
+            ]
+            _ = stopBlockingProcessesCore(
+                recheckTargets,
+                mounts: ["/Volumes/TestDisk"],
+                force: true,
+                gentleWaitLimit: 0.2,
+                forceWaitLimit: 0.2,
+                hooks: hooks
+            )
+            check(gentleSignals == [6010, 6011] && forceSignals.isEmpty,
+                  "Phase B re-verifies start time and live mount handle before sending SIGKILL")
+
+            // Real POSIX child process smoke test (no real disks touched):
+            // 1) Normal child exits on Phase A SIGTERM; 2) TERM-ignoring child stops on Phase B SIGKILL
+            let childA = Process()
+            childA.executableURL = URL(fileURLWithPath: "/bin/sleep")
+            childA.arguments = ["30"]
+            try childA.run()
+            defer { if childA.isRunning { kill(childA.processIdentifier, SIGKILL); childA.waitUntilExit() } }
+            let infoA = processIdentityInfo(pid: childA.processIdentifier)!
+            var realHooks = BlockerStopHooks()
+            realHooks.holdsMount = { pid, _ in pid == childA.processIdentifier }
+            let realReportA = stopBlockingProcessesCore(
+                [BlockingProcess(pid: childA.processIdentifier, startSec: infoA.startSec, startUsec: infoA.startUsec, uid: infoA.uid, name: "sleep", category: .background)],
+                mounts: ["/Volumes/SyntheticUnitTest"],
+                force: true,
+                gentleWaitLimit: 1.5,
+                forceWaitLimit: 1.0,
+                hooks: realHooks
+            )
+            childA.waitUntilExit()
+            check(!childA.isRunning && realReportA.stopped.count == 1 && realReportA.forceStopped.isEmpty,
+                  "real POSIX child terminates cleanly in Phase A without needing SIGKILL")
+
+            let childB = Process()
+            childB.executableURL = URL(fileURLWithPath: "/bin/sh")
+            childB.arguments = ["-c", "trap '' TERM; echo READY; exec /bin/sleep 30"]
+            let readyPipe = Pipe()
+            childB.standardOutput = readyPipe
+            try childB.run()
+            defer { if childB.isRunning { kill(childB.processIdentifier, SIGKILL); childB.waitUntilExit() } }
+            _ = readyPipe.fileHandleForReading.readData(ofLength: 6)
+            let infoB = processIdentityInfo(pid: childB.processIdentifier)!
+            realHooks.holdsMount = { pid, _ in pid == childB.processIdentifier }
+            let realReportB = stopBlockingProcessesCore(
+                [BlockingProcess(pid: childB.processIdentifier, startSec: infoB.startSec, startUsec: infoB.startUsec, uid: infoB.uid, name: "sh", category: .background)],
+                mounts: ["/Volumes/SyntheticUnitTest"],
+                force: true,
+                gentleWaitLimit: 0.4,
+                forceWaitLimit: 1.5,
+                hooks: realHooks
+            )
+            childB.waitUntilExit()
+            check(!childB.isRunning && realReportB.forceStopped.count == 1,
+                  "real POSIX child ignoring SIGTERM is cleanly stopped in Phase B SIGKILL")
+        }
+
+        // 1.1.2: Interactive unmountLocalNTFSWithDrain slices 70s budget into 10s chunks for prompt Cancel Wait
+        do {
+            let cancelToken = EjectCancellation()
+            var sliceTimeouts: [Int] = []
+            var callTimeouts: [Int] = []
+            let slicedReply = unmountLocalNTFSWithDrain(
+                slowNTFS,
+                cancellation: cancelToken,
+                maxWait: 70,
+                call: { req, callTimeout in
+                    sliceTimeouts.append(req.unmountTimeout ?? -1)
+                    callTimeouts.append(callTimeout)
+                    if sliceTimeouts.count == 1 {
+                        cancelToken.cancel()
+                        return Reply(ok: false, message: "Draining", uncertain: true, code: ReplyCode.driverDraining)
+                    }
+                    return Reply(ok: true, message: "ok", code: ReplyCode.ok)
+                },
+                hasReceipt: { _ in true }
+            )
+            check(
+                slicedReply.code == ReplyCode.cancelled
+                    && sliceTimeouts == [10]
+                    && callTimeouts == [12],
+                "interactive unmountLocalNTFSWithDrain slices 70s budget into 10s helper calls and cancels immediately"
+            )
+        }
+
+        // 1.1.2: EjectEngine delivers live BlockingProcess items and fast-retries after Tier-1 stateless helper release
+        do {
+            let helperScenario = Scenario()
+            helperScenario.snapshots += [.present(fingerprint: "A", mounts: []), .absent]
+            helperScenario.results = [CommandResult(code: 1, text: "Resource busy"), CommandResult(code: 0, text: "")]
+            var env = helperScenario.env()
+            let previewHelper = BlockingProcess(pid: 7777, startSec: 100, startUsec: 0, uid: getuid(), name: "QuickLookUIService", category: .systemHelper)
+            env.inspectBlockers = { _, _ in [previewHelper] }
+            var releasedHelperCount = 0
+            env.releaseStatelessHelpers = { blockers, _ in
+                if blockers.contains(where: { $0.category == .systemHelper }) {
+                    releasedHelperCount += 1
+                    return true
+                }
+                return false
+            }
+            var capturedProgress: [EjectProgress] = []
+            let res = EjectEngine(maxWait: 60).perform(environment: env, cancellation: helperScenario.token) { p in
+                capturedProgress.append(p)
+            }
+            check(res.ok && releasedHelperCount == 1 && helperScenario.clock <= 1.0,
+                  "Tier-1 stateless preview helper release triggers fast retry (<1s) instead of 3s wait")
+            check(capturedProgress.contains(where: { !$0.mounts.isEmpty }),
+                  "EjectProgress propagates active mount paths to the ejection card")
+        }
+
+        // 1.1.2: reverifiedUnmountTarget recovers from transient inventory error while failing closed on session mismatch
+        do {
+            var invAttempt = 0
+            let recovered = reverifiedUnmountTarget(
+                [slowNTFS],
+                readInventory: {
+                    invAttempt += 1
+                    if invAttempt == 1 {
+                        return Inventory(volumes: [], wholes: [], error: "transient timeout")
+                    }
+                    return Inventory(volumes: [slowNTFS], wholes: [slowNTFS.whole], error: nil)
+                },
+                receiptFor: { _ in nil },
+                guardHeld: { _ in false }
+            )
+            check(recovered && invAttempt == 2, "reverifiedUnmountTarget retries once on transient inventory error")
+        }
+
         print("\(count) ejection tests passed")
     }
 }

@@ -5,8 +5,8 @@ import CommonCrypto
 import Security
 import ServiceManagement
 
-// Version 10 adds single-use admin-authorized NTFS formatting via the helper and EBUSY-safe FDA status probes.
-let ntfsProtocolVersion = 10
+// Version 11 adds read-only root blocker inspection ("blockers") and sliced unmount drain polling.
+let ntfsProtocolVersion = 11
 
 enum NTFSCacheMode: String, CaseIterable, Codable, Identifiable {
     case safe
@@ -1093,13 +1093,18 @@ func writeAtomically(data: Data, to destinationPath: String, mode: mode_t) -> Bo
     return true
 }
 
-func processStartTime(pid: Int32) -> (sec: UInt64, usec: UInt64)? {
+func processIdentityInfo(pid: Int32) -> (uid: UInt32, startSec: UInt64, startUsec: UInt64)? {
     guard pid > 0 else { return nil }
     var info = proc_bsdinfo()
     let size = Int32(MemoryLayout<proc_bsdinfo>.size)
     let ret = proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size)
     guard ret == size else { return nil }
-    return (info.pbi_start_tvsec, info.pbi_start_tvusec)
+    return (info.pbi_uid, info.pbi_start_tvsec, info.pbi_start_tvusec)
+}
+
+func processStartTime(pid: Int32) -> (sec: UInt64, usec: UInt64)? {
+    guard let info = processIdentityInfo(pid: pid) else { return nil }
+    return (info.startSec, info.startUsec)
 }
 
 func isDeviceLockHeld(at lockPath: String, requireRootOwned: Bool = true) -> Bool {

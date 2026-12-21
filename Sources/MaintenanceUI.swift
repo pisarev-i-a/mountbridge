@@ -47,11 +47,16 @@ extension Model {
         rescueTokensByWhole[whole]
     }
 
+    func verifyToken(for whole: String) -> EjectCancellation? {
+        verifyTokensByWhole[whole]
+    }
+
     func maintenanceWork(
         _ volume: Volume,
         title: String,
         mutatingDisk: Bool = false,
         rescueCancellation: EjectCancellation? = nil,
+        verifyCancellation: EjectCancellation? = nil,
         work: @escaping (@escaping (String) -> Void) -> Void
     ) {
         let whole = volume.whole
@@ -73,6 +78,9 @@ extension Model {
         if let rescueCancellation {
             rescueTokensByWhole[whole] = rescueCancellation
         }
+        if let verifyCancellation {
+            verifyTokensByWhole[whole] = verifyCancellation
+        }
         if mutatingDisk {
             maintenanceWholes.insert(whole)
             mountQueue.forget(Set(volumes.filter { $0.whole == whole }.map(\.identity)))
@@ -89,6 +97,9 @@ extension Model {
             DispatchQueue.main.async {
                 if rescueCancellation != nil {
                     self.rescueTokensByWhole.removeValue(forKey: whole)
+                }
+                if verifyCancellation != nil {
+                    self.verifyTokensByWhole.removeValue(forKey: whole)
                 }
                 self.maintenanceProgressByWhole.removeValue(forKey: whole)
                 self.maintenanceActiveWholes.remove(whole)
@@ -150,24 +161,51 @@ extension Model {
         let title = repair
             ? L("maintenance_ui.progress_prep_repair", "Preparing filesystem repair…")
             : L("maintenance_ui.progress_prep_verify", "Preparing filesystem verification…")
-        maintenanceWork(volume, title: title, mutatingDisk: true) { progress in
-            let report = maintainVolume(volume, repair: repair, approval: approval, acknowledged: acknowledged, progress: progress)
+        let verifyCancellation = repair ? nil : EjectCancellation()
+        maintenanceWork(
+            volume,
+            title: title,
+            mutatingDisk: repair,
+            verifyCancellation: verifyCancellation
+        ) { progress in
+            let report = maintainVolume(
+                volume,
+                repair: repair,
+                approval: approval,
+                acknowledged: acknowledged,
+                cancellation: verifyCancellation,
+                progress: progress
+            )
             progress(report.title)
             DispatchQueue.main.async {
-                let isPreflightBlock = report.kind == .blocked && report.logPath == nil
-                if isPreflightBlock,
-                   let existing = self.healthReports[volume.identity],
-                   existing.kind == .needsRepair {
-                    // Keep prior .needsRepair report and its verification logPath accessible;
-                    // surface the pre-flight block reason cleanly.
-                    self.recoveryNotes[volume.identity] = report.detail
-                    self.report(report.detail, error: true)
-                } else {
-                    self.healthReports[volume.identity] = report
-                    self.recoveryNotes[volume.identity] = report.title
-                    self.report(report.title, error: ![.verified, .repaired].contains(report.kind))
-                }
+                self.applyFilesystemReport(report, for: volume)
             }
+        }
+    }
+
+    /// Applies the finished verification/repair report without sticking stale
+    /// warning banners onto healthy or cancelled drives.
+    func applyFilesystemReport(_ report: HealthReport, for volume: Volume) {
+        let isPreflightBlock = report.kind == .blocked && report.logPath == nil
+        if isPreflightBlock,
+           let existing = healthReports[volume.identity],
+           existing.kind == .needsRepair {
+            // Keep prior .needsRepair report and its verification logPath accessible;
+            // surface the pre-flight block reason cleanly.
+            recoveryNotes[volume.identity] = report.detail
+            reportDriveResult(report.detail, identity: volume.identity, whole: volume.whole, error: true)
+            return
+        }
+
+        healthReports[volume.identity] = report
+        if report.kind == .verified || report.kind == .repaired {
+            recoveryNotes.removeValue(forKey: volume.identity)
+            reportDriveResult(report.title, identity: volume.identity, whole: volume.whole, error: false)
+        } else if report.cancelled == true {
+            reportDriveResult(report.title, identity: volume.identity, whole: volume.whole, error: false)
+        } else {
+            recoveryNotes[volume.identity] = report.title
+            reportDriveResult(report.title, identity: volume.identity, whole: volume.whole, error: true)
         }
     }
 
@@ -219,7 +257,12 @@ extension Model {
             progress(result.message)
             DispatchQueue.main.async {
                 self.rescueResults[volume.identity] = result
-                self.report(result.message, error: result.failed > 0 || result.cancelled)
+                self.reportDriveResult(
+                    result.message,
+                    identity: volume.identity,
+                    whole: volume.whole,
+                    error: result.failed > 0 || result.cancelled
+                )
             }
         }
     }
@@ -252,6 +295,7 @@ struct MaintenanceView: View {
     @State private var cachedReport: HealthReport? = nil
     @State private var cachedRescue: RescueResult? = nil
     @State private var stoppingRescue = false
+    @State private var stoppingVerify = false
     @State private var blockers: [String] = []
     @State private var blockerScan = 0
 
@@ -428,6 +472,8 @@ struct MaintenanceView: View {
         .onChange(of: model.healthReports[volume.identity]) { _, newReport in
             if let newReport {
                 cachedReport = newReport
+            } else if current != nil {
+                cachedReport = nil
             }
         }
         .onChange(of: model.rescueResults[volume.identity]) { _, newRescue in
@@ -438,6 +484,7 @@ struct MaintenanceView: View {
         .onChange(of: maintenanceActive) { _, isActive in
             if !isActive {
                 stoppingRescue = false
+                stoppingVerify = false
             }
         }
     }
@@ -594,9 +641,30 @@ struct MaintenanceView: View {
                                             .foregroundStyle(.secondary)
                                     }
                                 }
+                            } else if let token = model.verifyToken(for: volume.whole) {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack(spacing: 8) {
+                                        Button(L("maintenance_ui.stop_verify", "Stop Verification")) {
+                                            stoppingVerify = true
+                                            token.cancel()
+                                        }
+                                        .disabled(stoppingVerify || token.cancelled)
+                                        if stoppingVerify || token.cancelled {
+                                            ProgressView().controlSize(.mini)
+                                            Text(L("maintenance.progress.stopping", "Stopping verification…"))
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    Text(L("maintenance_ui.verifying_hint", "Read-only verification may take several minutes on large drives and can be safely stopped anytime."))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                             } else if presentation.supportsRepair {
-                                Text(L("maintenance_ui.running_hint", "Verification or repair may take several minutes. Do not unplug the drive until macOS finishes."))
+                                Text(L("maintenance_ui.repairing_hint", "Repair may take several minutes. Do not unplug the drive until macOS finishes."))
                                     .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                         .padding(14)

@@ -4,6 +4,34 @@ All notable changes to **MountBridge** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-21
+
+Stable release · Build 14 · macOS 14 or later · Apple Silicon and Intel
+
+### Added
+- **Interactive Ejection Blocker Control & Confirmed Safe Force-Stop:** Both the main window and menu bar popover ejection cards now display live blocking processes with role badges (**Writing**, **Folder open**, **Reading**, **macOS System**, **Protected**) and direct actions:
+  - **Quit & Eject** gently asks blocking GUI apps to quit and sends `SIGTERM` to non-protected user background/terminal processes, immediately retrying safe ejection as soon as handles release.
+  - **Force Stop & Eject…** (opt-in, with explicit inline confirmation and an active-writer warning) executes a two-phase stop (graceful quit/`SIGTERM` first, escalating to `forceTerminate()`/`SIGKILL` only for confirmed survivors) strictly on non-protected console-user processes verified by `(pid, start_time)`, UID, and live mount handle—never touching Finder, MountBridge, `mb-nfs`/`mb-guard`, or macOS system daemons, and always followed by ordinary clean unmount, full write-back cache flush (`DKIOCSYNCHRONIZECACHE`), and `diskutil eject` (never `umount -f`).
+- **Root-Aware Read-Only Blocker Inspection (Protocol 11):** Added the read-only `blockers` helper IPC action (returning sanitized process metadata with zero file paths) so MountBridge can also identify root macOS daemons such as Spotlight (`mds_stores`, `mdworker*`) holding an external drive, with automatic unprivileged `lsof -b` fallback when the helper is absent.
+- **Cancellable Read-Only Filesystem Verification:** Read-only `diskutil verifyVolume` runs can now be stopped anytime via **Stop Verification** without locking Close or Quit (while `repairVolume` and post-repair re-verification remain strictly uninterruptible).
+- **Live NTFS Journal Progress:** NTFS `$LogFile` cleanup percentages and detached journal replay progress now stream live to the status banner instead of stalling on a static "Mounting…" label.
+
+### Changed
+- Update the NTFS helper service to **protocol 11** (safe upgrade through the setup wizard after ejecting volumes managed by older builds).
+- Automatically release stateless, non-writing console-user preview helpers (`QuickLookUIService`, `qlmanage`, `ThumbnailExtension`) on busy eject retries for faster safe ejection with zero data loss.
+- Update Russian localization menus and shortcuts to use consistent «Проверка и исправление» terminology.
+
+### Fixed
+- **Stuck status banners & orange drive-card notes:**
+  - Successful filesystem verification/repair no longer leaves a permanent orange note on the drive card (stale notes are cleared automatically), and drive-scoped success banners auto-dismiss after 8 seconds and clear on disconnect.
+  - Added explicit dismiss (`×`) buttons to both the top status banner (when idle) and stored drive-card notes (preserving live `No Response` warnings while active).
+  - Bounded NTFS journal cleanup rounds now report an honest paused message instead of leaving a misleading "Clearing the NTFS journal… Continuing automatically." banner stuck after execution stops.
+  - Fixed `MaintenanceView` retaining stale cached reports while the drive remains connected after `healthReports` is refreshed (still preserving reports when a drive disconnects).
+- **Ejection hangs & slow Cancel Wait:**
+  - Switched all `lsof` blocker scans to non-blocking `-b -w` mode (`-Fpcufa`, zero file paths) so stalled NFS/VFS mounts never hang blocker detection.
+  - Sliced interactive NTFS unmount/drain helper calls into 10-second windows with 0.5-second cancellation checks so **Cancel Wait** responds promptly instead of blocking up to 70 seconds.
+  - Eliminated redundant back-to-back `Inventory.read()` calls per eject attempt and made post-drain `reverifiedUnmountTarget` resilient to transient inventory hiccups while keeping strict identity/session security checks fail-closed.
+
 ## [1.1.1] - 2026-12-18
 
 Stable release · Build 13 · macOS 14 or later · Apple Silicon and Intel

@@ -47,7 +47,7 @@ swift package dump-package
 ## Mandatory Disk Safety Rules
 
 1. **Disposable images only**: Never write tests that open, mount, unmount, repair, or format real physical disks or `/Volumes/*` user mounts. All disk tests must operate exclusively on temporary disk images created inside `.build/` or `tempfile.TemporaryDirectory()`.
-2. **Never force-unmount or `SIGKILL`**: Respect user processes holding open files; only ordinary graceful unmount/quit flows are permitted.
+2. **Never force-unmount or automatically `SIGKILL`**: Respect user processes holding open files; automatic blocker release uses only ordinary graceful quit/`SIGTERM` on non-protected console-user processes. Explicit user-confirmed client force-stop must verify `(pid, start_time)`, UID, immutable protection list, and live mount handles, and must always be followed by ordinary clean unmount and full cache flush (never `umount -f` or `diskutil unmount force`).
 3. **Byte-exact NTFS invariants**:
    - `ntfs-preflight` may write only in the two strictly gated recovery modes (unreplayable `$LogFile` fill with `0xff`, or dry-run-verified Windows journal replay with mandatory `F_FULLFSYNC` undo journaling and automatic rollback).
    - Never touch dirty (`chkdsk`), hibernated, or Windows Fast Startup volumes.

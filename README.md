@@ -25,7 +25,13 @@ MountBridge is a free, open-source macOS app for external drives. Copy, edit, re
 ## Get started
 
 1. Download the [universal disk image][dmg]. If upgrading, finish transfers, safely eject managed drives and quit the previous version.
-2. Open the DMG, drag **MountBridge** to **Applications** and launch it from there. For first-open prompts, see [Apple’s guide](https://support.apple.com/102445).
+2. Open the DMG and drag **MountBridge** to **Applications**. Because the open-source build is ad-hoc signed, macOS Gatekeeper may block the first launch — remove the quarantine attribute in **Terminal**:
+
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/MountBridge.app
+   ```
+
+   Then launch **MountBridge** from **Applications** (or see [Apple’s guide](https://support.apple.com/102445)).
 3. In **Set Up NTFS**, confirm **MountBridge NFS · NTFS-3G** and click **Continue**. Approve the service installation or update with an administrator account.
 4. If requested, grant **MountBridge NTFS** [Full Disk Access](docs/ntfs-setup.md#3-full-disk-access-tcc) using **Copy Path** → **Open Full Disk Access** → **+** → **Shift+Cmd+G** → paste path. That single permission covers both NTFS mounting and NTFS formatting. Return to the app and refresh.
 5. Connect an NTFS drive. Choose **Mount** or **Enable Write** and confirm **Read & Write** on the volume. Select **Open** to see your files, then use **Eject Drive** before unplugging.

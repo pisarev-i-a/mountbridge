@@ -1569,7 +1569,8 @@ final class Model: ObservableObject {
             name: v.name,
             message: L("ui.msg.eject_checking", "Checking drive…"),
             running: true,
-            warning: false
+            warning: false,
+            identity: v.identity
         )
         if announce {
             reportDriveResult(
@@ -1598,11 +1599,13 @@ final class Model: ObservableObject {
                     guard self.ejectTokens[v.whole] === token else { return }
                     self.ejections[v.whole]?.message = progress.message
                     if !progress.blockers.isEmpty || !progress.mounts.isEmpty {
-                        self.ejections[v.whole]?.blockers = progress.blockers
-                        self.ejections[v.whole]?.mounts = progress.mounts
-                        if !progress.blockers.contains(where: \.canForceStop) {
+                        if let current = self.ejections[v.whole],
+                           Set(current.mounts) != Set(progress.mounts)
+                            || current.blockers.filter(\.canForceStop) != progress.blockers.filter(\.canForceStop) {
                             self.ejections[v.whole]?.confirmingForceStop = false
                         }
+                        self.ejections[v.whole]?.blockers = progress.blockers
+                        self.ejections[v.whole]?.mounts = progress.mounts
                     }
                 }
             }
@@ -1679,7 +1682,9 @@ final class Model: ObservableObject {
 
     func stopEjectionBlockers(for whole: String, force: Bool) {
         guard let card = ejections[whole], card.running, !card.stoppingBlockers,
-              let token = ejectTokens[whole], !token.cancelled else { return }
+              let token = ejectTokens[whole], !token.cancelled,
+              !force || card.confirmingForceStop,
+              let selected = volumes.first(where: { $0.whole == whole && $0.identity == card.identity }) else { return }
         let targets = card.blockers.filter { force ? $0.canForceStop : $0.canGentleStop }
         guard !targets.isEmpty, !card.mounts.isEmpty else { return }
         let protectedIDs = Set(protectedBundleIDs).union(BlockerProtection.defaultBundleIDs)
@@ -1693,20 +1698,35 @@ final class Model: ObservableObject {
         )
 
         diskOpQueue.async {
-            let stopReport = stopBlockingProcesses(
-                targets,
-                mounts: mounts,
-                force: force,
-                protectedBundleIDs: protectedIDs,
-                cancelled: { token.cancelled }
-            )
-            // Wake EjectEngine immediately so ordinary clean unmount + cache flush runs right away.
-            token.wake()
+            let stopReport: BlockerStopReport
+            if token.cancelled {
+                stopReport = BlockerStopReport()
+            } else if force {
+                if case let .present(_, currentMounts) = ejectSnapshot(selected),
+                   Set(currentMounts) == Set(mounts) {
+                    stopReport = quicklyStopReadBlockers(
+                        targets, mounts: mounts, protectedBundleIDs: protectedIDs,
+                        canContinue: { !token.cancelled }
+                    )
+                } else {
+                    stopReport = BlockerStopReport()
+                }
+            } else {
+                stopReport = stopBlockingProcesses(
+                    targets, mounts: mounts, force: false, protectedBundleIDs: protectedIDs,
+                    cancelled: { token.cancelled }
+                )
+            }
+            // Only ordinary EjectEngine retries run the unmount/flush sequence.
+            if stopReport.anySignaled { token.wake() }
             DispatchQueue.main.async {
                 guard self.ejectTokens[whole] === token else { return }
                 self.ejections[whole]?.stoppingBlockers = false
-                if !stopReport.summary.isEmpty {
-                    self.ejections[whole]?.stopStatusMessage = stopReport.summary
+                let status = stopReport.summary.isEmpty
+                    ? L("blocker.stop.none_eligible", "No stoppable user processes remain on this drive.")
+                    : stopReport.summary
+                self.ejections[whole]?.stopStatusMessage = status
+                if stopReport.anySignaled {
                     let stamp = Date().formatted(Date.FormatStyle(date: .numeric, time: .standard, locale: Locale(identifier: L10n.resolvedLanguageCode)))
                     self.events.insert(stamp + " · " + stopReport.summary, at: 0)
                     if self.events.count > 80 { self.events.removeLast(self.events.count - 80) }
@@ -2376,10 +2396,6 @@ private struct EjectBlockerSectionView: View {
         card.blockers.filter(\.canForceStop)
     }
 
-    private var writingForceTargets: [BlockingProcess] {
-        forceTargets.filter(\.isWriting)
-    }
-
     private var hasFinderOnly: Bool {
         !card.blockers.isEmpty
             && gentleTargets.isEmpty
@@ -2469,20 +2485,16 @@ private struct EjectBlockerSectionView: View {
                             .padding(.top, 1)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(L("eject.force_stop.title", "Force-stop blocking processes and eject safely?"))
+                            Text(L("eject.force_stop.title", "Stop these non-writing processes now?"))
                                 .font(.system(size: compact ? 10.5 : 11.5, weight: .semibold))
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text(L("eject.force_stop.body", "Unsaved changes in these apps may be lost. Afterward, MountBridge flushes all disk buffers and ejects normally without force-unmounting."))
+                            Text(L("eject.force_stop.body", "Unsaved work in these apps may be lost. Unverified processes are skipped. Wait for MountBridge to confirm normal ejection before unplugging."))
                                 .font(.system(size: compact ? 10 : 11))
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
-                            if !writingForceTargets.isEmpty {
-                                let names = writingForceTargets.prefix(3).map(\.name).joined(separator: ", ")
-                                Text(L("eject.force_stop.writing_warn", "Warning: %@ is actively writing to the drive. Force-stopping may leave an incomplete file.", names))
-                                    .font(.system(size: compact ? 10 : 11, weight: .medium))
-                                    .foregroundStyle(.red)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
+                            Text(forceTargets.map(\.name).joined(separator: ", "))
+                                .font(.system(size: compact ? 10 : 11, weight: .medium))
+                                .lineLimit(3)
                         }
                     }
 
@@ -2544,7 +2556,7 @@ private struct EjectBlockerSectionView: View {
             .fixedSize()
         }
         if !forceTargets.isEmpty {
-            Button(L("ui.button.force_stop_eject", "Force Stop & Eject…")) {
+            Button(L("ui.button.force_stop_eject", "Eject Now…")) {
                 model.requestForceStopConfirmation(for: card.whole)
             }
             .controlSize(compact ? .mini : .small)

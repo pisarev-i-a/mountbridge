@@ -337,6 +337,7 @@ final class EjectCancellation {
     private let condition = NSCondition()
     private var value = false
     private var wakeGeneration: UInt64 = 0
+    private var consumedWakeGeneration: UInt64 = 0
 
     var cancelled: Bool {
         condition.lock()
@@ -363,11 +364,12 @@ final class EjectCancellation {
     func wait(_ seconds: Double) {
         condition.lock()
         defer { condition.unlock() }
-        let startGen = wakeGeneration
         let end = Date(timeIntervalSinceNow: seconds)
-        while !value && wakeGeneration == startGen && Date() < end {
+        while !value && wakeGeneration == consumedWakeGeneration && Date() < end {
             _ = condition.wait(until: end)
         }
+        // Keep a wake that arrived just before the engine entered its retry wait.
+        consumedWakeGeneration = wakeGeneration
     }
 }
 
@@ -836,6 +838,80 @@ func blockerPIDsFromFieldOutput(_ output: String) -> Set<pid_t> {
             .compactMap { Int32($0.dropFirst()) }
             .filter { $0 > 1 }
     )
+}
+
+/// Positive evidence, not the absence of a parsed writer. A missing access mode,
+/// unexpected descriptor type (e.g. a mapping), or incomplete result must not
+/// authorize a force-stop. cwd and executable text are not writable file handles.
+func hasOnlyReadBlockerHandles(_ result: CommandResult, pid: Int32) -> Bool {
+    guard !result.timedOut, result.code == 0 else { return false }
+    var sawProcess = false
+    var sawHandle = false
+    var fd: String?
+    var mode: String?
+
+    func validHandle() -> Bool {
+        guard let fd else { return true }
+        if fd == "cwd" || fd == "txt" { return mode == nil || mode == "" || mode == "r" }
+        return !fd.isEmpty && fd.utf8.allSatisfy { (48...57).contains($0) } && mode == "r"
+    }
+
+    for line in result.text.split(separator: "\n") {
+        let field = String(line.dropFirst())
+        switch line.first {
+        case "p":
+            guard !sawProcess, Int32(field) == pid else { return false }
+            sawProcess = true
+        case "f":
+            guard sawProcess, validHandle() else { return false }
+            fd = field
+            mode = nil
+            sawHandle = true
+        case "a":
+            guard fd != nil, mode == nil else { return false }
+            mode = field.trimmingCharacters(in: .whitespaces)
+        default:
+            return false
+        }
+    }
+    return sawProcess && sawHandle && validHandle()
+}
+
+func forceStopVerifiedReaders(
+    _ targets: [BlockingProcess],
+    protectedBundleIDs: Set<String>,
+    canContinue: () -> Bool,
+    liveReadOnly: (Int32) -> Bool,
+    hooks: BlockerStopHooks = .init()
+) -> BlockerStopReport {
+    var report = BlockerStopReport()
+    let uid = hooks.currentUID()
+    guard uid != 0 else { return report }
+    let protected = protectedBundleIDs.union(BlockerProtection.defaultBundleIDs)
+    var seen = Set<Int32>()
+    var messages: [String] = []
+
+    for target in targets.prefix(16) {
+        guard canContinue() else { break }
+        let pid = target.pid
+        guard seen.insert(pid).inserted, pid > 1, pid != hooks.selfPID(), pid != hooks.parentPID(),
+              target.uid == uid, target.startSec > 0, target.canGentleStop, !target.isWriting else { continue }
+        func verifiedIdentity() -> Bool {
+            guard let live = hooks.pidInfo(pid), live.uid == uid, live.startSec == target.startSec,
+                  live.startUsec == target.startUsec, let path = hooks.pidPath(pid) else { return false }
+            let bundle = hooks.bundleIDForPID(pid) ?? target.bundleID
+            return !isImmutableProtectedBlocker(pid: pid, name: target.name, bundleID: bundle, executablePath: path)
+                && !shouldProtectBlocker(bundleID: bundle, protectedBundleIDs: protected)
+        }
+        guard verifiedIdentity(), liveReadOnly(pid), canContinue(), verifiedIdentity(), hooks.forceStop(pid) else { continue }
+        report.forceStopped.append("\(target.name) (PID \(pid))")
+        messages.append(L("blocker.proc_force_stop", "Force-stopped %@ (PID %d).", target.name, pid))
+    }
+
+    report.summary = report.forceStopped.isEmpty
+        ? L("blocker.stop.none_eligible", "No stoppable user processes remain on this drive.")
+        : messages.joined(separator: " ")
+    return report
 }
 
 /// Safely stops ONLY user-owned, non-protected client processes verified by

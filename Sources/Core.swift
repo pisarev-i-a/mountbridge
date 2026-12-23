@@ -671,7 +671,7 @@ struct BlockingProcess: Codable, Equatable, Identifiable {
     }
 
     var canForceStop: Bool {
-        canGentleStop && uid != 0 && uid == getuid()
+        canGentleStop && uid != 0 && uid == getuid() && startSec > 0 && !isWriting
     }
 }
 

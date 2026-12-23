@@ -2,8 +2,8 @@
 # Homebrew Cask template for MountBridge releases.
 
 cask "mountbridge" do
-  version "1.1.2"
-  sha256 "47cf2e57579cce9db2c95e81145e991d74341d5ec86e5e79b5bfd6fc604f1a90"
+  version "1.1.3"
+  sha256 "7190cee0e12fc097113bb76c35ef82e54f35450c815396f93b39e2d065d46ea5"
 
   url "https://github.com/pisarev-i-a/mountbridge/releases/download/v#{version}/MountBridge-#{version}-macOS-universal.dmg"
   name "MountBridge"

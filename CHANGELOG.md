@@ -4,6 +4,16 @@ All notable changes to **MountBridge** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.3] - 2026-12-23
+
+Build 15 · macOS 14 or later · Apple Silicon and Intel
+
+- **Eject Now** skips the graceful-quit timer after explicit confirmation for verified
+  non-writing blockers. Unverified, protected, and write-capable processes are left alone.
+- The ordinary macOS ejection and NTFS cache-flush path remains the only ejection path.
+  An open file, system blocker, or unresolved flush can still prevent safe removal.
+- A retry wake is no longer lost when a blocker exits just before the retry wait begins.
+
 ## [1.1.2] - 2026-12-21
 
 Stable release · Build 14 · macOS 14 or later · Apple Silicon and Intel

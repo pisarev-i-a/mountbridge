@@ -647,7 +647,7 @@ import Foundation
                 parentPID: 99999
             )
             let byPID = Dictionary(uniqueKeysWithValues: parsed.map { ($0.pid, $0) })
-            check(byPID[5003]?.isWriting == true && byPID[5003]?.executableOnDisk == true && byPID[5003]?.canForceStop == true,
+            check(byPID[5003]?.isWriting == true && byPID[5003]?.executableOnDisk == true && byPID[5003]?.canForceStop == false,
                   "writer process with aw descriptor is flagged isWriting and sorted first")
             check(parsed.first?.pid == 5003 || parsed.first?.isWriting == true,
                   "writing processes sort ahead of non-writing processes")
@@ -782,6 +782,59 @@ import Foundation
             )
             check(gentleSignals == [6010, 6011] && forceSignals.isEmpty,
                   "Phase B re-verifies start time and live mount handle before sending SIGKILL")
+
+            // Confirmed fast stop never waits for a gentle exit and fails closed on
+            // writers, inconclusive handles, stale identities and protected processes.
+            do {
+                func lsof(_ text: String, code: Int32 = 0, timedOut: Bool = false) -> CommandResult {
+                    CommandResult(code: code, text: text, timedOut: timedOut)
+                }
+                check(hasOnlyReadBlockerHandles(lsof("p6010\nfcwd\na \nf5\nar"), pid: 6010),
+                      "complete lsof CWD + read-only handle permits immediate stop")
+                check(hasOnlyReadBlockerHandles(lsof("p6010\nfcwd\na "), pid: 6010),
+                      "CWD without a read/write access mode is not a writer")
+                for bad in ["p6010", "p6010\nf5", "p6010\nf5\naw", "p6010\nf5\nau",
+                            "p6010\nf5\nar\nf6", "p6010\nfmem\nar", "p6011\nf5\nar",
+                            "p6010\nf5\nar\nlsof: WARNING"] {
+                    check(!hasOnlyReadBlockerHandles(lsof(bad), pid: 6010), "ambiguous or writable lsof evidence is rejected: \(bad)")
+                }
+                check(!hasOnlyReadBlockerHandles(lsof("p6010\nf5\nar", code: 1), pid: 6010)
+                    && !hasOnlyReadBlockerHandles(lsof("p6010\nf5\nar", timedOut: true), pid: 6010),
+                      "non-success scan never authorizes a signal")
+                aliveSet = [6010, 6011, 6006, 6012, 6013]
+                startTimes[6010] = (myUID, 2000, 10)
+                startTimes[6011] = (myUID, 2000, 11)
+                startTimes[6012] = (myUID, 2000, 12)
+                startTimes[6013] = (myUID, 2000, 13)
+                gentleSignals.removeAll()
+                forceSignals.removeAll()
+                var examined: [Int32] = []
+                let clockBefore = fakeClock
+                let immediate = forceStopVerifiedReaders(
+                    recheckTargets + [
+                        targets[5],
+                        BlockingProcess(pid: 6012, startSec: 2000, startUsec: 12, uid: myUID, name: "Writer", isWriting: true),
+                        BlockingProcess(pid: 6013, startSec: 2000, startUsec: 13, uid: myUID, name: "Reused"),
+                    ],
+                    protectedBundleIDs: ["com.example.protected"],
+                    canContinue: { true },
+                    liveReadOnly: { pid in
+                        examined.append(pid)
+                        if pid == 6013 { startTimes[6013] = (myUID, 3000, 13) }
+                        return pid != 6011
+                    },
+                    hooks: hooks
+                )
+                check(examined == [6010, 6011, 6013] && forceSignals == [6010]
+                      && gentleSignals.isEmpty && fakeClock == clockBefore && immediate.forceStopped.count == 1,
+                      "fast path skips graceful wait, refuses writer/protected/stale and requires positive live access")
+                let wake = EjectCancellation()
+                let start = ProcessInfo.processInfo.systemUptime
+                wake.wake()
+                wake.wait(1.0)
+                check(ProcessInfo.processInfo.systemUptime - start < 0.5,
+                      "force-stop wake just before retry wait is not lost")
+            }
 
             // Real POSIX child process smoke test (no real disks touched):
             // 1) Normal child exits on Phase A SIGTERM; 2) TERM-ignoring child stops on Phase B SIGKILL

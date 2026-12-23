@@ -126,13 +126,13 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         '--version',
-        default='1.1.2',
-        help='Unified marketing version (CFBundleShortVersionString) for app, helper, and extension (default: 1.1.2).',
+        default='1.1.3',
+        help='Unified marketing version (CFBundleShortVersionString) for app, helper, and extension (default: 1.1.3).',
     )
     parser.add_argument(
         '--build-number',
-        default='14',
-        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 14).',
+        default='15',
+        help='Unified build number (CFBundleVersion) for app, helper, and extension (default: 15).',
     )
     parser.add_argument(
         '--sign-identity',

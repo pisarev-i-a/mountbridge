@@ -1492,6 +1492,11 @@ private func makeShowcaseModel() -> Model {
                 BlockingProcess(pid: 8104, startSec: 100, startUsec: 4, uid: myUID, name: "Finder", bundleID: "com.apple.finder", isWriting: false, isCWDOnly: false, category: .protected),
                 BlockingProcess(pid: 8105, startSec: 100, startUsec: 5, uid: 0, name: "mds_stores", isWriting: false, isCWDOnly: false, category: .systemDaemon),
             ]
+            precondition(!liveBlockers[0].canForceStop, "active writer is excluded from the fast confirmation")
+            precondition(liveBlockers[1].canForceStop && liveBlockers[2].canForceStop,
+                         "reader and CWD blockers may be offered after explicit confirmation")
+            precondition(!liveBlockers[3].canForceStop && !liveBlockers[4].canForceStop,
+                         "Finder and Spotlight are excluded")
             ejectModel.ejections["disk4"] = EjectCard(
                 whole: "disk4",
                 name: "Studio NVMe",

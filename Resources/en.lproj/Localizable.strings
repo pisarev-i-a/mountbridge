@@ -144,11 +144,11 @@
 "format_ui.title" = "Format External Drive";
 "format_ui.warn_body" = "A single clean partition will be created across the entire drive. All existing partitions and data on %@ will be permanently erased:";
 "format_ui.warn_title" = "Entire physical disk %@ will be erased";
-"help.faq.busy.body" = "Another app, Terminal, Quick Look, or Spotlight is still using a file on the drive. MountBridge lists the active processes right on the ejection card so you can click Quit & Eject or confirm Force Stop & Eject, and you can enable automatic gentle closing in Settings → Ejection & Sleep.";
+"help.faq.busy.body" = "Another app, Terminal, Quick Look, or Spotlight is still using a file on the drive. MountBridge lists the active processes right on the ejection card so you can click Quit & Eject or confirm Eject Now, and you can enable automatic gentle closing in Settings → Ejection & Sleep.";
 "help.faq.busy.title" = "Why does macOS say my drive is busy?";
 "help.faq.ro.body" = "Common reasons:\n• Windows Hibernation or Fast Startup is active — shut down Windows completely.\n• The volume is flagged for chkdsk — check it in Windows first.\n• The NTFS driver or Full Disk Access is not yet enabled — open the NTFS Setup Wizard.";
 "help.faq.ro.title" = "Why is my NTFS drive Read-Only?";
-"help.guide.eject.body" = "Eject Drive unmounts every partition on the physical drive, finishes pending NTFS writes, lists apps and processes using the drive, and lets you gently quit them or explicitly confirm Force Stop & Eject. MountBridge never force-unmounts drives and always flushes disk buffers cleanly.";
+"help.guide.eject.body" = "Eject Drive unmounts every partition on the physical drive, finishes pending NTFS writes, lists apps and processes using the drive, and lets you gently quit them or explicitly confirm Eject Now. MountBridge never force-unmounts drives and always flushes disk buffers cleanly.";
 "help.guide.eject.title" = "Safe Ejection";
 "help.guide.ntfs.body" = "Before enabling writes, MountBridge checks the volume without modifying data. If Windows did not finish writing, MountBridge tests recovery first and saves a rollback backup before applying changes. Volumes with Windows Hibernation, Fast Startup, or pending Windows checks remain safely Read-Only.";
 "help.guide.ntfs.title" = "NTFS Safety & Windows Journal Protection";
@@ -696,8 +696,8 @@
 "eject.blocker.hint.spotlight" = "macOS indexing (Spotlight) is using this drive. Waiting for it to finish safely…";
 "eject.blocker.more_count" = "+%d more";
 "eject.blocker.stopping" = "Stopping selected processes and retrying safe ejection…";
-"eject.force_stop.body" = "Unsaved changes in these apps may be lost. Afterward, MountBridge flushes all disk buffers and ejects normally without force-unmounting.";
-"eject.force_stop.title" = "Force-stop blocking processes and eject safely?";
+"eject.force_stop.body" = "Unsaved work in these apps may be lost. Unverified processes are skipped. Wait for MountBridge to confirm normal ejection before unplugging.";
+"eject.force_stop.title" = "Stop these non-writing processes now?";
 "eject.force_stop.writing_warn" = "Warning: %@ is actively writing to the drive. Force-stopping may leave an incomplete file.";
 "maintenance.outcome.cancelled.detail" = "File system verification was stopped before completion. Your drive was not modified.";
 "maintenance.outcome.cancelled.rec" = "You can run file system verification again anytime.";
@@ -709,8 +709,8 @@
 "ntfs.journal.paused" = "NTFS journal cleanup did not finish yet (%@). Select “Enable Write” to continue.";
 "ntfs.journal.paused_generic" = "NTFS journal cleanup did not finish yet. Select “Enable Write” to continue.";
 "ntfs.replay.in_progress" = "Replaying pending Windows NTFS journal… (%ds)";
-"settings.ejection.force_stop_note" = "If an app does not release the drive, you can use “Force Stop & Eject…” directly on the ejection card. MountBridge never force-unmounts a drive and always flushes disk buffers cleanly.";
+"settings.ejection.force_stop_note" = "Use “Eject Now…” on an ejection card to skip the quit wait for verified non-writing blockers. MountBridge never force-unmounts a drive.";
 "ui.button.cancel" = "Cancel";
 "ui.button.force_stop_confirm" = "Force Stop & Eject";
-"ui.button.force_stop_eject" = "Force Stop & Eject…";
+"ui.button.force_stop_eject" = "Eject Now…";
 "ui.button.quit_and_eject" = "Quit & Eject";

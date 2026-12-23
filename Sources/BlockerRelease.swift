@@ -181,6 +181,52 @@ func stopBlockingProcesses(
     )
 }
 
+/// Explicit fast path. Signals only verified reader/CWD blockers; the normal
+/// EjectEngine retains sole ownership of unmount, NTFS drain and safe removal.
+func quicklyStopReadBlockers(
+    _ targets: [BlockingProcess],
+    mounts: [String],
+    protectedBundleIDs: Set<String>,
+    canContinue: () -> Bool
+) -> BlockerStopReport {
+    let paths = Array(Set(mounts)).sorted()
+    guard !paths.isEmpty, paths.count <= 8, paths.allSatisfy(isSafeVolumeMountPath) else {
+        return BlockerStopReport()
+    }
+    let records = mountedFilesystems()
+    guard paths.allSatisfy({ path in
+        guard let entry = records.first(where: { $0.path == path }) else { return false }
+        return entry.kind.lowercased() != "nfs" || nfsNotResponding(entry) == false
+    }) else { return BlockerStopReport() }
+
+    func sameMounts() -> Bool {
+        let live = mountedFilesystems()
+        return paths.allSatisfy { path in
+            guard let before = records.first(where: { $0.path == path }),
+                  let after = live.first(where: { $0.path == path }) else { return false }
+            return before.source == after.source && before.kind == after.kind
+                && before.fsid0 == after.fsid0 && before.fsid1 == after.fsid1
+        }
+    }
+
+    var hooks = appKitBlockerStopHooks()
+    // Do not hand a stale PID to a delayed AppKit dispatch after the live check.
+    hooks.forceStop = { pid in kill(pid, SIGKILL) == 0 }
+    let deadline = ProcessInfo.processInfo.systemUptime + 3
+    return forceStopVerifiedReaders(
+        targets,
+        protectedBundleIDs: protectedBundleIDs,
+        canContinue: { canContinue() && ProcessInfo.processInfo.systemUptime < deadline && sameMounts() },
+        liveReadOnly: { pid in
+            let remaining = deadline - ProcessInfo.processInfo.systemUptime
+            guard remaining > 0 else { return false }
+            let result = run("/usr/sbin/lsof", ["-nP", "-a", "-p", String(pid), "-Fpfa", "+f", "--"] + paths, timeout: remaining)
+            return hasOnlyReadBlockerHandles(result, pid: pid)
+        },
+        hooks: hooks
+    )
+}
+
 /// Enabled explicitly in settings (`closeBlockers`). Sends normal Quit requests to non-protected
 /// regular apps and `SIGTERM` to non-protected user background/CLI processes holding the drive
 /// (never automatic `SIGKILL`, never touches Finder or protected apps).
